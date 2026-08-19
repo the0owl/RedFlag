@@ -13,7 +13,6 @@ import {
 } from "@/lib/auth/actions";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { useI18n } from "@/components/providers/i18n-provider";
-import { APP_URL } from "@/lib/env";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -72,7 +71,7 @@ export function LoginForm({ supabaseEnabled }: { supabaseEnabled: boolean }) {
       await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
-          redirectTo: `${APP_URL}/auth/callback?next=${encodeURIComponent(
+          redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(
             redirectTo,
           )}`,
         },
