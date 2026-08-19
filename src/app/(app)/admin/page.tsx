@@ -18,6 +18,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { OneShotToast } from "@/components/feedback/one-shot-toast";
+import { BackButton } from "@/components/layout/back-button";
 import { ProToggle } from "./pro-toggle";
 import type { ReactNode } from "react";
 
@@ -67,6 +68,7 @@ export default async function AdminPage({
           <ShieldAlert className="h-7 w-7 text-[hsl(var(--risk-high))]" />
         </div>
         <p className="text-muted-foreground">{dict.admin.accessDenied}</p>
+        <BackButton href="/" />
       </div>
     );
   }
@@ -99,6 +101,8 @@ export default async function AdminPage({
       {searchParams.error === "encryption" && (
         <OneShotToast message={dict.admin.encryptionMissing} type="error" />
       )}
+
+      <BackButton href="/" />
 
       <div className="mb-8">
         <h1 className="text-2xl font-semibold tracking-tight">

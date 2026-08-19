@@ -8,6 +8,7 @@ import { formatDate, prettyDomain } from "@/lib/utils";
 import { riskLevelFromScore } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { BackButton } from "@/components/layout/back-button";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +21,8 @@ export default async function HistoryPage() {
 
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-12">
+      <BackButton href="/" />
+
       <div className="mb-6">
         <h1 className="text-2xl font-semibold tracking-tight">
           {dict.history.title}
@@ -41,7 +44,7 @@ export default async function HistoryPage() {
             return (
               <Link
                 key={scan.id}
-                href={`/scan/${scan.id}`}
+                href={`/scan/${scan.id}?from=history`}
                 className="group flex items-center gap-4 rounded-2xl border border-border bg-card p-4 shadow-soft transition hover:border-foreground/20 hover:bg-accent/40"
               >
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-muted">

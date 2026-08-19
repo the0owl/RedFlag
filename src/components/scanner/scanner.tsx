@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Search } from "lucide-react";
 import { useI18n } from "@/components/providers/i18n-provider";
@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/accordion";
 import { LoadingState } from "./loading-state";
 import { ResultsView } from "@/components/results/results-view";
+import { BackButton } from "@/components/layout/back-button";
 import type { AnalysisResult } from "@/lib/types";
 
 type Phase = "idle" | "loading" | "done";
@@ -42,17 +43,56 @@ export function Scanner() {
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
+  // Results live in component state, not a route, so the browser's back button
+  // would otherwise leave the site. Showing results pushes a same-URL history
+  // entry; `pushed` tracks whether that entry is still on the stack.
+  const pushed = useRef(false);
+  // Carries "also wipe the form" intent through the popstate round-trip, which
+  // is how both the back button and "New scan" unwind that pushed entry.
+  const pendingClear = useRef(false);
+
   const canSubmit = Boolean(
     url.trim() || tosUrl.trim() || tosText.trim(),
   );
 
-  function reset() {
+  /** Return to the form. `clear` distinguishes "New scan" from plain back. */
+  const applyLeave = useCallback((clear: boolean) => {
     setPhase("idle");
     setOutcome(null);
     setError(null);
-    setUrl("");
-    setTosUrl("");
-    setTosText("");
+    if (clear) {
+      setUrl("");
+      setTosUrl("");
+      setTosText("");
+    }
+  }, []);
+
+  useEffect(() => {
+    function onPopState() {
+      // Only claim the event when the popped entry is the one we pushed —
+      // otherwise it is a real route change and belongs to the router.
+      if (!pushed.current) return;
+      pushed.current = false;
+      const clear = pendingClear.current;
+      pendingClear.current = false;
+      applyLeave(clear);
+    }
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, [applyLeave]);
+
+  /**
+   * Leave the results view. Routes through `history.back()` when we pushed an
+   * entry so the on-screen buttons and the browser's own back button share a
+   * single code path and never orphan a stack entry.
+   */
+  function leaveResults(clear: boolean) {
+    if (pushed.current) {
+      pendingClear.current = clear;
+      window.history.back();
+      return;
+    }
+    applyLeave(clear);
   }
 
   async function analyze() {
@@ -100,6 +140,9 @@ export function Scanner() {
         result: data.result,
       });
       setPhase("done");
+      // Same-URL entry so back returns to the form instead of exiting the app.
+      window.history.pushState({ rfResults: true }, "");
+      pushed.current = true;
       router.refresh(); // reflect updated credits in the navbar
     } catch {
       setError(dict.errors.scanFailed);
@@ -114,12 +157,15 @@ export function Scanner() {
   if (phase === "done" && outcome) {
     return (
       <div className="px-4 py-10">
+        <div className="mx-auto w-full max-w-2xl">
+          <BackButton onClick={() => leaveResults(false)} className="mb-4" />
+        </div>
         <ResultsView
           result={outcome.result}
           baseUrl={outcome.baseUrl}
           scannedUrl={outcome.scannedUrl}
           scanId={outcome.scanId}
-          onNewScan={reset}
+          onNewScan={() => leaveResults(true)}
         />
       </div>
     );

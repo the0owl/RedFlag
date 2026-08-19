@@ -16,6 +16,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { OneShotToast } from "@/components/feedback/one-shot-toast";
+import { BackButton } from "@/components/layout/back-button";
 import type { ReactNode } from "react";
 
 export const dynamic = "force-dynamic";
@@ -60,6 +61,8 @@ export default async function ProfilePage({
       {isPro && searchParams.upgraded === "1" && (
         <OneShotToast message={dict.profile.proActive} />
       )}
+
+      <BackButton href="/" />
 
       <div className="mb-6">
         <h1 className="text-2xl font-semibold tracking-tight">
