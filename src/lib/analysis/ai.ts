@@ -4,6 +4,7 @@ import { envAiConfig } from "@/lib/env";
 import type { AnalysisResult, Finding, Locale, RiskLevel } from "@/lib/types";
 import { parseAnalysis } from "./schema";
 import { CATEGORY_KEYS } from "./categories";
+import type { PageLink } from "./extract";
 
 export interface AiConfig {
   baseUrl: string;
@@ -123,6 +124,108 @@ export async function analyzeOnce(
   const content: string | undefined = data?.choices?.[0]?.message?.content;
   if (!content) throw new Error("ai_empty");
   return parseAnalysis(content);
+}
+
+// --- legal-doc link picker ---------------------------------------------------
+
+/** Max candidate links handed to the picker (token-budget guard). */
+const MAX_PICKER_CANDIDATES = 60;
+
+/**
+ * Validate a picker reply against the offered candidates. Accepts the model's
+ * choice ONLY if it matches a URL we actually provided (ignoring a trailing
+ * slash), so a hallucinated or altered URL can never be returned. Handles a
+ * JSON `{ "url": … }` reply, a fenced JSON block, or a bare URL in prose.
+ */
+export function chooseFromModelReply(
+  reply: string,
+  candidateUrls: string[],
+): string | null {
+  if (!reply) return null;
+  const cleaned = reply.replace(/```(?:json)?/gi, "").trim();
+
+  let picked: string | null = null;
+  try {
+    const obj = JSON.parse(cleaned) as unknown;
+    if (obj && typeof obj === "object" && !Array.isArray(obj)) {
+      const u = (obj as Record<string, unknown>).url;
+      if (typeof u === "string" && u.trim()) picked = u.trim();
+    }
+  } catch {
+    // Not JSON — scan for a bare URL below.
+  }
+  if (!picked) {
+    const m = cleaned.match(/https?:\/\/[^\s"'<>)\]]+/);
+    if (m) picked = m[0];
+  }
+  if (!picked) return null;
+
+  if (candidateUrls.includes(picked)) return picked;
+  // Tolerate a trailing-slash difference; return the candidate's exact form.
+  const strip = (u: string) => u.replace(/\/+$/, "");
+  const target = strip(picked);
+  return candidateUrls.find((c) => strip(c) === target) ?? null;
+}
+
+/**
+ * Ask the model to choose the Terms/Privacy page from a list of scraped links.
+ * Reuses the analysis provider. The result is guaranteed to be one of the
+ * supplied candidates (see chooseFromModelReply); returns null when the model
+ * abstains, replies unusably, or (via a thrown error) the request fails.
+ */
+export async function pickLegalUrl(
+  config: AiConfig,
+  candidates: PageLink[],
+): Promise<string | null> {
+  const seen = new Set<string>();
+  const list: PageLink[] = [];
+  for (const c of candidates) {
+    if (!/^https?:\/\//i.test(c.url) || seen.has(c.url)) continue;
+    seen.add(c.url);
+    const text = (c.text || "").replace(/\s+/g, " ").trim().slice(0, 80);
+    list.push({ url: c.url, text });
+    if (list.length >= MAX_PICKER_CANDIDATES) break;
+  }
+  if (list.length === 0) return null;
+
+  const numbered = list
+    .map((l, i) => `${i + 1}. ${l.text || "(no text)"} -> ${l.url}`)
+    .join("\n");
+  const system = [
+    "You identify a website's legal document from a list of its links.",
+    "Pick the single URL that best points to the Terms of Service / Terms of",
+    "Use / User Agreement. If there is none, pick the Privacy Policy. If neither",
+    "is present, return an empty string.",
+    "Copy the URL verbatim from the list — never invent or modify a URL.",
+    'Respond with ONLY JSON: {"url": "<chosen url or empty string>"}.',
+  ].join("\n");
+
+  const endpoint = `${config.baseUrl.replace(/\/$/, "")}/chat/completions`;
+  const res = await fetch(endpoint, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      authorization: `Bearer ${config.apiKey}`,
+    },
+    body: JSON.stringify({
+      model: config.model,
+      temperature: 0,
+      response_format: { type: "json_object" },
+      messages: [
+        { role: "system", content: system },
+        { role: "user", content: `Links:\n${numbered}` },
+      ],
+    }),
+    signal: AbortSignal.timeout(30000),
+  });
+  if (!res.ok) throw new Error(`picker_failed_${res.status}`);
+  const data = await res.json();
+  const content: string | undefined = data?.choices?.[0]?.message?.content;
+  if (!content) return null;
+  return chooseFromModelReply(
+    content,
+    list.map((l) => l.url),
+  );
 }
 
 // --- consensus aggregation (pure) --------------------------------------------

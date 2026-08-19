@@ -4,8 +4,10 @@ import {
   looksLikeLegalDoc,
   scoreCandidate,
   rankCandidates,
+  sameRegistrableDomain,
 } from "@/lib/analysis/discovery";
-import { parseLinks } from "@/lib/analysis/extract";
+import { parseLinks, parseSearchResults } from "@/lib/analysis/extract";
+import { chooseFromModelReply } from "@/lib/analysis/ai";
 
 describe("normalizeUrl", () => {
   it("prepends https:// when missing", () => {
@@ -137,5 +139,103 @@ describe("parseLinks — defensive shapes", () => {
     const json = { data: { links: { Mail: "mailto:a@x.com", Terms: "https://x.com/terms" } } };
     const urls = parseLinks(json, "").map((l) => l.url);
     expect(urls).toEqual(["https://x.com/terms"]);
+  });
+});
+
+describe("sameRegistrableDomain", () => {
+  it("matches the same host", () => {
+    expect(sameRegistrableDomain("https://x.com/terms", "https://x.com")).toBe(true);
+  });
+  it("matches a subdomain to its apex", () => {
+    expect(sameRegistrableDomain("https://policies.x.com/terms", "https://x.com")).toBe(
+      true,
+    );
+  });
+  it("ignores a www. prefix", () => {
+    expect(sameRegistrableDomain("https://www.x.com/terms", "https://x.com")).toBe(true);
+  });
+  it("rejects a different domain", () => {
+    expect(sameRegistrableDomain("https://evil.com/terms", "https://x.com")).toBe(false);
+  });
+  it("rejects invalid input", () => {
+    expect(sameRegistrableDomain("not a url", "https://x.com")).toBe(false);
+  });
+});
+
+describe("chooseFromModelReply — only accepts an offered URL", () => {
+  const urls = ["https://x.com/terms", "https://x.com/privacy"];
+
+  it("returns a JSON-picked URL that is in the candidate set", () => {
+    expect(chooseFromModelReply('{"url": "https://x.com/terms"}', urls)).toBe(
+      "https://x.com/terms",
+    );
+  });
+  it("parses a fenced JSON block", () => {
+    expect(
+      chooseFromModelReply('```json\n{"url":"https://x.com/privacy"}\n```', urls),
+    ).toBe("https://x.com/privacy");
+  });
+  it("extracts a bare URL from prose", () => {
+    expect(
+      chooseFromModelReply("The terms are at https://x.com/terms here.", urls),
+    ).toBe("https://x.com/terms");
+  });
+  it("tolerates a trailing-slash difference, returning the candidate's form", () => {
+    expect(chooseFromModelReply('{"url":"https://x.com/terms/"}', urls)).toBe(
+      "https://x.com/terms",
+    );
+  });
+  it("rejects a hallucinated URL not in the set", () => {
+    expect(chooseFromModelReply('{"url":"https://x.com/made-up"}', urls)).toBeNull();
+  });
+  it("returns null on an empty choice", () => {
+    expect(chooseFromModelReply('{"url":""}', urls)).toBeNull();
+  });
+  it("returns null on unparseable junk", () => {
+    expect(chooseFromModelReply("no url here", urls)).toBeNull();
+  });
+});
+
+describe("parseSearchResults — defensive shapes", () => {
+  it("parses { data: [ {title, url} ] }", () => {
+    const json = { data: [{ title: "Terms", url: "https://x.com/terms" }] };
+    expect(parseSearchResults(json, "")).toContainEqual({
+      url: "https://x.com/terms",
+      text: "Terms",
+    });
+  });
+  it("accepts alternate keys (name / link)", () => {
+    const json = { data: [{ name: "Privacy", link: "https://x.com/privacy" }] };
+    expect(parseSearchResults(json, "")).toContainEqual({
+      url: "https://x.com/privacy",
+      text: "Privacy",
+    });
+  });
+  it("falls back to markdown anchors when the body isn't JSON", () => {
+    const raw = "1. [Terms](https://x.com/terms)";
+    expect(parseSearchResults(null, raw)).toContainEqual({
+      url: "https://x.com/terms",
+      text: "Terms",
+    });
+  });
+  it("de-duplicates by URL", () => {
+    const json = {
+      data: [
+        { title: "Terms", url: "https://x.com/terms" },
+        { title: "Terms again", url: "https://x.com/terms" },
+      ],
+    };
+    expect(parseSearchResults(json, "")).toHaveLength(1);
+  });
+  it("ignores non-http URLs", () => {
+    const json = {
+      data: [
+        { title: "Mail", url: "mailto:a@x.com" },
+        { title: "Terms", url: "https://x.com/terms" },
+      ],
+    };
+    expect(parseSearchResults(json, "").map((r) => r.url)).toEqual([
+      "https://x.com/terms",
+    ]);
   });
 });

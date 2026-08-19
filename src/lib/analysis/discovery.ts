@@ -1,5 +1,6 @@
 import * as cheerio from "cheerio";
-import { fetchLinks, type PageLink } from "./extract";
+import { fetchLinks, searchWeb, type PageLink } from "./extract";
+import { pickLegalUrl, type AiConfig } from "./ai";
 
 const USER_AGENT =
   "Mozilla/5.0 (compatible; RedFlagAI/1.0; +https://redflag.ai/bot)";
@@ -52,7 +53,13 @@ const COMMON_PATHS = [
   "/cookie-policy",
 ];
 
-export type DiscoveryRung = "direct" | "common-path" | "jina-links" | "static";
+export type DiscoveryRung =
+  | "direct"
+  | "common-path"
+  | "jina-links"
+  | "static"
+  | "llm-pick"
+  | "web-search";
 
 export interface DiscoveryResult {
   /** Normalized best legal-doc URL — the cache key (canonical_url). */
@@ -82,6 +89,27 @@ export function looksLikeLegalDoc(url: string): boolean {
   return /(terms|tos|privacy|legal|eula|policy|policies|agreement|conditions|cookie|شروط|الأحكام|خصوصي|قانوني|اتفاقية|سياسة)/i.test(
     url,
   );
+}
+
+/**
+ * True when two URLs share a registrable domain (naive eTLD+1: the last two
+ * labels, with `www.` stripped). Guards the web-search fallback from wandering
+ * onto a different company's site. Multi-part TLDs like `co.uk` collapse to two
+ * labels — acceptable here because this check only ever *narrows* results, and
+ * every kept result must also pass looksLikeLegalDoc.
+ */
+export function sameRegistrableDomain(a: string, b: string): boolean {
+  const registrable = (u: string): string | null => {
+    try {
+      const host = new URL(u).hostname.toLowerCase().replace(/^www\./, "");
+      const parts = host.split(".");
+      return parts.length <= 2 ? host : parts.slice(-2).join(".");
+    } catch {
+      return null;
+    }
+  };
+  const ra = registrable(a);
+  return ra !== null && ra === registrable(b);
 }
 
 /** Keyword score for a candidate's combined anchor-text + URL haystack. */
@@ -181,19 +209,35 @@ async function linksFromStaticHtml(baseUrl: string): Promise<PageLink[]> {
   return out;
 }
 
+/** Options for {@link discoverLegalDoc}. */
+export interface DiscoverOptions {
+  /**
+   * Live AI provider. When present, an LLM picks the best legal link from the
+   * scraped set (and from search results) — catching links that keyword scoring
+   * misses (opaque URLs, localized labels). Null → heuristic ranking only.
+   */
+  ai?: AiConfig | null;
+}
+
 /**
  * Resolve loose input to the best legal-document URL via a layered ladder:
- *   1. Direct       — input already looks like a legal doc.
- *   2. Common-path  — probe well-known /terms, /privacy, … paths.
- *   3. Jina links   — render the homepage and scrape its (post-JS) links.
- *   4. Static HTML  — Cheerio over the raw homepage as a last resort.
- * Stops at the first rung that yields candidates. Returns null if none do.
+ *   1. Direct        — input already looks like a legal doc.
+ *   2. Common-path   — probe well-known /terms, /privacy, … paths.
+ *   3. Homepage links — scrape once (Jina-rendered, static Cheerio fallback), then:
+ *        3a. LLM picker over the FULL link set (when `ai` is provided),
+ *        3b. heuristic keyword ranking as the fallback.
+ *   4. Web search    — query Jina Search for the site's legal page and keep a
+ *        same-domain, legal-looking result (last resort for sites that don't
+ *        link their policies on the homepage).
+ * Stops at the first rung that yields a URL. Returns null if none do.
  */
 export async function discoverLegalDoc(
   input: string,
+  opts: DiscoverOptions = {},
 ): Promise<DiscoveryResult | null> {
   const normalized = normalizeUrl(input);
   if (!normalized) return null;
+  const ai = opts.ai ?? null;
 
   // Rung 1 — direct.
   if (looksLikeLegalDoc(normalized)) {
@@ -208,20 +252,72 @@ export async function discoverLegalDoc(
     return { canonicalUrl: probed[0], rung: "common-path", candidates: probed };
   }
 
-  // Rung 3 — Jina-rendered links.
+  // Rung 3 — scrape homepage links once (Jina-rendered first, static fallback).
+  let links: PageLink[] = [];
+  let linkRung: DiscoveryRung = "jina-links";
   try {
-    const jina = rankCandidates(await fetchLinks(normalized));
-    if (jina.length) {
-      return { canonicalUrl: jina[0], rung: "jina-links", candidates: jina };
-    }
-  } catch {
-    // fall through to static
+    links = await fetchLinks(normalized);
+  } catch (err) {
+    console.error("[discovery] jina links failed:", errMsg(err));
+  }
+  if (links.length === 0) {
+    links = await linksFromStaticHtml(normalized);
+    linkRung = "static";
   }
 
-  // Rung 4 — static Cheerio.
-  const staticRanked = rankCandidates(await linksFromStaticHtml(normalized));
-  if (staticRanked.length) {
-    return { canonicalUrl: staticRanked[0], rung: "static", candidates: staticRanked };
+  if (links.length) {
+    // Rung 3a — let the model pick from the full set (incl. non-keyword links).
+    if (ai) {
+      try {
+        const picked = await pickLegalUrl(ai, links);
+        if (picked) {
+          const rest = rankCandidates(links).filter((u) => u !== picked);
+          return {
+            canonicalUrl: picked,
+            rung: "llm-pick",
+            candidates: [picked, ...rest],
+          };
+        }
+      } catch (err) {
+        console.error("[discovery] llm picker failed:", errMsg(err));
+      }
+    }
+    // Rung 3b — heuristic keyword ranking.
+    const ranked = rankCandidates(links);
+    if (ranked.length) {
+      return { canonicalUrl: ranked[0], rung: linkRung, candidates: ranked };
+    }
+  }
+
+  // Rung 4 — web-search fallback (for sites that don't link policies at all).
+  try {
+    const domain = new URL(normalized).hostname.replace(/^www\./, "");
+    const results = await searchWeb(
+      `${domain} terms of service privacy policy`,
+    );
+    const onSite = results.filter(
+      (r) => looksLikeLegalDoc(r.url) && sameRegistrableDomain(r.url, normalized),
+    );
+    if (onSite.length) {
+      let best: string | null = null;
+      if (ai) {
+        try {
+          best = await pickLegalUrl(ai, onSite);
+        } catch (err) {
+          console.error("[discovery] llm picker (search) failed:", errMsg(err));
+        }
+      }
+      const ranked = rankCandidates(onSite);
+      best = best ?? ranked[0] ?? onSite[0].url;
+      const rest = ranked.filter((u) => u !== best);
+      return {
+        canonicalUrl: best,
+        rung: "web-search",
+        candidates: [best, ...rest],
+      };
+    }
+  } catch (err) {
+    console.error("[discovery] web search failed:", errMsg(err));
   }
 
   return null;
@@ -233,4 +329,8 @@ export async function discoverLegalDoc(
  */
 export async function discoverLegalUrls(baseUrl: string): Promise<string[]> {
   return rankCandidates(await linksFromStaticHtml(baseUrl)).slice(0, 5);
+}
+
+function errMsg(err: unknown): string {
+  return err instanceof Error ? err.message : String(err);
 }

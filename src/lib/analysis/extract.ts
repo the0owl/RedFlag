@@ -1,4 +1,5 @@
 const JINA_READER = "https://r.jina.ai/";
+const JINA_SEARCH = "https://s.jina.ai/";
 
 const READ_TIMEOUT_MS = 30000;
 
@@ -100,5 +101,66 @@ export function parseLinks(json: unknown, rawMarkdown: string): PageLink[] {
     while ((m = re.exec(content)) !== null) push(m[2], m[1]);
   }
 
+  return out;
+}
+
+/**
+ * Web search via Jina Search (reuses the same integration/key as the reader).
+ * Returns result pages as PageLink[] (url + title). Used as a last-resort
+ * discovery rung when a site doesn't expose its legal links on the homepage.
+ */
+export async function searchWeb(query: string): Promise<PageLink[]> {
+  const headers: Record<string, string> = { accept: "application/json" };
+  const key = process.env.JINA_API_KEY;
+  if (key) headers.authorization = `Bearer ${key}`;
+
+  const res = await fetch(`${JINA_SEARCH}?q=${encodeURIComponent(query)}`, {
+    headers,
+    signal: AbortSignal.timeout(READ_TIMEOUT_MS),
+  });
+  if (!res.ok) throw new Error(`search_failed_${res.status}`);
+
+  const raw = await res.text();
+  let json: unknown = null;
+  try {
+    json = JSON.parse(raw);
+  } catch {
+    // Not JSON — treat the whole body as markdown below.
+  }
+  return parseSearchResults(json, json ? "" : raw);
+}
+
+// Split out from searchWeb so it can be unit-tested without a network call.
+export function parseSearchResults(
+  json: unknown,
+  rawMarkdown: string,
+): PageLink[] {
+  const out: PageLink[] = [];
+  const seen = new Set<string>();
+  const push = (u: unknown, t: unknown) => {
+    if (typeof u !== "string" || !/^https?:\/\//i.test(u)) return;
+    if (seen.has(u)) return;
+    seen.add(u);
+    out.push({ url: u, text: typeof t === "string" ? t : "" });
+  };
+
+  const root = (json ?? {}) as Record<string, unknown>;
+  const data = root.data ?? root.results ?? root;
+  if (Array.isArray(data)) {
+    for (const item of data) {
+      if (typeof item === "string") push(item, "");
+      else if (item && typeof item === "object") {
+        const o = item as Record<string, unknown>;
+        push(o.url ?? o.link ?? o.href, o.title ?? o.text ?? o.name);
+      }
+    }
+  }
+
+  // Fallback: markdown anchors in the raw body (non-JSON responses).
+  if (out.length === 0 && rawMarkdown) {
+    const re = /\[([^\]]*)\]\((https?:\/\/[^)\s]+)\)/g;
+    let m: RegExpExecArray | null;
+    while ((m = re.exec(rawMarkdown)) !== null) push(m[2], m[1]);
+  }
   return out;
 }

@@ -101,7 +101,7 @@ export async function runAnalysis(
   if (!normalized) throw new AnalyzeError("invalidUrl");
   const baseUrl = prettyDomain(normalized) || normalized;
 
-  const discovery = await discoverLegalDoc(normalized);
+  const discovery = await discoverLegalDoc(normalized, { ai });
   if (!discovery) {
     console.error("[engine] no legal doc found for:", normalized);
     throw new AnalyzeError("noDocsFound");
