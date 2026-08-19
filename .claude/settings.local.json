@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(/c/Users/Dell/AppData/Local/Claude-3p/claude-code/2.1.229/claude.exe plugin *)",
+      "WebSearch",
+      "WebFetch(domain:github.com)",
+      "Bash(node \"C:\\\\Users\\\\Dell\\\\.claude\\\\skills\\\\impeccable\\\\scripts\\\\context.mjs\")",
+      "Bash(git -C \"C:/Users/Dell/Desktop/RedFlag\" status)",
+      "Bash(npm --version)"
+    ]
+  }
+}

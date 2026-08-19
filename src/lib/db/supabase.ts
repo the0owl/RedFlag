@@ -1,0 +1,192 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { defaultsForEmail } from "@/lib/auth/roles";
+import type { AppUser, Scan } from "@/lib/types";
+import type {
+  Database,
+  NewScanInput,
+  AdminSettingsRow,
+  AdminSettingsInput,
+} from "./index";
+
+const SETTINGS_ID = "default";
+
+function rowToUser(row: any): AppUser {
+  return {
+    id: row.id,
+    email: row.email,
+    role: row.role,
+    scan_credits: row.scan_credits,
+    is_pro: row.is_pro,
+    stripe_customer_id: row.stripe_customer_id ?? null,
+    stripe_subscription_id: row.stripe_subscription_id ?? null,
+    created_at: row.created_at,
+  };
+}
+
+function rowToScan(row: any): Scan {
+  return {
+    id: row.id,
+    user_id: row.user_id,
+    base_url: row.base_url,
+    scanned_url: row.scanned_url,
+    toxicity_score: row.toxicity_score,
+    findings_json: row.findings_json,
+    language: row.language,
+    created_at: row.created_at,
+  };
+}
+
+export class SupabaseDatabase implements Database {
+  private client: SupabaseClient;
+
+  constructor() {
+    this.client = createSupabaseAdminClient();
+  }
+
+  async getUserById(id: string): Promise<AppUser | null> {
+    const { data } = await this.client
+      .from("users")
+      .select("*")
+      .eq("id", id)
+      .maybeSingle();
+    return data ? rowToUser(data) : null;
+  }
+
+  async getUserByEmail(email: string): Promise<AppUser | null> {
+    const { data } = await this.client
+      .from("users")
+      .select("*")
+      .eq("email", email.trim().toLowerCase())
+      .maybeSingle();
+    return data ? rowToUser(data) : null;
+  }
+
+  async getUserByStripeCustomerId(
+    customerId: string,
+  ): Promise<AppUser | null> {
+    const { data } = await this.client
+      .from("users")
+      .select("*")
+      .eq("stripe_customer_id", customerId)
+      .maybeSingle();
+    return data ? rowToUser(data) : null;
+  }
+
+  async ensureUser(input: { id: string; email: string }): Promise<AppUser> {
+    const existing = await this.getUserById(input.id);
+    if (existing) return existing;
+
+    const email = input.email.trim().toLowerCase();
+    const defaults = defaultsForEmail(email);
+    const { data, error } = await this.client
+      .from("users")
+      .upsert(
+        { id: input.id, email, ...defaults },
+        { onConflict: "id", ignoreDuplicates: false },
+      )
+      .select("*")
+      .single();
+    if (error) throw error;
+    return rowToUser(data);
+  }
+
+  async updateUser(
+    id: string,
+    patch: Partial<AppUser>,
+  ): Promise<AppUser | null> {
+    const { data } = await this.client
+      .from("users")
+      .update(patch)
+      .eq("id", id)
+      .select("*")
+      .maybeSingle();
+    return data ? rowToUser(data) : null;
+  }
+
+  async decrementCredits(id: string): Promise<AppUser | null> {
+    const current = await this.getUserById(id);
+    if (!current) return null;
+    return this.updateUser(id, {
+      scan_credits: Math.max(0, current.scan_credits - 1),
+    });
+  }
+
+  async listUsers(): Promise<AppUser[]> {
+    const { data } = await this.client
+      .from("users")
+      .select("*")
+      .order("created_at", { ascending: false });
+    return (data ?? []).map(rowToUser);
+  }
+
+  async createScan(input: NewScanInput): Promise<Scan> {
+    const { data, error } = await this.client
+      .from("scans")
+      .insert(input)
+      .select("*")
+      .single();
+    if (error) throw error;
+    return rowToScan(data);
+  }
+
+  async getScanById(id: string): Promise<Scan | null> {
+    const { data } = await this.client
+      .from("scans")
+      .select("*")
+      .eq("id", id)
+      .maybeSingle();
+    return data ? rowToScan(data) : null;
+  }
+
+  async listScansByUser(userId: string): Promise<Scan[]> {
+    const { data } = await this.client
+      .from("scans")
+      .select("*")
+      .eq("user_id", userId)
+      .order("created_at", { ascending: false });
+    return (data ?? []).map(rowToScan);
+  }
+
+  async listAllScans(): Promise<Scan[]> {
+    const { data } = await this.client
+      .from("scans")
+      .select("*")
+      .order("created_at", { ascending: false });
+    return (data ?? []).map(rowToScan);
+  }
+
+  async getAdminSettings(): Promise<AdminSettingsRow | null> {
+    const { data } = await this.client
+      .from("admin_settings")
+      .select("*")
+      .eq("id", SETTINGS_ID)
+      .maybeSingle();
+    if (!data) return null;
+    return {
+      api_base_url: data.api_base_url ?? null,
+      api_model_name: data.api_model_name ?? null,
+      encrypted_api_key: data.encrypted_api_key ?? null,
+      iv: data.iv ?? null,
+      auth_tag: data.auth_tag ?? null,
+    };
+  }
+
+  async saveAdminSettings(input: AdminSettingsInput): Promise<void> {
+    const patch: Record<string, unknown> = {
+      id: SETTINGS_ID,
+      api_base_url: input.api_base_url,
+      api_model_name: input.api_model_name,
+    };
+    // Only overwrite the key columns when a new key is supplied.
+    if (input.encrypted_api_key !== undefined) {
+      patch.encrypted_api_key = input.encrypted_api_key;
+      patch.iv = input.iv;
+      patch.auth_tag = input.auth_tag;
+    }
+    const { error } = await this.client
+      .from("admin_settings")
+      .upsert(patch, { onConflict: "id" });
+    if (error) throw error;
+  }
+}

@@ -1,0 +1,285 @@
+import { redirect } from "next/navigation";
+import { Users, FileText, Crown, ShieldAlert } from "lucide-react";
+import { getSession } from "@/lib/auth/session";
+import { getServerI18n } from "@/lib/locale";
+import { getDb } from "@/lib/db";
+import { prettyDomain } from "@/lib/utils";
+import { isUnlimited } from "@/lib/auth/roles";
+import { saveAiSettings } from "@/lib/admin/actions";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { OneShotToast } from "@/components/feedback/one-shot-toast";
+import { ProToggle } from "./pro-toggle";
+import type { ReactNode } from "react";
+
+export const dynamic = "force-dynamic";
+
+function StatCard({
+  icon,
+  label,
+  value,
+}: {
+  icon: ReactNode;
+  label: string;
+  value: ReactNode;
+}) {
+  return (
+    <Card>
+      <CardContent className="flex items-center gap-4 p-6">
+        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-muted text-muted-foreground">
+          {icon}
+        </div>
+        <div>
+          <p className="text-2xl font-semibold tabular-nums leading-none">
+            {value}
+          </p>
+          <p className="mt-1 text-sm text-muted-foreground">{label}</p>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+export default async function AdminPage({
+  searchParams,
+}: {
+  searchParams: { saved?: string; error?: string };
+}) {
+  const user = await getSession();
+  if (!user) redirect("/login");
+
+  const { dict } = getServerI18n();
+
+  // Server-side role gate.
+  if (user.role !== "superadmin") {
+    return (
+      <div className="mx-auto flex max-w-md flex-col items-center gap-4 px-4 py-24 text-center">
+        <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[hsl(var(--risk-high)/0.12)]">
+          <ShieldAlert className="h-7 w-7 text-[hsl(var(--risk-high))]" />
+        </div>
+        <p className="text-muted-foreground">{dict.admin.accessDenied}</p>
+      </div>
+    );
+  }
+
+  const db = getDb();
+  const [users, scans, settings] = await Promise.all([
+    db.listUsers(),
+    db.listAllScans(),
+    db.getAdminSettings(),
+  ]);
+
+  const proUsers = users.filter((u) => u.is_pro).length;
+
+  const domainCounts = new Map<string, number>();
+  for (const s of scans) {
+    const d = prettyDomain(s.base_url) || s.base_url;
+    domainCounts.set(d, (domainCounts.get(d) ?? 0) + 1);
+  }
+  const topDomains = [...domainCounts.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 5);
+
+  const hasKey = Boolean(settings?.encrypted_api_key);
+
+  return (
+    <div className="mx-auto w-full max-w-4xl px-4 py-12">
+      {searchParams.saved === "1" && (
+        <OneShotToast message={dict.admin.settingsSaved} />
+      )}
+      {searchParams.error === "encryption" && (
+        <OneShotToast message={dict.admin.encryptionMissing} type="error" />
+      )}
+
+      <div className="mb-8">
+        <h1 className="text-2xl font-semibold tracking-tight">
+          {dict.admin.title}
+        </h1>
+        <p className="text-sm text-muted-foreground">{dict.admin.subtitle}</p>
+      </div>
+
+      {/* Stats */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <StatCard
+          icon={<Users className="h-5 w-5" />}
+          label={dict.admin.totalUsers}
+          value={users.length}
+        />
+        <StatCard
+          icon={<FileText className="h-5 w-5" />}
+          label={dict.admin.totalScans}
+          value={scans.length}
+        />
+        <StatCard
+          icon={<Crown className="h-5 w-5" />}
+          label={dict.admin.proUsers}
+          value={proUsers}
+        />
+      </div>
+
+      {/* Top domains */}
+      <Card className="mt-8">
+        <CardHeader>
+          <CardTitle className="text-base">{dict.admin.topDomains}</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {topDomains.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              {dict.admin.noDomains}
+            </p>
+          ) : (
+            <ul className="space-y-3">
+              {topDomains.map(([domain, count]) => {
+                const pct = Math.round((count / scans.length) * 100);
+                return (
+                  <li key={domain} className="flex items-center gap-3">
+                    <span className="w-40 shrink-0 truncate text-sm">
+                      {domain}
+                    </span>
+                    <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
+                      <div
+                        className="h-full rounded-full bg-primary"
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                    <span className="w-8 shrink-0 text-end text-sm tabular-nums text-muted-foreground">
+                      {count}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* AI provider settings */}
+      <Card className="mt-8">
+        <CardHeader>
+          <CardTitle className="text-base">{dict.admin.aiSettings}</CardTitle>
+          <CardDescription>{dict.admin.aiSettingsDesc}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form action={saveAiSettings} className="space-y-5">
+            <div className="space-y-2">
+              <Label htmlFor="api_base_url">{dict.admin.apiBaseUrl}</Label>
+              <Input
+                id="api_base_url"
+                name="api_base_url"
+                dir="ltr"
+                defaultValue={settings?.api_base_url ?? ""}
+                placeholder={dict.admin.apiBaseUrlPlaceholder}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="api_model_name">{dict.admin.modelName}</Label>
+              <Input
+                id="api_model_name"
+                name="api_model_name"
+                dir="ltr"
+                defaultValue={settings?.api_model_name ?? ""}
+                placeholder={dict.admin.modelNamePlaceholder}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="api_key">{dict.admin.apiKey}</Label>
+              <Input
+                id="api_key"
+                name="api_key"
+                type="password"
+                dir="ltr"
+                autoComplete="off"
+                placeholder={dict.admin.apiKeyPlaceholder}
+              />
+              <p className="text-xs text-muted-foreground">
+                {hasKey ? dict.admin.apiKeySet : dict.admin.apiKeyNone}
+              </p>
+            </div>
+            <Button type="submit">{dict.admin.saveSettings}</Button>
+          </form>
+        </CardContent>
+      </Card>
+
+      {/* User management */}
+      <Card className="mt-8">
+        <CardHeader>
+          <CardTitle className="text-base">
+            {dict.admin.userManagement}
+          </CardTitle>
+          <CardDescription>{dict.admin.userManagementDesc}</CardDescription>
+        </CardHeader>
+        <CardContent className="px-0 pb-2">
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-y border-border text-start text-xs uppercase tracking-wide text-muted-foreground">
+                  <th className="px-6 py-3 text-start font-medium">
+                    {dict.admin.user}
+                  </th>
+                  <th className="px-4 py-3 text-start font-medium">
+                    {dict.admin.role}
+                  </th>
+                  <th className="px-4 py-3 text-end font-medium">
+                    {dict.admin.creditsCol}
+                  </th>
+                  <th className="px-6 py-3 text-end font-medium">
+                    {dict.admin.proCol}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {users.map((u) => {
+                  const isSuper = u.role === "superadmin";
+                  return (
+                    <tr
+                      key={u.id}
+                      className="border-b border-border/60 last:border-0"
+                    >
+                      <td className="max-w-[16rem] truncate px-6 py-3">
+                        {u.email}
+                      </td>
+                      <td className="px-4 py-3">
+                        {isSuper ? (
+                          <Badge variant="default">
+                            {dict.admin.superadmin}
+                          </Badge>
+                        ) : (
+                          <span className="text-muted-foreground">
+                            {dict.admin.user}
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-4 py-3 text-end tabular-nums text-muted-foreground">
+                        {isUnlimited(u) ? "∞" : u.scan_credits}
+                      </td>
+                      <td className="px-6 py-3">
+                        <div className="flex justify-end">
+                          {isSuper ? (
+                            <Badge variant="secondary">
+                              {dict.profile.unlimited}
+                            </Badge>
+                          ) : (
+                            <ProToggle userId={u.id} isPro={u.is_pro} />
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
