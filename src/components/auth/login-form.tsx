@@ -12,6 +12,7 @@ import {
   type AuthState,
 } from "@/lib/auth/actions";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import { EMAIL_AUTH_ENABLED } from "@/lib/env";
 import { useI18n } from "@/components/providers/i18n-provider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -90,80 +91,83 @@ export function LoginForm({ supabaseEnabled }: { supabaseEnabled: boolean }) {
   return (
     <div className="space-y-6">
       {supabaseEnabled && (
-        <>
-          <Button
-            type="button"
-            variant="outline"
-            className="w-full"
-            onClick={signInWithGoogle}
-            disabled={googlePending}
-          >
-            {googlePending ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <GoogleMark />
-            )}
-            {t.continueWithGoogle}
-          </Button>
-          <div className="relative">
-            <div className="absolute inset-0 flex items-center">
-              <span className="w-full border-t border-border" />
-            </div>
-            <div className="relative flex justify-center text-xs">
-              <span className="bg-card px-2 text-muted-foreground">
-                {t.or}
-              </span>
-            </div>
-          </div>
-        </>
+        <Button
+          type="button"
+          variant="outline"
+          className="w-full"
+          onClick={signInWithGoogle}
+          disabled={googlePending}
+        >
+          {googlePending ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <GoogleMark />
+          )}
+          {t.continueWithGoogle}
+        </Button>
       )}
 
-      <form action={formAction} className="space-y-4">
-        <div className="space-y-2">
-          <Label htmlFor="email">{t.emailLabel}</Label>
-          <Input
-            id="email"
-            name="email"
-            type="email"
-            autoComplete="email"
-            placeholder={t.emailPlaceholder}
-            required
-          />
+      {supabaseEnabled && EMAIL_AUTH_ENABLED && (
+        <div className="relative">
+          <div className="absolute inset-0 flex items-center">
+            <span className="w-full border-t border-border" />
+          </div>
+          <div className="relative flex justify-center text-xs">
+            <span className="bg-card px-2 text-muted-foreground">{t.or}</span>
+          </div>
         </div>
-        <div className="space-y-2">
-          <Label htmlFor="password">{t.passwordLabel}</Label>
-          <Input
-            id="password"
-            name="password"
-            type="password"
-            autoComplete={mode === "signin" ? "current-password" : "new-password"}
-            placeholder="••••••••"
-            required
-          />
-        </div>
+      )}
 
-        {(errorText || oauthError) && (
-          <p
-            className="rounded-lg bg-[hsl(var(--risk-high)/0.1)] px-3 py-2 text-sm text-[hsl(var(--risk-high))]"
-            role="alert"
-          >
-            {errorText || t.oauthError}
+      {EMAIL_AUTH_ENABLED && (
+        <>
+          <form action={formAction} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="email">{t.emailLabel}</Label>
+              <Input
+                id="email"
+                name="email"
+                type="email"
+                autoComplete="email"
+                placeholder={t.emailPlaceholder}
+                required
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="password">{t.passwordLabel}</Label>
+              <Input
+                id="password"
+                name="password"
+                type="password"
+                autoComplete={mode === "signin" ? "current-password" : "new-password"}
+                placeholder="••••••••"
+                required
+              />
+            </div>
+
+            {(errorText || oauthError) && (
+              <p
+                className="rounded-lg bg-[hsl(var(--risk-high)/0.1)] px-3 py-2 text-sm text-[hsl(var(--risk-high))]"
+                role="alert"
+              >
+                {errorText || t.oauthError}
+              </p>
+            )}
+
+            <SubmitButton label={mode === "signin" ? t.signIn : t.createAccount} />
+          </form>
+
+          <p className="text-center text-sm text-muted-foreground">
+            {mode === "signin" ? t.noAccount : t.haveAccount}{" "}
+            <button
+              type="button"
+              className="font-medium text-foreground underline-offset-4 hover:underline"
+              onClick={() => setMode(mode === "signin" ? "signup" : "signin")}
+            >
+              {mode === "signin" ? t.createAccount : t.signIn}
+            </button>
           </p>
-        )}
-
-        <SubmitButton label={mode === "signin" ? t.signIn : t.createAccount} />
-      </form>
-
-      <p className="text-center text-sm text-muted-foreground">
-        {mode === "signin" ? t.noAccount : t.haveAccount}{" "}
-        <button
-          type="button"
-          className="font-medium text-foreground underline-offset-4 hover:underline"
-          onClick={() => setMode(mode === "signin" ? "signup" : "signin")}
-        >
-          {mode === "signin" ? t.createAccount : t.signIn}
-        </button>
-      </p>
+        </>
+      )}
 
       {!supabaseEnabled && (
         <div className="rounded-xl border border-dashed border-border bg-muted/40 p-4">

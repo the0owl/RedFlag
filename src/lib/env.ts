@@ -4,6 +4,14 @@
 export const APP_URL =
   process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "") || "http://localhost:3000";
 
+/**
+ * Email/password sign-in & sign-up are hidden in the UI until a custom domain
+ * + email provider (Resend SMTP) is set up so verification mails can be sent.
+ * Until then the site is Google-only. The form, its server actions, and all
+ * copy are kept intact — flip this to `true` to restore email auth everywhere.
+ */
+export const EMAIL_AUTH_ENABLED: boolean = false;
+
 /** True when Supabase URL + anon key are configured. */
 export function isSupabaseConfigured(): boolean {
   return Boolean(
