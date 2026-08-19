@@ -1,6 +1,7 @@
 import * as cheerio from "cheerio";
 import { fetchLinks, searchWeb, type PageLink } from "./extract";
 import { pickLegalUrl, type AiConfig } from "./ai";
+import { KNOWN_LEGAL_URLS } from "./known-sites";
 
 const USER_AGENT =
   "Mozilla/5.0 (compatible; RedFlagAI/1.0; +https://redflag.ai/bot)";
@@ -40,21 +41,34 @@ const KEYWORDS = [
 ];
 
 // Well-known locations to probe directly before falling back to link scraping.
+// Ordered cheapest-guess-first; every one is fetched in parallel, so this list
+// stays bounded. Shapes are drawn from real sites (/t/terms is YouTube's,
+// /legal/terms-of-service is TikTok's).
 const COMMON_PATHS = [
   "/terms",
   "/terms-of-service",
   "/terms-of-use",
+  "/terms-and-conditions",
   "/tos",
   "/legal",
   "/legal/terms",
+  "/legal/terms-of-service",
+  "/legal/terms-of-use",
+  "/legal/user-agreement",
+  "/legal/end-user-agreement",
+  "/policies/terms",
+  "/policies/terms-of-use",
+  "/t/terms",
   "/privacy",
   "/privacy-policy",
+  "/legal/privacy-policy",
   "/policies",
   "/cookie-policy",
 ];
 
 export type DiscoveryRung =
   | "direct"
+  | "known-site"
   | "common-path"
   | "jina-links"
   | "static"
@@ -92,24 +106,72 @@ export function looksLikeLegalDoc(url: string): boolean {
 }
 
 /**
- * True when two URLs share a registrable domain (naive eTLD+1: the last two
- * labels, with `www.` stripped). Guards the web-search fallback from wandering
- * onto a different company's site. Multi-part TLDs like `co.uk` collapse to two
- * labels — acceptable here because this check only ever *narrows* results, and
- * every kept result must also pass looksLikeLegalDoc.
+ * Path segment of a URL, without query string or hash. Falls back to stripping
+ * `?`/`#` by hand when the URL won't parse.
+ */
+function pathOf(url: string): string {
+  try {
+    const u = new URL(url);
+    return u.pathname;
+  } catch {
+    return url.split(/[?#]/)[0];
+  }
+}
+
+/**
+ * True when a URL's *path* looks like an error page. Critical for probing:
+ * tiktok.com/terms answers HTTP 200 but lands on /404?fromUrl=/terms, which the
+ * naive whole-URL keyword test accepts (the word "terms" survives in the query
+ * string). Judging the path alone exposes it as an error page.
+ */
+export function isErrorPagePath(url: string): boolean {
+  const path = pathOf(url).toLowerCase();
+  return /(^|\/)(404|403|500|error|errors|not[-_]?found|page[-_]?not[-_]?found|oops)(\/|\.|$)/.test(
+    path,
+  );
+}
+
+/**
+ * True when a URL is a plausible legal-document target: its path carries a legal
+ * cue and it isn't an error page. Unlike looksLikeLegalDoc this ignores the
+ * query string, so a redirect to /404?fromUrl=/terms no longer passes.
+ */
+export function looksLikeLegalTarget(url: string): boolean {
+  return looksLikeLegalDoc(pathOf(url)) && !isErrorPagePath(url);
+}
+
+/**
+ * Naive registrable domain (eTLD+1): the last two labels of the host, `www.`
+ * stripped. Multi-part TLDs like `co.uk` collapse to two labels — acceptable
+ * because callers only ever use this to *narrow* results. Null if unparseable.
+ */
+export function registrableDomain(url: string): string | null {
+  try {
+    const host = new URL(url).hostname.toLowerCase().replace(/^www\./, "");
+    const parts = host.split(".");
+    return parts.length <= 2 ? host : parts.slice(-2).join(".");
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * True when two URLs share a registrable domain. Guards the web-search fallback
+ * from wandering onto a different company's site.
  */
 export function sameRegistrableDomain(a: string, b: string): boolean {
-  const registrable = (u: string): string | null => {
-    try {
-      const host = new URL(u).hostname.toLowerCase().replace(/^www\./, "");
-      const parts = host.split(".");
-      return parts.length <= 2 ? host : parts.slice(-2).join(".");
-    } catch {
-      return null;
-    }
-  };
-  const ra = registrable(a);
-  return ra !== null && ra === registrable(b);
+  const ra = registrableDomain(a);
+  return ra !== null && ra === registrableDomain(b);
+}
+
+/**
+ * Curated ToS URL for a site, or null when we don't have one. Keyed on the
+ * registrable domain, so any subdomain or path of a known site resolves
+ * (m.facebook.com and facebook.com/watch both hit the facebook.com entry).
+ */
+export function lookupKnownLegalUrl(url: string): string | null {
+  const domain = registrableDomain(url);
+  return (domain && KNOWN_LEGAL_URLS[domain]) || null;
 }
 
 /** Keyword score for a candidate's combined anchor-text + URL haystack. */
@@ -152,8 +214,10 @@ export function rankCandidates(candidates: PageLink[]): string[] {
 
 // --- ladder rungs ------------------------------------------------------------
 
-// Rung 2: GET each well-known path in parallel; keep 200s whose final URL still
-// looks like a legal doc (filters redirects-to-home on sites without that page).
+// Rung 3: GET each well-known path in parallel; keep 200s whose final URL still
+// looks like a legal doc *by path* and isn't an error page. Judging the path
+// (not the whole URL) is what rejects soft-404s like /404?fromUrl=/terms, which
+// return HTTP 200 and smuggle the keyword through the query string.
 async function probeCommonPaths(origin: string): Promise<PageLink[]> {
   const results = await Promise.all(
     COMMON_PATHS.map(async (path): Promise<PageLink | null> => {
@@ -167,7 +231,7 @@ async function probeCommonPaths(origin: string): Promise<PageLink[]> {
         const finalUrl = res.url || url;
         // We only need status + final URL, not the body.
         res.body?.cancel().catch(() => {});
-        if (!res.ok || !looksLikeLegalDoc(finalUrl)) return null;
+        if (!res.ok || !looksLikeLegalTarget(finalUrl)) return null;
         return { url: finalUrl, text: path };
       } catch {
         return null;
@@ -221,15 +285,22 @@ export interface DiscoverOptions {
 
 /**
  * Resolve loose input to the best legal-document URL via a layered ladder:
- *   1. Direct        — input already looks like a legal doc.
- *   2. Common-path   — probe well-known /terms, /privacy, … paths.
- *   3. Homepage links — scrape once (Jina-rendered, static Cheerio fallback), then:
- *        3a. LLM picker over the FULL link set (when `ai` is provided),
- *        3b. heuristic keyword ranking as the fallback.
- *   4. Web search    — query Jina Search for the site's legal page and keep a
+ *   1. Direct        — input already points at a legal doc (error pages rejected).
+ *   2. Known site    — curated ToS URL for this domain (see ./known-sites); the
+ *        only rung that can resolve un-guessable URLs like reddit.com ->
+ *        redditinc.com/policies/user-agreement.
+ *   3. Common-path   — probe well-known /terms, /legal/terms-of-service, … paths.
+ *   4. Homepage links — scrape once (Jina-rendered, static Cheerio fallback), then:
+ *        4a. LLM picker over the FULL link set (when `ai` is provided),
+ *        4b. heuristic keyword ranking as the fallback.
+ *   5. Web search    — query Jina Search for the site's legal page and keep a
  *        same-domain, legal-looking result (last resort for sites that don't
  *        link their policies on the homepage).
  * Stops at the first rung that yields a URL. Returns null if none do.
+ *
+ * `candidates` is ordered best-first and may hold several URLs: the caller
+ * fetches them in turn and keeps the first whose *content* validates, so a
+ * plausible-but-dead URL costs a retry instead of a wrong analysis.
  */
 export async function discoverLegalDoc(
   input: string,
@@ -238,21 +309,31 @@ export async function discoverLegalDoc(
   const normalized = normalizeUrl(input);
   if (!normalized) return null;
   const ai = opts.ai ?? null;
+  const known = lookupKnownLegalUrl(normalized);
 
-  // Rung 1 — direct.
-  if (looksLikeLegalDoc(normalized)) {
-    return { canonicalUrl: normalized, rung: "direct", candidates: [normalized] };
+  // Rung 1 — direct. An explicitly pasted legal URL wins, but we keep the
+  // curated URL (if any) as a backup candidate in case that page is dead.
+  if (looksLikeLegalTarget(normalized)) {
+    const candidates = [normalized];
+    if (known && known !== normalized) candidates.push(known);
+    return { canonicalUrl: normalized, rung: "direct", candidates };
+  }
+
+  // Rung 2 — curated registry: exact, instant, and the only thing that finds
+  // ToS pages on foreign domains or behind opaque paths.
+  if (known) {
+    return { canonicalUrl: known, rung: "known-site", candidates: [known] };
   }
 
   const origin = new URL(normalized).origin;
 
-  // Rung 2 — common-path probe.
+  // Rung 3 — common-path probe.
   const probed = rankCandidates(await probeCommonPaths(origin));
   if (probed.length) {
     return { canonicalUrl: probed[0], rung: "common-path", candidates: probed };
   }
 
-  // Rung 3 — scrape homepage links once (Jina-rendered first, static fallback).
+  // Rung 4 — scrape homepage links once (Jina-rendered first, static fallback).
   let links: PageLink[] = [];
   let linkRung: DiscoveryRung = "jina-links";
   try {
@@ -266,7 +347,7 @@ export async function discoverLegalDoc(
   }
 
   if (links.length) {
-    // Rung 3a — let the model pick from the full set (incl. non-keyword links).
+    // Rung 4a — let the model pick from the full set (incl. non-keyword links).
     if (ai) {
       try {
         const picked = await pickLegalUrl(ai, links);
@@ -282,21 +363,22 @@ export async function discoverLegalDoc(
         console.error("[discovery] llm picker failed:", errMsg(err));
       }
     }
-    // Rung 3b — heuristic keyword ranking.
+    // Rung 4b — heuristic keyword ranking.
     const ranked = rankCandidates(links);
     if (ranked.length) {
       return { canonicalUrl: ranked[0], rung: linkRung, candidates: ranked };
     }
   }
 
-  // Rung 4 — web-search fallback (for sites that don't link policies at all).
+  // Rung 5 — web-search fallback (for sites that don't link policies at all).
   try {
     const domain = new URL(normalized).hostname.replace(/^www\./, "");
     const results = await searchWeb(
       `${domain} terms of service privacy policy`,
     );
     const onSite = results.filter(
-      (r) => looksLikeLegalDoc(r.url) && sameRegistrableDomain(r.url, normalized),
+      (r) =>
+        looksLikeLegalTarget(r.url) && sameRegistrableDomain(r.url, normalized),
     );
     if (onSite.length) {
       let best: string | null = null;

@@ -2,12 +2,18 @@ import { describe, it, expect } from "vitest";
 import {
   normalizeUrl,
   looksLikeLegalDoc,
+  looksLikeLegalTarget,
+  isErrorPagePath,
+  registrableDomain,
+  lookupKnownLegalUrl,
   scoreCandidate,
   rankCandidates,
   sameRegistrableDomain,
 } from "@/lib/analysis/discovery";
 import { parseLinks, parseSearchResults } from "@/lib/analysis/extract";
 import { chooseFromModelReply } from "@/lib/analysis/ai";
+import { looksLikeLegalText } from "@/lib/analysis/validate";
+import { KNOWN_LEGAL_URLS } from "@/lib/analysis/known-sites";
 
 describe("normalizeUrl", () => {
   it("prepends https:// when missing", () => {
@@ -237,5 +243,210 @@ describe("parseSearchResults — defensive shapes", () => {
     expect(parseSearchResults(json, "").map((r) => r.url)).toEqual([
       "https://x.com/terms",
     ]);
+  });
+});
+
+describe("isErrorPagePath", () => {
+  it.each([
+    "https://www.tiktok.com/404?fromUrl=/terms",
+    "https://x.com/404",
+    "https://x.com/not-found",
+    "https://x.com/page-not-found",
+    "https://x.com/error",
+    "https://x.com/legal/500",
+    "https://x.com/404.html",
+  ])("true for %s", (url) => {
+    expect(isErrorPagePath(url)).toBe(true);
+  });
+
+  it.each([
+    "https://x.com/legal/terms",
+    "https://x.com/terms/404-policy", // "404" inside a longer segment
+    "https://www.amazon.com/gp/help/customer/display.html?nodeId=GLSBYFE9MGKKQXXM",
+  ])("false for %s", (url) => {
+    expect(isErrorPagePath(url)).toBe(false);
+  });
+});
+
+describe("looksLikeLegalTarget — the soft-404 guard", () => {
+  it("rejects a soft-404 that smuggles the keyword in the query string", () => {
+    const softFourOhFour = "https://www.tiktok.com/404?fromUrl=/terms";
+    // The old whole-URL test accepted this, which is how a 404 page got analyzed.
+    expect(looksLikeLegalDoc(softFourOhFour)).toBe(true);
+    expect(looksLikeLegalTarget(softFourOhFour)).toBe(false);
+  });
+
+  it("accepts a real legal path", () => {
+    expect(looksLikeLegalTarget("https://www.tiktok.com/legal/terms-of-service")).toBe(
+      true,
+    );
+  });
+
+  it("ignores legal keywords that appear only in the query string", () => {
+    expect(looksLikeLegalTarget("https://x.com/home?ref=terms")).toBe(false);
+  });
+});
+
+describe("registrableDomain", () => {
+  it.each([
+    ["https://x.com/terms", "x.com"],
+    ["https://www.tiktok.com", "tiktok.com"],
+    ["https://policies.google.com/terms", "google.com"],
+    ["https://explore.zoom.us/en/terms", "zoom.us"],
+  ])("%s -> %s", (url, expected) => {
+    expect(registrableDomain(url)).toBe(expected);
+  });
+
+  it("returns null for unparseable input", () => {
+    expect(registrableDomain("not a url")).toBeNull();
+  });
+});
+
+describe("lookupKnownLegalUrl — curated registry", () => {
+  it("resolves a bare homepage to the real ToS URL", () => {
+    expect(lookupKnownLegalUrl("https://www.tiktok.com/")).toBe(
+      "https://www.tiktok.com/legal/terms-of-service",
+    );
+  });
+
+  it("resolves a site whose ToS lives on another domain", () => {
+    expect(lookupKnownLegalUrl("https://www.reddit.com")).toBe(
+      "https://www.redditinc.com/policies/user-agreement",
+    );
+  });
+
+  it("matches any subdomain or path of a known site", () => {
+    expect(lookupKnownLegalUrl("https://m.facebook.com/watch")).toBe(
+      "https://www.facebook.com/legal/terms",
+    );
+  });
+
+  it("aliases twitter.com to the x.com terms", () => {
+    expect(lookupKnownLegalUrl("https://twitter.com")).toBe(
+      lookupKnownLegalUrl("https://x.com"),
+    );
+  });
+
+  it("returns null for an unknown site", () => {
+    expect(lookupKnownLegalUrl("https://some-random-startup.example")).toBeNull();
+  });
+
+  it("returns null for unparseable input", () => {
+    expect(lookupKnownLegalUrl("nonsense")).toBeNull();
+  });
+
+  it("stores every key as a bare lowercase registrable domain", () => {
+    for (const key of Object.keys(KNOWN_LEGAL_URLS)) {
+      expect(key).toBe(key.toLowerCase());
+      expect(key.startsWith("www.")).toBe(false);
+      expect(key).toContain(".");
+    }
+  });
+
+  it("stores every value as an absolute https URL", () => {
+    for (const value of Object.values(KNOWN_LEGAL_URLS)) {
+      expect(value).toMatch(/^https:\/\//);
+      expect(() => new URL(value)).not.toThrow();
+    }
+  });
+});
+
+describe("looksLikeLegalText — content validation", () => {
+  // Neutral padding: long enough to clear the length floor, with no legal or
+  // error vocabulary of its own.
+  const filler =
+    "lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor. ".repeat(
+      30,
+    );
+
+  const realTerms = [
+    "Terms of Service",
+    "By using this service you agree to be bound by these terms.",
+    "Governing Law: the laws of the State of California apply.",
+    "Limitation of Liability: we are not liable for indirect damages.",
+    "We reserve the right to modify these terms at any time.",
+    filler,
+  ].join("\n");
+
+  it("accepts a real terms document", () => {
+    const verdict = looksLikeLegalText(realTerms);
+    expect(verdict.ok).toBe(true);
+    expect(verdict.signals).toBeGreaterThanOrEqual(3);
+    expect(verdict.errors).toBe(0);
+  });
+
+  it("rejects a soft-404 body that still shows footer legal links", () => {
+    // Shape of tiktok.com/404?fromUrl=/terms: HTTP 200, thin error copy, and a
+    // footer linking Terms/Privacy — enough to fool a keyword check.
+    const soft404 = [
+      "404",
+      "We couldn't find this page.",
+      "Terms of Service",
+      "Privacy Policy",
+      filler,
+    ].join("\n");
+    const verdict = looksLikeLegalText(soft404);
+    expect(verdict.ok).toBe(false);
+    expect(verdict.reason).toBe("error_page");
+  });
+
+  it("rejects a soft-500 error page", () => {
+    // Shape of spotify.com/us/legal/terms/: HTTP 200, "This page got tripped up".
+    const soft500 = [
+      "This page got tripped up",
+      "There was an error and we couldn't load the page. You could try refreshing.",
+      filler,
+    ].join("\n");
+    const verdict = looksLikeLegalText(soft500);
+    expect(verdict.ok).toBe(false);
+    expect(verdict.reason).toBe("error_page");
+  });
+
+  it("still accepts a dense legal document that mentions cookie controls", () => {
+    const withBanner = [
+      "Manage cookies",
+      "Terms of Service",
+      "By using this service you agree to these terms.",
+      "Governing Law and jurisdiction",
+      "Arbitration and dispute resolution",
+      "Limitation of Liability",
+      "Intellectual property and copyright",
+      "We reserve the right to change the service.",
+      "We collect personal data as described in our Privacy Policy.",
+      filler,
+    ].join("\n");
+    const verdict = looksLikeLegalText(withBanner);
+    expect(verdict.errors).toBeGreaterThan(0);
+    expect(verdict.signals).toBeGreaterThanOrEqual(6);
+    expect(verdict.ok).toBe(true);
+  });
+
+  it("rejects text that is too short to be a policy", () => {
+    expect(looksLikeLegalText("Terms of Service. You agree. Governing Law.").reason).toBe(
+      "too_short",
+    );
+  });
+
+  it("rejects a long page with no legal content", () => {
+    const verdict = looksLikeLegalText(filler);
+    expect(verdict.ok).toBe(false);
+    expect(verdict.reason).toBe("not_legal");
+  });
+
+  it("accepts an Arabic legal document", () => {
+    const arabic = [
+      "الشروط والأحكام",
+      "سياسة الخصوصية",
+      "حدود المسؤولية",
+      "التحكيم وحل النزاعات",
+      "هذا نص تجريبي للحشو فقط. ".repeat(60),
+    ].join("\n");
+    const verdict = looksLikeLegalText(arabic);
+    expect(verdict.ok).toBe(true);
+    expect(verdict.signals).toBeGreaterThanOrEqual(3);
+  });
+
+  it("handles empty input without throwing", () => {
+    expect(looksLikeLegalText("").reason).toBe("too_short");
   });
 });

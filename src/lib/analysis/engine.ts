@@ -5,6 +5,7 @@ import { buildSampleAnalysis } from "./samples";
 import { discoverLegalDoc, normalizeUrl } from "./discovery";
 import { fetchReadable } from "./extract";
 import { extractVersion, isUnchanged } from "./versioning";
+import { looksLikeLegalText } from "./validate";
 import { resolveAiConfig, analyzeConsensus } from "./ai";
 
 export interface AnalyzeRequest {
@@ -36,7 +37,13 @@ export class AnalyzeError extends Error {
 }
 
 const MIN_MANUAL_CHARS = 80;
-const MIN_DOC_CHARS = 200;
+
+/**
+ * How many discovered candidates to fetch before giving up. Each attempt is one
+ * Jina call, so this bounds worst-case latency while still letting a dead or
+ * error-page first choice be recovered from.
+ */
+const MAX_FETCH_ATTEMPTS = 3;
 
 /**
  * Run a full analysis.
@@ -106,24 +113,50 @@ export async function runAnalysis(
     console.error("[engine] no legal doc found for:", normalized);
     throw new AnalyzeError("noDocsFound");
   }
-  const canonicalUrl = discovery.canonicalUrl;
 
-  // Always fetch the current document — we need its text both to detect version
-  // changes and (on a cache miss) to analyze.
-  let documentText: string;
-  try {
-    documentText = await fetchReadable(canonicalUrl);
-  } catch (err) {
-    console.error("[engine] reader fetch failed:", canonicalUrl, errMsg(err));
-    throw new AnalyzeError("readerFailed");
+  // Fetch candidates in order and keep the first whose *content* is really a
+  // legal document. A reachable URL proves nothing: sites answer wrong guesses
+  // with HTTP 200 plus a "page not found" body, or with a cookie-consent wall.
+  // Validating here means a bad candidate costs one retry instead of producing a
+  // confident analysis of an error page.
+  let documentText = "";
+  let canonicalUrl = "";
+  let anyFetched = false;
+
+  for (const candidate of discovery.candidates.slice(0, MAX_FETCH_ATTEMPTS)) {
+    let text: string;
+    try {
+      text = await fetchReadable(candidate);
+    } catch (err) {
+      console.error("[engine] reader fetch failed:", candidate, errMsg(err));
+      continue;
+    }
+    anyFetched = true;
+
+    const verdict = looksLikeLegalText(text);
+    if (!verdict.ok) {
+      console.error(
+        "[engine] candidate rejected:",
+        candidate,
+        `reason=${verdict.reason} signals=${verdict.signals} errors=${verdict.errors} chars=${text.trim().length}`,
+      );
+      continue;
+    }
+
+    documentText = text;
+    canonicalUrl = candidate;
+    break;
   }
-  if (documentText.trim().length < MIN_DOC_CHARS) {
+
+  if (!documentText) {
     console.error(
-      "[engine] reader returned too little text:",
-      canonicalUrl,
-      `${documentText.trim().length} chars`,
+      "[engine] no candidate yielded a legal document:",
+      normalized,
+      `rung=${discovery.rung} tried=${discovery.candidates.slice(0, MAX_FETCH_ATTEMPTS).join(", ")}`,
     );
-    throw new AnalyzeError("readerFailed");
+    // Every candidate was unreadable → a fetch problem; otherwise we did read
+    // pages, they just weren't the document we needed.
+    throw new AnalyzeError(anyFetched ? "noDocsFound" : "readerFailed");
   }
 
   const version = extractVersion(documentText);
