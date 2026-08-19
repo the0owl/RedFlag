@@ -5,12 +5,25 @@ export const APP_URL =
   process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "") || "http://localhost:3000";
 
 /**
- * Email/password sign-in & sign-up are hidden in the UI until a custom domain
- * + email provider (Resend SMTP) is set up so verification mails can be sent.
- * Until then the site is Google-only. The form, its server actions, and all
- * copy are kept intact — flip this to `true` to restore email auth everywhere.
+ * Email + password sign-in & sign-up. Live: Supabase sends no mail for this
+ * path as long as "Confirm email" is OFF in Authentication → Providers →
+ * Email, so it works without an SMTP provider. The trade-off is that
+ * addresses go unverified — OTP below is the path that fixes that.
  */
-export const EMAIL_AUTH_ENABLED: boolean = false;
+export const EMAIL_AUTH_ENABLED: boolean = true;
+
+/**
+ * Email OTP (six-digit code) sign-in, which doubles as sign-up. Off until a
+ * custom SMTP provider is configured, because Supabase's built-in mailer is
+ * capped at ~2 messages/hour and only delivers to addresses on the project's
+ * org team — every other recipient fails with "Email address not authorized".
+ *
+ * Before flipping this to `true`:
+ *   1. Configure custom SMTP (Resend, SES, Postmark…) in the Supabase dashboard.
+ *   2. Edit the Magic Link email template to include `{{ .Token }}` — the
+ *      default template carries only a link, so there would be no code to type.
+ */
+export const OTP_AUTH_ENABLED: boolean = false;
 
 /** True when Supabase URL + anon key are configured. */
 export function isSupabaseConfigured(): boolean {

@@ -1,32 +1,16 @@
 "use client";
 
-import { useFormState, useFormStatus } from "react-dom";
 import { useState, useTransition } from "react";
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Loader2 } from "lucide-react";
-import {
-  signInWithPassword,
-  signUpWithPassword,
-  mockSignInAs,
-  type AuthState,
-} from "@/lib/auth/actions";
+import { mockSignInAs } from "@/lib/auth/actions";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
-import { EMAIL_AUTH_ENABLED } from "@/lib/env";
+import { EMAIL_AUTH_ENABLED, OTP_AUTH_ENABLED } from "@/lib/env";
 import { useI18n } from "@/components/providers/i18n-provider";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-
-function SubmitButton({ label }: { label: string }) {
-  const { pending } = useFormStatus();
-  return (
-    <Button type="submit" className="w-full" disabled={pending}>
-      {pending && <Loader2 className="h-4 w-4 animate-spin" />}
-      {label}
-    </Button>
-  );
-}
+import { PasswordForm } from "./password-form";
+import { OtpForm } from "./otp-form";
+import { AuthError } from "./auth-error";
 
 /** The "G" mark for the Google OAuth button. */
 function GoogleMark() {
@@ -52,6 +36,12 @@ function GoogleMark() {
   );
 }
 
+/**
+ * Login shell: Google OAuth, then whichever email methods are enabled in
+ * `env.ts`. When both are on, a text switch toggles between them and password
+ * is the default. In mock mode (no Supabase keys) the demo identities show
+ * instead.
+ */
 export function LoginForm({ supabaseEnabled }: { supabaseEnabled: boolean }) {
   const { dict } = useI18n();
   const t = dict.auth;
@@ -59,12 +49,17 @@ export function LoginForm({ supabaseEnabled }: { supabaseEnabled: boolean }) {
   const redirectTo = searchParams.get("redirect") || "/";
   const oauthError = searchParams.get("error") === "oauth";
 
-  const [mode, setMode] = useState<"signin" | "signup">("signin");
-  const action = mode === "signin" ? signInWithPassword : signUpWithPassword;
-  const [state, formAction] = useFormState<AuthState, FormData>(action, {});
-
+  const [method, setMethod] = useState<"password" | "otp">("password");
   const [googlePending, startGoogle] = useTransition();
   const [mockPending, startMock] = useTransition();
+
+  const bothMethods = EMAIL_AUTH_ENABLED && OTP_AUTH_ENABLED;
+  const activeMethod = bothMethods
+    ? method
+    : OTP_AUTH_ENABLED
+      ? "otp"
+      : "password";
+  const anyEmailMethod = EMAIL_AUTH_ENABLED || OTP_AUTH_ENABLED;
 
   function signInWithGoogle() {
     startGoogle(async () => {
@@ -80,34 +75,30 @@ export function LoginForm({ supabaseEnabled }: { supabaseEnabled: boolean }) {
     });
   }
 
-  // Known error codes map to localized copy; anything else (e.g. a raw
-  // Supabase message in live mode) is shown verbatim.
-  const errorText = state.error
-    ? state.error === "invalidCredentials"
-      ? t.invalidCredentials
-      : state.error
-    : null;
-
   return (
     <div className="space-y-6">
       {supabaseEnabled && (
-        <Button
-          type="button"
-          variant="outline"
-          className="w-full"
-          onClick={signInWithGoogle}
-          disabled={googlePending}
-        >
-          {googlePending ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : (
-            <GoogleMark />
-          )}
-          {t.continueWithGoogle}
-        </Button>
+        <>
+          <Button
+            type="button"
+            variant="outline"
+            className="w-full"
+            onClick={signInWithGoogle}
+            disabled={googlePending}
+          >
+            {googlePending ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <GoogleMark />
+            )}
+            {t.continueWithGoogle}
+          </Button>
+
+          {oauthError && <AuthError message={t.oauthError} />}
+        </>
       )}
 
-      {supabaseEnabled && EMAIL_AUTH_ENABLED && (
+      {supabaseEnabled && anyEmailMethod && (
         <div className="relative">
           <div className="absolute inset-0 flex items-center">
             <span className="w-full border-t border-border" />
@@ -118,55 +109,24 @@ export function LoginForm({ supabaseEnabled }: { supabaseEnabled: boolean }) {
         </div>
       )}
 
-      {EMAIL_AUTH_ENABLED && (
-        <>
-          <form action={formAction} className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="email">{t.emailLabel}</Label>
-              <Input
-                id="email"
-                name="email"
-                type="email"
-                autoComplete="email"
-                placeholder={t.emailPlaceholder}
-                required
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="password">{t.passwordLabel}</Label>
-              <Input
-                id="password"
-                name="password"
-                type="password"
-                autoComplete={mode === "signin" ? "current-password" : "new-password"}
-                placeholder="••••••••"
-                required
-              />
-            </div>
+      {anyEmailMethod && (
+        <div className="space-y-4">
+          {activeMethod === "otp" ? <OtpForm /> : <PasswordForm />}
 
-            {(errorText || oauthError) && (
-              <p
-                className="rounded-lg bg-[hsl(var(--risk-high)/0.1)] px-3 py-2 text-sm text-[hsl(var(--risk-high))]"
-                role="alert"
+          {bothMethods && (
+            <p className="text-center text-sm">
+              <button
+                type="button"
+                className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+                onClick={() =>
+                  setMethod(activeMethod === "otp" ? "password" : "otp")
+                }
               >
-                {errorText || t.oauthError}
-              </p>
-            )}
-
-            <SubmitButton label={mode === "signin" ? t.signIn : t.createAccount} />
-          </form>
-
-          <p className="text-center text-sm text-muted-foreground">
-            {mode === "signin" ? t.noAccount : t.haveAccount}{" "}
-            <button
-              type="button"
-              className="font-medium text-foreground underline-offset-4 hover:underline"
-              onClick={() => setMode(mode === "signin" ? "signup" : "signin")}
-            >
-              {mode === "signin" ? t.createAccount : t.signIn}
-            </button>
-          </p>
-        </>
+                {activeMethod === "otp" ? t.usePasswordInstead : t.useCodeInstead}
+              </button>
+            </p>
+          )}
+        </div>
       )}
 
       {!supabaseEnabled && (
