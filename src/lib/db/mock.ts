@@ -1,4 +1,4 @@
-import type { AppUser, Scan } from "@/lib/types";
+import type { AppUser, Scan, Locale } from "@/lib/types";
 import type {
   Database,
   NewScanInput,
@@ -69,15 +69,19 @@ function seed(): Store {
   for (const s of seedScans) {
     const analysis = buildSampleAnalysis(s.site, s.lang);
     const id = crypto.randomUUID();
+    const scannedUrl = `https://${s.site}/legal/terms`;
     scans.set(id, {
       id,
       user_id: demo.id,
       base_url: s.site,
-      scanned_url: `https://${s.site}/legal/terms`,
+      scanned_url: scannedUrl,
       toxicity_score: analysis.toxicity_score,
       findings_json: analysis,
       language: s.lang,
       created_at: daysAgo(s.days),
+      canonical_url: scannedUrl,
+      content_hash: null,
+      effective_date: null,
     });
   }
 
@@ -161,6 +165,9 @@ class MockDatabase implements Database {
       id: crypto.randomUUID(),
       created_at: new Date().toISOString(),
       ...input,
+      canonical_url: input.canonical_url ?? null,
+      content_hash: input.content_hash ?? null,
+      effective_date: input.effective_date ?? null,
     };
     store().scans.set(scan.id, scan);
     return scan;
@@ -168,6 +175,16 @@ class MockDatabase implements Database {
 
   async getScanById(id: string): Promise<Scan | null> {
     return store().scans.get(id) ?? null;
+  }
+
+  async findCachedAnalysis(
+    canonicalUrl: string,
+    language: Locale,
+  ): Promise<Scan | null> {
+    const matches = [...store().scans.values()].filter(
+      (s) => s.canonical_url === canonicalUrl && s.language === language,
+    );
+    return sortByCreatedDesc(matches)[0] ?? null;
   }
 
   async listScansByUser(userId: string): Promise<Scan[]> {

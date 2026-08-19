@@ -18,7 +18,7 @@ export interface AppUser {
 
 /** A single detected trap/clause. */
 export interface Finding {
-  category: string; // e.g. "Data Sharing", "Auto-Renewal", "Liability"
+  category: string; // a CategoryKey slug, e.g. "data-sharing" (see analysis/categories.ts); legacy rows may hold free text
   title: string;
   description: string;
   severity: RiskLevel;
@@ -42,6 +42,11 @@ export interface Scan {
   findings_json: AnalysisResult;
   language: Locale;
   created_at: string;
+  // Versioning / shared-cache metadata (migration 0002). Nullable: older rows
+  // and manual-text scans may lack these.
+  canonical_url?: string | null;
+  content_hash?: string | null;
+  effective_date?: string | null; // normalized YYYY-MM-DD
 }
 
 /** AI provider settings (mirrors `admin_settings`, minus secrets). */

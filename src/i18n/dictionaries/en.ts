@@ -82,6 +82,7 @@ export const en = {
     verdictMedium: "Several clauses deserve a closer look.",
     verdictHigh: "Serious red flags detected. Proceed with caution.",
     summary: "Summary",
+    overview: "At a glance",
     findings: "Red flags",
     findingsCount: "{count} red flags found",
     noFindings: "No significant red flags detected.",
@@ -93,12 +94,28 @@ export const en = {
     severityMedium: "Medium",
     severityHigh: "High",
   },
+  categories: {
+    "data-sharing": "Data sharing",
+    tracking: "Tracking & cookies",
+    "content-license": "Content license",
+    arbitration: "Arbitration & disputes",
+    "class-action-waiver": "Class-action waiver",
+    billing: "Billing & payments",
+    "terms-changes": "Terms changes",
+    "data-retention": "Data retention",
+    liability: "Liability & warranties",
+    other: "Other",
+  },
   errors: {
     noDocsFound:
       "Couldn't automatically find a Terms or Privacy page. Use Manual Input to paste a specific URL or the text.",
     invalidUrl: "That doesn't look like a valid website or URL.",
     noCredits: "You're out of scan credits. Upgrade to Pro for unlimited scans.",
     scanFailed: "The scan failed. Please try again.",
+    readerFailed:
+      "We found the legal page but couldn't read its contents. The site may be blocking automated access — try Manual Input with the page text.",
+    aiUnavailable:
+      "The analysis service is temporarily unavailable. Please try again in a moment.",
     aiNotConfigured:
       "The AI provider isn't configured yet. Ask an admin to add API settings.",
     notFound: "Not found",

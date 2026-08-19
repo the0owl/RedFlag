@@ -1,8 +1,9 @@
 import { getDb } from "@/lib/db";
 import { decryptSecret } from "@/lib/encryption";
 import { envAiConfig } from "@/lib/env";
-import type { AnalysisResult, Locale } from "@/lib/types";
+import type { AnalysisResult, Finding, Locale, RiskLevel } from "@/lib/types";
 import { parseAnalysis } from "./schema";
+import { CATEGORY_KEYS } from "./categories";
 
 export interface AiConfig {
   baseUrl: string;
@@ -12,6 +13,9 @@ export interface AiConfig {
 
 /** Max characters of document text sent to the model (token budget guard). */
 const MAX_DOC_CHARS = 24000;
+
+/** How many independent passes the consensus analyzer runs. */
+export const CONSENSUS_PASSES = 3;
 
 /**
  * Resolve the active AI provider. Admin-panel settings (decrypted) win; the
@@ -50,6 +54,7 @@ export async function resolveAiConfig(): Promise<AiConfig | null> {
 
 function buildPrompt(locale: Locale) {
   const language = locale === "ar" ? "Arabic" : "English";
+  const categoryList = CATEGORY_KEYS.join(", ");
   const system = [
     "You are RedFlag AI, an expert consumer-rights and privacy lawyer.",
     "You analyze Terms of Service / Privacy Policy text and expose clauses that",
@@ -62,21 +67,28 @@ function buildPrompt(locale: Locale) {
     '  "toxicity_score": <integer 0-100, higher = more hostile to the user>,',
     '  "summary": "<2-3 sentence plain-language verdict>",',
     '  "findings": [',
-    '    { "category": "<short label>", "title": "<the trap in one line>",',
+    `    { "category": "<one of: ${categoryList}>",`,
+    '      "title": "<the trap in one line>",',
     '      "description": "<why it matters to the user>",',
     '      "severity": "low" | "medium" | "high",',
     '      "quote": "<short verbatim excerpt, or omit>" }',
     "  ]",
     "}",
     "",
-    `Write every human-readable string (summary, category, title, description) in ${language}.`,
+    "Use exactly one category key per finding from the list above; use \"other\" only when none fit.",
+    "Base the score strictly on the clauses present; judge the same document the same way every time.",
+    `Write every human-readable string (summary, title, description) in ${language}. Keep "category" as the English key.`,
     "Return 0 findings only if the document is genuinely benign. Do not invent quotes.",
   ].join("\n");
   return { system, language };
 }
 
-/** Call the OpenAI-compatible chat endpoint and validate the JSON result. */
-export async function analyzeWithAi(
+/**
+ * Single AI pass: call the OpenAI-compatible chat endpoint and validate the
+ * JSON result. Temperature 0 for maximum determinism (the remaining variance is
+ * what the consensus layer averages out).
+ */
+export async function analyzeOnce(
   config: AiConfig,
   documentText: string,
   locale: Locale,
@@ -93,7 +105,7 @@ export async function analyzeWithAi(
     },
     body: JSON.stringify({
       model: config.model,
-      temperature: 0.2,
+      temperature: 0,
       response_format: { type: "json_object" },
       messages: [
         { role: "system", content: system },
@@ -111,4 +123,115 @@ export async function analyzeWithAi(
   const content: string | undefined = data?.choices?.[0]?.message?.content;
   if (!content) throw new Error("ai_empty");
   return parseAnalysis(content);
+}
+
+// --- consensus aggregation (pure) --------------------------------------------
+
+const SEVERITY_RANK: Record<RiskLevel, number> = { low: 0, medium: 1, high: 2 };
+
+function median(nums: number[]): number {
+  const sorted = [...nums].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2
+    ? sorted[mid]
+    : Math.round((sorted[mid - 1] + sorted[mid]) / 2);
+}
+
+// Pick the "richer" of two same-category findings: higher severity, then longer
+// description, then longer quote, then title ascending (deterministic).
+function betterInstance(a: Finding, b: Finding): Finding {
+  const sr = SEVERITY_RANK[b.severity] - SEVERITY_RANK[a.severity];
+  if (sr !== 0) return sr > 0 ? b : a;
+  const dl = (b.description?.length ?? 0) - (a.description?.length ?? 0);
+  if (dl !== 0) return dl > 0 ? b : a;
+  const ql = (b.quote?.length ?? 0) - (a.quote?.length ?? 0);
+  if (ql !== 0) return ql > 0 ? b : a;
+  return a.title <= b.title ? a : b;
+}
+
+/**
+ * Combine several independent passes into one consensus result:
+ *  - toxicity_score = median of the passes' scores.
+ *  - findings = categories present in a majority of passes; each represented by
+ *    its richest instance. Ordered by severity, then vote count, then key.
+ *  - summary = taken from the pass whose score is nearest the median.
+ * A single pass degrades gracefully (majority-of-1 keeps everything).
+ */
+export function aggregateAnalyses(results: AnalysisResult[]): AnalysisResult {
+  if (results.length === 0) throw new Error("no_analyses");
+  const n = results.length;
+  const threshold = n === 1 ? 1 : Math.floor(n / 2) + 1;
+
+  const med = median(results.map((r) => r.toxicity_score));
+
+  interface Group {
+    votes: Set<number>;
+    best: Finding;
+  }
+  const groups = new Map<string, Group>();
+  results.forEach((r, passIdx) => {
+    for (const f of r.findings) {
+      const g = groups.get(f.category);
+      if (!g) groups.set(f.category, { votes: new Set([passIdx]), best: f });
+      else {
+        g.votes.add(passIdx);
+        g.best = betterInstance(g.best, f);
+      }
+    }
+  });
+
+  const findings = [...groups.entries()]
+    .filter(([, g]) => g.votes.size >= threshold)
+    .map(([category, g]) => ({ category, votes: g.votes.size, finding: g.best }))
+    .sort(
+      (a, b) =>
+        SEVERITY_RANK[b.finding.severity] - SEVERITY_RANK[a.finding.severity] ||
+        b.votes - a.votes ||
+        (a.category < b.category ? -1 : a.category > b.category ? 1 : 0),
+    )
+    .map((x) => x.finding);
+
+  // Summary from the pass closest to the median (earliest index wins ties).
+  let summary = results[0].summary;
+  let bestDelta = Infinity;
+  for (const r of results) {
+    const delta = Math.abs(r.toxicity_score - med);
+    if (delta < bestDelta) {
+      bestDelta = delta;
+      summary = r.summary;
+    }
+  }
+
+  return { toxicity_score: med, summary, findings };
+}
+
+/**
+ * Run `passes` independent analyses in parallel and return their consensus.
+ * Failed passes are logged and dropped; if every pass fails, throws so the
+ * engine can surface `aiUnavailable`.
+ */
+export async function analyzeConsensus(
+  config: AiConfig,
+  documentText: string,
+  locale: Locale,
+  passes: number = CONSENSUS_PASSES,
+): Promise<AnalysisResult> {
+  const attempts = await Promise.allSettled(
+    Array.from({ length: passes }, () =>
+      analyzeOnce(config, documentText, locale),
+    ),
+  );
+
+  const ok: AnalysisResult[] = [];
+  for (const a of attempts) {
+    if (a.status === "fulfilled") ok.push(a.value);
+    else {
+      const reason =
+        a.reason instanceof Error ? a.reason.message : String(a.reason);
+      console.error("[ai] consensus pass failed:", reason);
+    }
+  }
+
+  if (ok.length === 0) throw new Error("ai_all_failed");
+  return aggregateAnalyses(ok);
 }

@@ -1,8 +1,12 @@
 import { z } from "zod";
 import type { AnalysisResult } from "@/lib/types";
+import { normalizeCategory } from "./categories";
 
 export const findingSchema = z.object({
-  category: z.string().min(1).max(120),
+  // The model is asked for one of our category keys, but we normalize loose
+  // labels too so a stray value maps to a real key (or "other") rather than
+  // breaking consensus grouping.
+  category: z.string().min(1).max(120).transform(normalizeCategory),
   title: z.string().min(1).max(200),
   description: z.string().min(1).max(1200),
   severity: z.enum(["low", "medium", "high"]),

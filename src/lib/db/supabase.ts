@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { defaultsForEmail } from "@/lib/auth/roles";
-import type { AppUser, Scan } from "@/lib/types";
+import type { AppUser, Scan, Locale } from "@/lib/types";
 import type {
   Database,
   NewScanInput,
@@ -34,6 +34,9 @@ function rowToScan(row: any): Scan {
     findings_json: row.findings_json,
     language: row.language,
     created_at: row.created_at,
+    canonical_url: row.canonical_url ?? null,
+    content_hash: row.content_hash ?? null,
+    effective_date: row.effective_date ?? null,
   };
 }
 
@@ -135,6 +138,21 @@ export class SupabaseDatabase implements Database {
       .from("scans")
       .select("*")
       .eq("id", id)
+      .maybeSingle();
+    return data ? rowToScan(data) : null;
+  }
+
+  async findCachedAnalysis(
+    canonicalUrl: string,
+    language: Locale,
+  ): Promise<Scan | null> {
+    const { data } = await this.client
+      .from("scans")
+      .select("*")
+      .eq("canonical_url", canonicalUrl)
+      .eq("language", language)
+      .order("created_at", { ascending: false })
+      .limit(1)
       .maybeSingle();
     return data ? rowToScan(data) : null;
   }

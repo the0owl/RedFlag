@@ -1,10 +1,11 @@
 import type { AnalysisResult, Finding, Locale, RiskLevel } from "@/lib/types";
 import { prettyDomain } from "@/lib/utils";
+import type { CategoryKey } from "./categories";
 
 type Bilingual = { en: string; ar: string };
 
 interface FindingTemplate {
-  category: Bilingual;
+  category: CategoryKey;
   title: Bilingual;
   description: Bilingual;
   severity: RiskLevel;
@@ -14,7 +15,7 @@ interface FindingTemplate {
 // A pool of realistic ToS/Privacy traps, written in both languages.
 const TEMPLATES: FindingTemplate[] = [
   {
-    category: { en: "Data Sharing", ar: "مشاركة البيانات" },
+    category: "data-sharing",
     title: {
       en: "Shares personal data with third-party advertisers",
       ar: "تشارك البيانات الشخصية مع معلنين خارجيين",
@@ -30,7 +31,7 @@ const TEMPLATES: FindingTemplate[] = [
     },
   },
   {
-    category: { en: "Dispute Resolution", ar: "حل النزاعات" },
+    category: "arbitration",
     title: {
       en: "Forced arbitration & class-action waiver",
       ar: "تحكيم إجباري والتنازل عن الدعاوى الجماعية",
@@ -46,7 +47,7 @@ const TEMPLATES: FindingTemplate[] = [
     },
   },
   {
-    category: { en: "Billing", ar: "الفوترة" },
+    category: "billing",
     title: {
       en: "Auto-renews without clear reminder",
       ar: "تجديد تلقائي دون تذكير واضح",
@@ -62,7 +63,7 @@ const TEMPLATES: FindingTemplate[] = [
     },
   },
   {
-    category: { en: "Terms Changes", ar: "تغييرات الشروط" },
+    category: "terms-changes",
     title: {
       en: "Can change terms unilaterally at any time",
       ar: "يمكن تغيير الشروط من جانب واحد في أي وقت",
@@ -74,7 +75,7 @@ const TEMPLATES: FindingTemplate[] = [
     severity: "medium",
   },
   {
-    category: { en: "Content License", ar: "ترخيص المحتوى" },
+    category: "content-license",
     title: {
       en: "Broad, perpetual license to your content",
       ar: "ترخيص واسع ودائم لمحتواك",
@@ -90,7 +91,7 @@ const TEMPLATES: FindingTemplate[] = [
     },
   },
   {
-    category: { en: "Data Retention", ar: "الاحتفاظ بالبيانات" },
+    category: "data-retention",
     title: {
       en: "Retains data after account deletion",
       ar: "الاحتفاظ بالبيانات بعد حذف الحساب",
@@ -102,7 +103,7 @@ const TEMPLATES: FindingTemplate[] = [
     severity: "medium",
   },
   {
-    category: { en: "Liability", ar: "المسؤولية" },
+    category: "liability",
     title: {
       en: "Broad limitation of liability",
       ar: "تحديد واسع للمسؤولية",
@@ -156,7 +157,7 @@ function pick<T>(arr: T[], seed: number, count: number): T[] {
 
 function localize(t: FindingTemplate, locale: Locale): Finding {
   return {
-    category: t.category[locale],
+    category: t.category,
     title: t.title[locale],
     description: t.description[locale],
     severity: t.severity,

@@ -10,6 +10,10 @@ export interface NewScanInput {
   toxicity_score: number;
   findings_json: AnalysisResult;
   language: Locale;
+  // Versioning / shared-cache metadata (migration 0002); optional.
+  canonical_url?: string | null;
+  content_hash?: string | null;
+  effective_date?: string | null;
 }
 
 /** Full admin_settings row, including secrets — server only. */
@@ -47,6 +51,11 @@ export interface Database {
 
   createScan(input: NewScanInput): Promise<Scan>;
   getScanById(id: string): Promise<Scan | null>;
+  /** Latest cached analysis for a canonical URL + language, shared across users. */
+  findCachedAnalysis(
+    canonicalUrl: string,
+    language: Locale,
+  ): Promise<Scan | null>;
   listScansByUser(userId: string): Promise<Scan[]>;
   listAllScans(): Promise<Scan[]>;
 

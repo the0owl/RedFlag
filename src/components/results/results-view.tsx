@@ -5,6 +5,7 @@ import Link from "next/link";
 import { FileText, Link2, RotateCcw } from "lucide-react";
 import { ScoreDial } from "./score-dial";
 import { FindingCard } from "./finding-card";
+import { RiskOverview } from "./risk-overview";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/components/providers/i18n-provider";
 import { interpolate } from "@/i18n";
@@ -99,6 +100,9 @@ export function ResultsView({
           </p>
         </div>
       </div>
+
+      {/* At-a-glance overview: severity tally + one line per risk */}
+      <RiskOverview result={result} dict={dict} />
 
       {/* Summary */}
       <div className="rounded-2xl border border-border bg-card p-6 shadow-soft">

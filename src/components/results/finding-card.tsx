@@ -1,6 +1,7 @@
 import { Badge } from "@/components/ui/badge";
 import type { Finding } from "@/lib/types";
 import type { Dictionary } from "@/i18n/dictionaries/en";
+import { categoryLabel } from "@/lib/analysis/categories";
 
 export function FindingCard({
   finding,
@@ -20,7 +21,7 @@ export function FindingCard({
       <div className="flex items-start justify-between gap-3">
         <div className="space-y-1">
           <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-            {finding.category}
+            {categoryLabel(finding.category, dict.categories)}
           </p>
           <h3 className="font-medium leading-snug text-foreground">
             {finding.title}

@@ -49,9 +49,10 @@ export async function POST(req: Request) {
 
   const db = getDb();
 
-  // Deduct a credit ONLY on a fully successful scan, ONLY for non-unlimited.
-  let creditsLeft: number | null = null;
-  if (!unlimited) {
+  // Deduct a credit ONLY on a fresh scan, ONLY for non-unlimited users. Cache
+  // hits (an unchanged TOS already analyzed) don't consume a credit.
+  let creditsLeft: number | null = unlimited ? null : session.scan_credits;
+  if (!unlimited && !outcome.fromCache) {
     const updated = await db.decrementCredits(session.id);
     creditsLeft = updated?.scan_credits ?? Math.max(0, session.scan_credits - 1);
   }
@@ -63,6 +64,9 @@ export async function POST(req: Request) {
     toxicity_score: outcome.result.toxicity_score,
     findings_json: outcome.result,
     language,
+    canonical_url: outcome.canonicalUrl,
+    content_hash: outcome.contentHash,
+    effective_date: outcome.effectiveDate,
   });
 
   return NextResponse.json({
@@ -72,5 +76,6 @@ export async function POST(req: Request) {
     result: outcome.result,
     creditsLeft,
     unlimited,
+    fromCache: outcome.fromCache,
   });
 }
