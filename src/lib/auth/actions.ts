@@ -7,9 +7,22 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { APP_URL } from "@/lib/env";
 import { MOCK_SESSION_COOKIE } from "./session";
 import { normalizeOtpCode } from "./otp";
+import {
+  mapAuthError,
+  validateSignInInput,
+  validateSignUpInput,
+} from "./errors";
 
 export interface AuthState {
   error?: string;
+  /**
+   * Sign-up created the account but Supabase withheld the session pending
+   * email confirmation. The form shows a "check your inbox" notice instead of
+   * navigating, because there is nothing to navigate to yet.
+   */
+  pendingConfirmation?: boolean;
+  /** Address the confirmation mail went to, echoed back in that notice. */
+  email?: string;
 }
 
 /**
@@ -46,7 +59,8 @@ export async function signInWithPassword(
 ): Promise<AuthState> {
   const email = String(formData.get("email") || "").trim();
   const password = String(formData.get("password") || "");
-  if (!email || !password) return { error: "invalidCredentials" };
+  const invalid = validateSignInInput(email, password);
+  if (invalid) return { error: invalid };
 
   if (usingMockDb()) {
     // In mock mode there are no real passwords — match the seeded email.
@@ -58,7 +72,15 @@ export async function signInWithPassword(
 
   const supabase = createSupabaseServerClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error) return { error: "invalidCredentials" };
+  if (error) {
+    // Wrong credentials stay deliberately vague. Two failures are worth naming
+    // though: an unconfirmed address is a dead end the user can act on (and
+    // Supabase only reports it once the password already matched, so it leaks
+    // nothing), and a rate limit otherwise looks like a wrong password.
+    const mapped = mapAuthError(error);
+    const nameable = mapped === "emailNotConfirmed" || mapped === "emailRateLimited";
+    return { error: nameable ? mapped : "invalidCredentials" };
+  }
   redirect("/");
 }
 
@@ -66,9 +88,14 @@ export async function signUpWithPassword(
   _prev: AuthState,
   formData: FormData,
 ): Promise<AuthState> {
+  // "Use a different email" on the confirmation notice clears back to a blank
+  // form. Derived from the server state so there is no client copy to drift.
+  if (formData.get("intent") === "restart") return {};
+
   const email = String(formData.get("email") || "").trim();
   const password = String(formData.get("password") || "");
-  if (!email || password.length < 6) return { error: "invalidCredentials" };
+  const invalid = validateSignUpInput(email, password);
+  if (invalid) return { error: invalid };
 
   if (usingMockDb()) {
     const db = getDb();
@@ -80,12 +107,24 @@ export async function signUpWithPassword(
   }
 
   const supabase = createSupabaseServerClient();
-  const { error } = await supabase.auth.signUp({
+  const { data, error } = await supabase.auth.signUp({
     email,
     password,
     options: { emailRedirectTo: `${APP_URL}/auth/callback` },
   });
-  if (error) return { error: error.message };
+  if (error) return { error: mapAuthError(error) };
+
+  // With "Confirm email" ON, Supabase creates the account but issues no
+  // session until the emailed link is clicked. Redirecting to "/" here would
+  // hit a layout that finds no session and bounce back to /login saying
+  // nothing — the sign-up would look silently broken. Report the real state.
+  //
+  // An address that already has an account also lands here: Supabase returns a
+  // decoy user with no error rather than confirming the address exists. Showing
+  // the same notice preserves that, and the mail Supabase sends is a sign-in
+  // link, so a legitimate owner still gets in.
+  if (!data.session) return { pendingConfirmation: true, email };
+
   redirect("/");
 }
 
@@ -115,7 +154,7 @@ async function sendEmailOtp(
       emailRedirectTo: `${APP_URL}/auth/callback`,
     },
   });
-  if (error) return { error: error.message };
+  if (error) return { error: mapAuthError(error) };
   return { sent: true, email };
 }
 

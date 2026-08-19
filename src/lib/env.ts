@@ -5,10 +5,18 @@ export const APP_URL =
   process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "") || "http://localhost:3000";
 
 /**
- * Email + password sign-in & sign-up. Live: Supabase sends no mail for this
- * path as long as "Confirm email" is OFF in Authentication → Providers →
- * Email, so it works without an SMTP provider. The trade-off is that
- * addresses go unverified — OTP below is the path that fixes that.
+ * Email + password sign-in & sign-up.
+ *
+ * Whether this needs an SMTP provider depends on Authentication → Providers →
+ * Email → "Confirm email" in the Supabase dashboard:
+ *   - OFF: `signUp` returns a session immediately and no mail is sent, so the
+ *     flow works with no mail provider. Addresses go unverified.
+ *   - ON (the current setting): the account is created but the session is
+ *     withheld until the emailed link is clicked, so mail delivery is on the
+ *     critical path. The built-in mailer's ~2/hour cap is nowhere near enough
+ *     for real traffic — configure custom SMTP before relying on this.
+ * `signUpWithPassword` handles both, so flipping the setting needs no code
+ * change.
  */
 export const EMAIL_AUTH_ENABLED: boolean = true;
 

@@ -43,6 +43,16 @@ export const en = {
     noAccount: "Don't have an account?",
     haveAccount: "Already have an account?",
     invalidCredentials: "Invalid email or password.",
+    passwordTooShort: "Password must be at least 6 characters.",
+    emailInUse: "That email already has an account. Try signing in instead.",
+    emailRateLimited: "Too many attempts. Please wait a few minutes and try again.",
+    emailSendFailed:
+      "We couldn't send that email. Please try again in a few minutes.",
+    emailNotConfirmed:
+      "Confirm your email first — check your inbox for the link we sent.",
+    unknownError: "Something went wrong. Please try again.",
+    confirmEmailSent:
+      "We sent a confirmation link to {email}. Open it to finish creating your account.",
     oauthError: "Google sign-in failed. Please try again.",
     mustSignIn: "Please sign in to run a scan.",
     devNote: "Development mode — pick a demo identity to explore the app.",

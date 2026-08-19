@@ -8,7 +8,7 @@ import { interpolate } from "@/i18n";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SubmitButton } from "./submit-button";
-import { AuthError } from "./auth-error";
+import { AuthError, authErrorText } from "./auth-error";
 
 /**
  * Email OTP sign-in, which doubles as sign-up — a first-time address simply
@@ -23,13 +23,7 @@ export function OtpForm() {
     {},
   );
 
-  const errorText = state.error
-    ? state.error === "invalidCode"
-      ? t.invalidCode
-      : state.error === "invalidEmail"
-        ? t.invalidEmail
-        : state.error
-    : null;
+  const errorText = authErrorText(t, state.error);
 
   // Step 2 — a code is out; collect it.
   if (state.sent && state.email) {
