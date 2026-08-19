@@ -100,13 +100,26 @@
   .animate-fade-in {
     animation: fade-in 0.5s ease-out both;
   }
-  /* Subtle grid backdrop used behind the hero scanner */
+  /* Subtle grid backdrop. The grid and its radial fade live on a ::before
+     layer behind the content, NOT on the element itself: a mask-image applied
+     to an element also clips all of its descendants, which would hide any
+     content that falls below the fade (e.g. the login form). Keeping it on a
+     pseudo-element confines the mask to the decorative grid. */
   .bg-grid {
+    position: relative;
+    isolation: isolate;
+  }
+  .bg-grid::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
     background-image:
       linear-gradient(to right, hsl(var(--border) / 0.6) 1px, transparent 1px),
       linear-gradient(to bottom, hsl(var(--border) / 0.6) 1px, transparent 1px);
     background-size: 56px 56px;
-    mask-image: radial-gradient(ellipse 60% 50% at 50% 0%, #000 60%, transparent 100%);
     -webkit-mask-image: radial-gradient(ellipse 60% 50% at 50% 0%, #000 60%, transparent 100%);
+    mask-image: radial-gradient(ellipse 60% 50% at 50% 0%, #000 60%, transparent 100%);
   }
 }
