@@ -165,9 +165,12 @@ export function sameRegistrableDomain(a: string, b: string): boolean {
 }
 
 /**
- * Curated ToS URL for a site, or null when we don't have one. Keyed on the
+ * Curated ToS URL for a site from the in-repo file only, or null. Keyed on the
  * registrable domain, so any subdomain or path of a known site resolves
  * (m.facebook.com and facebook.com/watch both hit the facebook.com entry).
+ *
+ * This ignores the admin registry. Callers that want the full resolution order
+ * should pass `lookupRegistry` to {@link discoverLegalDoc} instead.
  */
 export function lookupKnownLegalUrl(url: string): string | null {
   const domain = registrableDomain(url);
@@ -281,13 +284,44 @@ export interface DiscoverOptions {
    * misses (opaque URLs, localized labels). Null → heuristic ranking only.
    */
   ai?: AiConfig | null;
+  /**
+   * Admin-managed registry lookup, keyed by registrable domain. Injected rather
+   * than imported so this module stays free of database and Next.js imports and
+   * remains unit-testable. Consulted before the curated file, so an admin can
+   * override a stale curated URL; a null result or a thrown error falls back to
+   * the file.
+   */
+  lookupRegistry?: (domain: string) => Promise<string | null>;
+}
+
+/**
+ * The best curated ToS URL for a site: the admin registry first, then the
+ * in-repo file. A registry failure is logged and ignored rather than aborting
+ * the scan — the file and the live ladder below can still resolve the site.
+ */
+async function resolveCuratedUrl(
+  url: string,
+  lookupRegistry: DiscoverOptions["lookupRegistry"],
+): Promise<string | null> {
+  const domain = registrableDomain(url);
+  if (!domain) return null;
+  if (lookupRegistry) {
+    try {
+      const hit = await lookupRegistry(domain);
+      if (hit) return hit;
+    } catch (err) {
+      console.error("[discovery] registry lookup failed:", errMsg(err));
+    }
+  }
+  return KNOWN_LEGAL_URLS[domain] ?? null;
 }
 
 /**
  * Resolve loose input to the best legal-document URL via a layered ladder:
  *   1. Direct        — input already points at a legal doc (error pages rejected).
- *   2. Known site    — curated ToS URL for this domain (see ./known-sites); the
- *        only rung that can resolve un-guessable URLs like reddit.com ->
+ *   2. Known site    — curated ToS URL for this domain: the admin registry
+ *        (opts.lookupRegistry) first, then ./known-sites. The only rung that can
+ *        resolve un-guessable URLs like reddit.com ->
  *        redditinc.com/policies/user-agreement.
  *   3. Common-path   — probe well-known /terms, /legal/terms-of-service, … paths.
  *   4. Homepage links — scrape once (Jina-rendered, static Cheerio fallback), then:
@@ -309,7 +343,7 @@ export async function discoverLegalDoc(
   const normalized = normalizeUrl(input);
   if (!normalized) return null;
   const ai = opts.ai ?? null;
-  const known = lookupKnownLegalUrl(normalized);
+  const known = await resolveCuratedUrl(normalized, opts.lookupRegistry);
 
   // Rung 1 — direct. An explicitly pasted legal URL wins, but we keep the
   // curated URL (if any) as a backup candidate in case that page is dead.
@@ -319,8 +353,9 @@ export async function discoverLegalDoc(
     return { canonicalUrl: normalized, rung: "direct", candidates };
   }
 
-  // Rung 2 — curated registry: exact, instant, and the only thing that finds
-  // ToS pages on foreign domains or behind opaque paths.
+  // Rung 2 — curated registry (admin rows first, then the in-repo file): exact,
+  // instant, and the only thing that finds ToS pages on foreign domains or
+  // behind opaque paths.
   if (known) {
     return { canonicalUrl: known, rung: "known-site", candidates: [known] };
   }

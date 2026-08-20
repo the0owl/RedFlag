@@ -20,7 +20,9 @@ export function AppProviders({
     <DirectionProvider dir={dirFor(locale)}>
       <ThemeProvider
         attribute="class"
-        defaultTheme="light"
+        // Dark is the product's default look. Only applies to visitors with no
+        // stored preference — anyone who has used the theme switch keeps theirs.
+        defaultTheme="dark"
         enableSystem={false}
         disableTransitionOnChange
       >

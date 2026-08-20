@@ -3,6 +3,7 @@ import { prettyDomain } from "@/lib/utils";
 import { getDb } from "@/lib/db";
 import { buildSampleAnalysis } from "./samples";
 import { discoverLegalDoc, normalizeUrl } from "./discovery";
+import { lookupRegistryTosUrl } from "./registry";
 import { fetchReadable } from "./extract";
 import { extractVersion, isUnchanged } from "./versioning";
 import { looksLikeLegalText } from "./validate";
@@ -108,7 +109,10 @@ export async function runAnalysis(
   if (!normalized) throw new AnalyzeError("invalidUrl");
   const baseUrl = prettyDomain(normalized) || normalized;
 
-  const discovery = await discoverLegalDoc(normalized, { ai });
+  const discovery = await discoverLegalDoc(normalized, {
+    ai,
+    lookupRegistry: lookupRegistryTosUrl,
+  });
   if (!discovery) {
     console.error("[engine] no legal doc found for:", normalized);
     throw new AnalyzeError("noDocsFound");

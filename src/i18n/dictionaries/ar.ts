@@ -27,6 +27,8 @@ export const ar: Dictionary = {
     english: "English",
     arabic: "العربية",
     theme: "المظهر",
+    light: "فاتح",
+    dark: "داكن",
     menu: "القائمة",
   },
   auth: {
@@ -206,5 +208,81 @@ export const ar: Dictionary = {
     proCol: "Pro",
     superadmin: "مدير عام",
     accessDenied: "تم رفض الوصول. هذه المنطقة للمديرين العامين فقط.",
+    sites: {
+      navTitle: "سجل المواقع",
+      navDesc:
+        "اربط المواقع بشروط الخدمة الخاصة بها ليتم العثور عليها فورًا عند الفحص.",
+      open: "إدارة المواقع",
+
+      title: "سجل المواقع",
+      subtitle:
+        "روابط شروط الخدمة التي يستخدمها الفحص فورًا، دون بحث أو تجربة روابط.",
+
+      registered: "المواقع المسجّلة",
+      withTos: "لديها رابط شروط",
+      missingTos: "بدون رابط شروط",
+      coverage: "نسبة التغطية",
+
+      addTitle: "إضافة موقع أو تحديثه",
+      addDesc: "إرسال نطاق مسجّل مسبقًا يؤدي إلى تحديثه.",
+      nameLabel: "اسم الموقع",
+      namePlaceholder: "Example",
+      siteUrlLabel: "رابط الموقع",
+      siteUrlPlaceholder: "example.com",
+      tosUrlLabel: "رابط شروط الخدمة",
+      tosUrlPlaceholder: "example.com/terms",
+      tosUrlHint: "اختياري. قد يكون على نطاق مختلف.",
+      add: "حفظ الموقع",
+      saved: "تم حفظ الموقع.",
+      save: "حفظ",
+      cancel: "إلغاء",
+      edit: "تعديل",
+      remove: "حذف",
+      confirmRemove: "تأكيد الحذف؟",
+
+      tableTitle: "المواقع المسجّلة",
+      tableDesc: "فحص هذه النطاقات يتخطى مرحلة البحث بالكامل.",
+      colName: "الاسم",
+      colDomain: "النطاق",
+      colTos: "رابط الشروط",
+      colUpdated: "آخر تحديث",
+      noTos: "غير محدّد",
+      empty: "لا توجد مواقع مسجّلة بعد.",
+      noMatches: "لا توجد مواقع مطابقة للتصفية.",
+      filterPlaceholder: "تصفية بالاسم أو النطاق",
+      filter: "تصفية",
+      clearFilter: "مسح",
+      showingSome: "يتم عرض {shown} من {total}. استخدم التصفية لتضييق القائمة.",
+
+      gapsTitle: "الأكثر فحصًا وغير مسجّلة",
+      gapsDesc:
+        "نطاقات يفحصها المستخدمون ولا يوجد لها سجل بعد. إضافتها تجعل كل فحص لاحق لها فوريًا.",
+      gapsEmpty: "جميع النطاقات المفحوصة مسجّلة.",
+      scanCount: "{count} فحصًا",
+      scanCountOne: "فحص واحد",
+      addThis: "إضافة",
+
+      importTitle: "الاستيراد من ملف CSV",
+      importDesc:
+        "الأعمدة: اسم الموقع، رابط الموقع، رابط شروط الخدمة. عمود الشروط اختياري، وترتيب الأعمدة غير مهم.",
+      fileLabel: "ملف CSV",
+      importButton: "استيراد",
+      imported: "تمت إضافة {added} وتحديث {updated}.",
+      skippedCount: "تم تخطي {count} صفًا:",
+      skippedLine: "السطر {line}: {reason}",
+
+      errors: {
+        missingName: "اسم الموقع مطلوب.",
+        invalidSiteUrl: "رابط الموقع غير صالح.",
+        invalidTosUrl: "رابط شروط الخدمة غير صالح.",
+        duplicateInFile: "مكرّر لصف سابق.",
+        empty: "الملف لا يحتوي على أي صفوف.",
+        missingColumns:
+          "يجب أن يحتوي الملف على صف عناوين فيه عمود للاسم وعمود للرابط.",
+        noFile: "اختر ملف CSV أولًا.",
+        tooLarge: "حجم الملف كبير جدًا (الحد 2 ميغابايت).",
+        failed: "حدث خطأ ما. حاول مرة أخرى.",
+      },
+    },
   },
 };

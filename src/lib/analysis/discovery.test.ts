@@ -9,6 +9,7 @@ import {
   scoreCandidate,
   rankCandidates,
   sameRegistrableDomain,
+  discoverLegalDoc,
 } from "@/lib/analysis/discovery";
 import { parseLinks, parseSearchResults } from "@/lib/analysis/extract";
 import { chooseFromModelReply } from "@/lib/analysis/ai";
@@ -348,6 +349,73 @@ describe("lookupKnownLegalUrl — curated registry", () => {
       expect(value).toMatch(/^https:\/\//);
       expect(() => new URL(value)).not.toThrow();
     }
+  });
+});
+
+describe("discoverLegalDoc — admin registry precedence", () => {
+  // Every case here resolves on rung 1 or 2, so no network call is made.
+  const TIKTOK_FILE_URL = KNOWN_LEGAL_URLS["tiktok.com"];
+  const ADMIN_URL = "https://admin-entered.example/legal/terms";
+
+  it("prefers an admin registry hit over the curated file", async () => {
+    const result = await discoverLegalDoc("tiktok.com", {
+      lookupRegistry: async () => ADMIN_URL,
+    });
+    expect(result).toEqual({
+      canonicalUrl: ADMIN_URL,
+      rung: "known-site",
+      candidates: [ADMIN_URL],
+    });
+  });
+
+  it("is queried with the registrable domain, not the raw input", async () => {
+    const seen: string[] = [];
+    await discoverLegalDoc("https://m.tiktok.com/foryou?lang=en", {
+      lookupRegistry: async (domain) => {
+        seen.push(domain);
+        return null;
+      },
+    });
+    expect(seen).toEqual(["tiktok.com"]);
+  });
+
+  it("falls back to the curated file when the registry has no row", async () => {
+    const result = await discoverLegalDoc("tiktok.com", {
+      lookupRegistry: async () => null,
+    });
+    expect(result?.canonicalUrl).toBe(TIKTOK_FILE_URL);
+  });
+
+  it("falls back to the curated file when the registry throws", async () => {
+    // A database outage must not break scanning for sites the file knows.
+    const result = await discoverLegalDoc("tiktok.com", {
+      lookupRegistry: async () => {
+        throw new Error("connection refused");
+      },
+    });
+    expect(result?.canonicalUrl).toBe(TIKTOK_FILE_URL);
+  });
+
+  it("resolves a site the curated file has never heard of", async () => {
+    // The point of the feature: an admin adds a site and it resolves instantly
+    // instead of walking the probe/scrape/search ladder.
+    const result = await discoverLegalDoc("https://some-random-startup.example", {
+      lookupRegistry: async () => ADMIN_URL,
+    });
+    expect(result).toEqual({
+      canonicalUrl: ADMIN_URL,
+      rung: "known-site",
+      candidates: [ADMIN_URL],
+    });
+  });
+
+  it("keeps the registry URL as a backup when the input is already a legal page", async () => {
+    const pasted = "https://tiktok.com/legal/terms-of-service";
+    const result = await discoverLegalDoc(pasted, {
+      lookupRegistry: async () => ADMIN_URL,
+    });
+    expect(result?.rung).toBe("direct");
+    expect(result?.candidates).toEqual([pasted, ADMIN_URL]);
   });
 });
 

@@ -6,6 +6,7 @@ import { getServerI18n } from "@/lib/locale";
 import { Logo } from "@/components/brand/logo";
 import { Card, CardContent } from "@/components/ui/card";
 import { LoginForm } from "@/components/auth/login-form";
+import { ThemeToggle } from "@/components/layout/theme-toggle";
 
 export default async function LoginPage() {
   // Already signed in? Skip the form.
@@ -36,9 +37,12 @@ export default async function LoginPage() {
           </CardContent>
         </Card>
 
-        <p className="mt-6 text-center text-xs text-muted-foreground">
-          {dict.common.poweredBy}
-        </p>
+        <div className="mt-6 flex flex-col items-center gap-4">
+          <ThemeToggle />
+          <p className="text-center text-xs text-muted-foreground">
+            {dict.common.poweredBy}
+          </p>
+        </div>
       </div>
     </main>
   );

@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
-import { Users, FileText, Crown, ShieldAlert } from "lucide-react";
+import Link from "next/link";
+import { Users, FileText, Crown, ShieldAlert, Globe } from "lucide-react";
 import { getSession } from "@/lib/auth/session";
 import { getServerI18n } from "@/lib/locale";
 import { getDb } from "@/lib/db";
@@ -20,35 +21,9 @@ import {
 import { OneShotToast } from "@/components/feedback/one-shot-toast";
 import { BackButton } from "@/components/layout/back-button";
 import { ProToggle } from "./pro-toggle";
-import type { ReactNode } from "react";
+import { StatCard } from "./stat-card";
 
 export const dynamic = "force-dynamic";
-
-function StatCard({
-  icon,
-  label,
-  value,
-}: {
-  icon: ReactNode;
-  label: string;
-  value: ReactNode;
-}) {
-  return (
-    <Card>
-      <CardContent className="flex items-center gap-4 p-6">
-        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-muted text-muted-foreground">
-          {icon}
-        </div>
-        <div>
-          <p className="text-2xl font-semibold tabular-nums leading-none">
-            {value}
-          </p>
-          <p className="mt-1 text-sm text-muted-foreground">{label}</p>
-        </div>
-      </CardContent>
-    </Card>
-  );
-}
 
 export default async function AdminPage({
   searchParams,
@@ -129,6 +104,24 @@ export default async function AdminPage({
           value={proUsers}
         />
       </div>
+
+      {/* Site registry */}
+      <Card className="mt-8">
+        <CardHeader className="gap-4 sm:flex-row sm:items-center sm:justify-between sm:space-y-0">
+          <div className="space-y-1.5">
+            <CardTitle className="text-base">
+              {dict.admin.sites.navTitle}
+            </CardTitle>
+            <CardDescription>{dict.admin.sites.navDesc}</CardDescription>
+          </div>
+          <Button asChild variant="outline" className="shrink-0">
+            <Link href="/admin/sites">
+              <Globe />
+              {dict.admin.sites.open}
+            </Link>
+          </Button>
+        </CardHeader>
+      </Card>
 
       {/* Top domains */}
       <Card className="mt-8">

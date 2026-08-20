@@ -1,17 +1,22 @@
-import type { AppUser, Scan, Locale } from "@/lib/types";
+import type { AppUser, Scan, Locale, SiteEntry } from "@/lib/types";
 import type {
   Database,
   NewScanInput,
   AdminSettingsRow,
   AdminSettingsInput,
+  SiteEntryInput,
+  UpsertSummary,
 } from "./index";
 import { defaultsForEmail, superadminEmail } from "@/lib/auth/roles";
 import { buildSampleAnalysis } from "@/lib/analysis/samples";
+import { KNOWN_LEGAL_URLS } from "@/lib/analysis/known-sites";
 
 interface Store {
   users: Map<string, AppUser>;
   scans: Map<string, Scan>;
   settings: AdminSettingsRow | null;
+  /** site_registry rows, keyed by id. */
+  sites: Map<string, SiteEntry>;
 }
 
 // Persist across HMR reloads in dev by stashing on globalThis.
@@ -85,7 +90,32 @@ function seed(): Store {
     });
   }
 
-  return { users, scans, settings: null };
+  return { users, scans, settings: null, sites: seedSites() };
+}
+
+/**
+ * Mirror of migration 0003's seed: the curated registry, so dev mode opens the
+ * admin panel with the same rows production has. The display name is derived
+ * from the domain rather than duplicated ("twitch.tv" -> "Twitch"), which is
+ * accurate for every curated entry and leaves one place to edit.
+ */
+function seedSites(): Map<string, SiteEntry> {
+  const sites = new Map<string, SiteEntry>();
+  const created = daysAgo(30);
+  for (const [domain, tosUrl] of Object.entries(KNOWN_LEGAL_URLS)) {
+    const label = domain.split(".")[0];
+    const entry: SiteEntry = {
+      id: crypto.randomUUID(),
+      domain,
+      name: label.charAt(0).toUpperCase() + label.slice(1),
+      site_url: `https://${domain}`,
+      tos_url: tosUrl,
+      created_at: created,
+      updated_at: created,
+    };
+    sites.set(entry.id, entry);
+  }
+  return sites;
 }
 
 function store(): Store {
@@ -212,6 +242,49 @@ class MockDatabase implements Database {
       iv: input.iv ?? prev?.iv ?? null,
       auth_tag: input.auth_tag ?? prev?.auth_tag ?? null,
     };
+  }
+
+  async listSiteEntries(): Promise<SiteEntry[]> {
+    return [...store().sites.values()].sort((a, b) =>
+      a.domain.localeCompare(b.domain),
+    );
+  }
+
+  async findSiteEntryByDomain(domain: string): Promise<SiteEntry | null> {
+    const target = domain.trim().toLowerCase();
+    for (const s of store().sites.values()) {
+      if (s.domain === target) return s;
+    }
+    return null;
+  }
+
+  async upsertSiteEntry(input: SiteEntryInput): Promise<SiteEntry> {
+    const now = new Date().toISOString();
+    const existing = await this.findSiteEntryByDomain(input.domain);
+    const entry: SiteEntry = {
+      id: existing?.id ?? crypto.randomUUID(),
+      ...input,
+      created_at: existing?.created_at ?? now,
+      updated_at: now,
+    };
+    store().sites.set(entry.id, entry);
+    return entry;
+  }
+
+  async deleteSiteEntry(id: string): Promise<void> {
+    store().sites.delete(id);
+  }
+
+  async upsertSiteEntries(inputs: SiteEntryInput[]): Promise<UpsertSummary> {
+    let added = 0;
+    let updated = 0;
+    for (const input of inputs) {
+      const existed = await this.findSiteEntryByDomain(input.domain);
+      await this.upsertSiteEntry(input);
+      if (existed) updated += 1;
+      else added += 1;
+    }
+    return { added, updated };
   }
 }
 

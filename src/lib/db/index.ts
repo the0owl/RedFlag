@@ -1,4 +1,10 @@
-import type { AppUser, Scan, AnalysisResult, Locale } from "@/lib/types";
+import type {
+  AppUser,
+  Scan,
+  AnalysisResult,
+  Locale,
+  SiteEntry,
+} from "@/lib/types";
 import { isSupabaseConfigured, hasServiceRole } from "@/lib/env";
 import { getMockDb } from "./mock";
 import { SupabaseDatabase } from "./supabase";
@@ -35,6 +41,24 @@ export interface AdminSettingsInput {
 }
 
 /**
+ * A site registry row on the way in. `domain` is derived from `site_url` by the
+ * caller (see normalizeSiteEntry in @/lib/admin/site-entry), not typed by an
+ * admin, so the stored key always matches what discovery looks up.
+ */
+export interface SiteEntryInput {
+  domain: string;
+  name: string;
+  site_url: string;
+  tos_url: string | null;
+}
+
+/** Outcome of a bulk import: how many rows were new vs. overwritten. */
+export interface UpsertSummary {
+  added: number;
+  updated: number;
+}
+
+/**
  * Storage contract shared by the mock (in-memory) and Supabase backends.
  * All calls run server-side; authorization is enforced by the callers.
  */
@@ -61,6 +85,16 @@ export interface Database {
 
   getAdminSettings(): Promise<AdminSettingsRow | null>;
   saveAdminSettings(input: AdminSettingsInput): Promise<void>;
+
+  /** Every registered site, ordered by domain — it's a lookup table to scan. */
+  listSiteEntries(): Promise<SiteEntry[]>;
+  /** Registry hit for a registrable domain, or null. On the scan hot path. */
+  findSiteEntryByDomain(domain: string): Promise<SiteEntry | null>;
+  /** Insert or overwrite the row for `input.domain`. */
+  upsertSiteEntry(input: SiteEntryInput): Promise<SiteEntry>;
+  deleteSiteEntry(id: string): Promise<void>;
+  /** Bulk form of upsertSiteEntry, for CSV import. */
+  upsertSiteEntries(inputs: SiteEntryInput[]): Promise<UpsertSummary>;
 }
 
 let cached: Database | null = null;

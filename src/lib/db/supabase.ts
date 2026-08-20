@@ -1,15 +1,20 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { defaultsForEmail } from "@/lib/auth/roles";
-import type { AppUser, Scan, Locale } from "@/lib/types";
+import type { AppUser, Scan, Locale, SiteEntry } from "@/lib/types";
 import type {
   Database,
   NewScanInput,
   AdminSettingsRow,
   AdminSettingsInput,
+  SiteEntryInput,
+  UpsertSummary,
 } from "./index";
 
 const SETTINGS_ID = "default";
+
+/** Postgres caps bound parameters, so bulk imports go up in slices. */
+const BULK_CHUNK = 500;
 
 function rowToUser(row: any): AppUser {
   return {
@@ -38,6 +43,26 @@ function rowToScan(row: any): Scan {
     content_hash: row.content_hash ?? null,
     effective_date: row.effective_date ?? null,
   };
+}
+
+function rowToSiteEntry(row: any): SiteEntry {
+  return {
+    id: row.id,
+    domain: row.domain,
+    name: row.name,
+    site_url: row.site_url,
+    tos_url: row.tos_url ?? null,
+    created_at: row.created_at,
+    updated_at: row.updated_at,
+  };
+}
+
+function chunk<T>(items: T[], size: number): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < items.length; i += size) {
+    out.push(items.slice(i, i + size));
+  }
+  return out;
 }
 
 export class SupabaseDatabase implements Database {
@@ -206,5 +231,70 @@ export class SupabaseDatabase implements Database {
       .from("admin_settings")
       .upsert(patch, { onConflict: "id" });
     if (error) throw error;
+  }
+
+  async listSiteEntries(): Promise<SiteEntry[]> {
+    const { data } = await this.client
+      .from("site_registry")
+      .select("*")
+      .order("domain", { ascending: true });
+    return (data ?? []).map(rowToSiteEntry);
+  }
+
+  async findSiteEntryByDomain(domain: string): Promise<SiteEntry | null> {
+    const { data } = await this.client
+      .from("site_registry")
+      .select("*")
+      .eq("domain", domain.trim().toLowerCase())
+      .maybeSingle();
+    return data ? rowToSiteEntry(data) : null;
+  }
+
+  async upsertSiteEntry(input: SiteEntryInput): Promise<SiteEntry> {
+    const { data, error } = await this.client
+      .from("site_registry")
+      .upsert(input, { onConflict: "domain" })
+      .select("*")
+      .single();
+    if (error) throw error;
+    return rowToSiteEntry(data);
+  }
+
+  async deleteSiteEntry(id: string): Promise<void> {
+    const { error } = await this.client
+      .from("site_registry")
+      .delete()
+      .eq("id", id);
+    if (error) throw error;
+  }
+
+  async upsertSiteEntries(inputs: SiteEntryInput[]): Promise<UpsertSummary> {
+    if (inputs.length === 0) return { added: 0, updated: 0 };
+
+    // Which domains already exist, so the import report can distinguish a new
+    // site from an overwritten one. Read before writing — afterwards they all
+    // look identical.
+    const existing = new Set<string>();
+    for (const slice of chunk(
+      inputs.map((i) => i.domain),
+      BULK_CHUNK,
+    )) {
+      const { data, error } = await this.client
+        .from("site_registry")
+        .select("domain")
+        .in("domain", slice);
+      if (error) throw error;
+      for (const row of data ?? []) existing.add(row.domain);
+    }
+
+    for (const slice of chunk(inputs, BULK_CHUNK)) {
+      const { error } = await this.client
+        .from("site_registry")
+        .upsert(slice, { onConflict: "domain" });
+      if (error) throw error;
+    }
+
+    const updated = inputs.filter((i) => existing.has(i.domain)).length;
+    return { added: inputs.length - updated, updated };
   }
 }

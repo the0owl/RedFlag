@@ -28,6 +28,8 @@ export const en = {
     english: "English",
     arabic: "العربية",
     theme: "Theme",
+    light: "Light",
+    dark: "Dark",
     menu: "Menu",
   },
   auth: {
@@ -207,6 +209,82 @@ export const en = {
     proCol: "Pro",
     superadmin: "Superadmin",
     accessDenied: "Access denied. This area is for superadmins only.",
+    sites: {
+      navTitle: "Site registry",
+      navDesc:
+        "Map websites to their Terms of Service so scans resolve them instantly.",
+      open: "Manage sites",
+
+      title: "Site registry",
+      subtitle:
+        "Terms-of-Service URLs that scans resolve instantly, with no probing or searching.",
+
+      registered: "Registered sites",
+      withTos: "With a ToS URL",
+      missingTos: "Missing a ToS URL",
+      coverage: "ToS coverage",
+
+      addTitle: "Add or update a site",
+      addDesc: "Submitting a domain that is already registered updates it.",
+      nameLabel: "Website name",
+      namePlaceholder: "Example",
+      siteUrlLabel: "Website URL",
+      siteUrlPlaceholder: "example.com",
+      tosUrlLabel: "Website ToS URL",
+      tosUrlPlaceholder: "example.com/terms",
+      tosUrlHint: "Optional. It may live on a different domain.",
+      add: "Save site",
+      saved: "Site saved.",
+      save: "Save",
+      cancel: "Cancel",
+      edit: "Edit",
+      remove: "Remove",
+      confirmRemove: "Remove?",
+
+      tableTitle: "Registered sites",
+      tableDesc: "Scans of these domains skip discovery entirely.",
+      colName: "Name",
+      colDomain: "Domain",
+      colTos: "ToS URL",
+      colUpdated: "Updated",
+      noTos: "Not set",
+      empty: "No sites registered yet.",
+      noMatches: "No sites match that filter.",
+      filterPlaceholder: "Filter by name or domain",
+      filter: "Filter",
+      clearFilter: "Clear",
+      showingSome: "Showing {shown} of {total}. Use the filter to narrow it.",
+
+      gapsTitle: "Most scanned, not registered",
+      gapsDesc:
+        "Domains users scan that have no entry yet. Adding one makes every later scan of it instant.",
+      gapsEmpty: "Every scanned domain is registered.",
+      scanCount: "{count} scans",
+      scanCountOne: "1 scan",
+      addThis: "Add",
+
+      importTitle: "Import from CSV",
+      importDesc:
+        "Columns: website name, website URL, website ToS URL. The ToS column is optional, and column order does not matter.",
+      fileLabel: "CSV file",
+      importButton: "Import",
+      imported: "{added} added, {updated} updated.",
+      skippedCount: "{count} rows skipped:",
+      skippedLine: "Line {line}: {reason}",
+
+      errors: {
+        missingName: "A website name is required.",
+        invalidSiteUrl: "That website URL isn't valid.",
+        invalidTosUrl: "That ToS URL isn't valid.",
+        duplicateInFile: "A duplicate of an earlier row.",
+        empty: "That file has no rows.",
+        missingColumns:
+          "That file needs a header row with a name column and a URL column.",
+        noFile: "Choose a CSV file first.",
+        tooLarge: "That file is too large (2 MB maximum).",
+        failed: "Something went wrong. Try again.",
+      },
+    },
   },
 };
 

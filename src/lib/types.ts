@@ -49,6 +49,22 @@ export interface Scan {
   effective_date?: string | null; // normalized YYYY-MM-DD
 }
 
+/**
+ * An admin-registered site and its Terms-of-Service URL (mirrors the
+ * `site_registry` table). `domain` is the registrable domain derived from
+ * `site_url`, and is what discovery looks up. `tos_url` is nullable: a site can
+ * be registered before its ToS URL is known.
+ */
+export interface SiteEntry {
+  id: string;
+  domain: string;
+  name: string;
+  site_url: string;
+  tos_url: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
 /** AI provider settings (mirrors `admin_settings`, minus secrets). */
 export interface AdminSettingsPublic {
   api_base_url: string | null;
