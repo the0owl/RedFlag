@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { getDb, usingMockDb } from "@/lib/db";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { normalizeUsername, isReservedUsername } from "@/lib/account/username";
 import type { AppUser } from "@/lib/types";
 
 export const MOCK_SESSION_COOKIE = "redflag_session";
@@ -24,7 +25,11 @@ export async function getSession(): Promise<AppUser | null> {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user?.email) return null;
-  return db.ensureUser({ id: user.id, email: user.email });
+  // user_metadata is user-controlled, so re-validate on the way into our table
+  // (a client could write username: "admin" through the JS API).
+  const claimed = normalizeUsername(user.user_metadata?.username);
+  const username = claimed && !isReservedUsername(claimed) ? claimed : null;
+  return db.ensureUser({ id: user.id, email: user.email, username });
 }
 
 /** Like getSession but throws if unauthenticated (for server actions). */

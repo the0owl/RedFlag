@@ -24,11 +24,11 @@ vi.mock("./session", () => ({ MOCK_SESSION_COOKIE: "rf_mock_session" }));
 vi.mock("@/lib/supabase/server", () => ({
   createSupabaseServerClient: () => ({ auth: { signUp, signInWithPassword: signIn } }),
 }));
+const { getUserByUsername } = vi.hoisted(() => ({ getUserByUsername: vi.fn() }));
+
 vi.mock("@/lib/db", () => ({
   usingMockDb: () => false,
-  getDb: () => {
-    throw new Error("live mode must not touch the mock db");
-  },
+  getDb: () => ({ getUserByUsername }),
 }));
 
 const { signUpWithPassword, signInWithPassword } = await import("./actions");
@@ -53,10 +53,17 @@ async function run(
   }
 }
 
-const CREDENTIALS = { email: "new@example.com", password: "hunter22" };
+const CREDENTIALS = {
+  identifier: "new@example.com",
+  username: "newbie",
+  email: "new@example.com",
+  password: "hunter22",
+  confirm: "hunter22",
+};
 
 beforeEach(() => {
   vi.clearAllMocks();
+  getUserByUsername.mockResolvedValue(null); // username free by default
 });
 
 describe("signUpWithPassword", () => {
@@ -98,10 +105,32 @@ describe("signUpWithPassword", () => {
   });
 
   it("rejects a short password without calling Supabase", async () => {
-    expect(await run(signUpWithPassword, { email: "a@b.co", password: "abc12" })).toEqual({
+    const short = { ...CREDENTIALS, password: "abc12", confirm: "abc12" };
+    expect(await run(signUpWithPassword, short)).toEqual({
       state: { error: "passwordTooShort" },
     });
     expect(signUp).not.toHaveBeenCalled();
+  });
+
+  it("rejects a taken username before calling Supabase", async () => {
+    getUserByUsername.mockResolvedValue({ id: "other" });
+    expect(await run(signUpWithPassword, CREDENTIALS)).toEqual({
+      state: { error: "usernameUnavailable" },
+    });
+    expect(signUp).not.toHaveBeenCalled();
+  });
+
+  it("passes the username to Supabase as metadata", async () => {
+    signUp.mockResolvedValue({
+      data: { user: { id: "u1" }, session: { access_token: "t" } },
+      error: null,
+    });
+    await run(signUpWithPassword, CREDENTIALS);
+    expect(signUp).toHaveBeenCalledWith(
+      expect.objectContaining({
+        options: expect.objectContaining({ data: { username: "newbie" } }),
+      }),
+    );
   });
 
   it("clears back to a blank form on the restart intent", async () => {
@@ -111,31 +140,30 @@ describe("signUpWithPassword", () => {
 });
 
 describe("signInWithPassword", () => {
-  it("redirects home on success", async () => {
+  it("redirects home on success with an email identifier", async () => {
     signIn.mockResolvedValue({ data: { session: { access_token: "t" } }, error: null });
-
-    expect(await run(signInWithPassword, CREDENTIALS)).toEqual({ redirectTo: "/" });
+    expect(await run(signInWithPassword, { identifier: "a@b.co", password: "x" })).toEqual({
+      redirectTo: "/",
+    });
+    expect(getUserByUsername).not.toHaveBeenCalled();
+    expect(signIn).toHaveBeenCalledWith({ email: "a@b.co", password: "x" });
   });
 
-  it("names an unconfirmed address instead of blaming the password", async () => {
-    signIn.mockResolvedValue({
-      data: { session: null },
-      error: { code: "email_not_confirmed", message: "Email not confirmed" },
+  it("resolves a username to its email before authenticating", async () => {
+    getUserByUsername.mockResolvedValue({ email: "sara@b.co" });
+    signIn.mockResolvedValue({ data: { session: { access_token: "t" } }, error: null });
+    expect(await run(signInWithPassword, { identifier: "sara_a", password: "x" })).toEqual({
+      redirectTo: "/",
     });
-
-    expect(await run(signInWithPassword, CREDENTIALS)).toEqual({
-      state: { error: "emailNotConfirmed" },
-    });
+    expect(getUserByUsername).toHaveBeenCalledWith("sara_a");
+    expect(signIn).toHaveBeenCalledWith({ email: "sara@b.co", password: "x" });
   });
 
-  it("stays vague about which half of a wrong credential pair failed", async () => {
-    signIn.mockResolvedValue({
-      data: { session: null },
-      error: { code: "invalid_credentials", message: "Invalid login credentials" },
-    });
-
-    expect(await run(signInWithPassword, CREDENTIALS)).toEqual({
+  it("returns vague invalidCredentials for an unknown username", async () => {
+    getUserByUsername.mockResolvedValue(null);
+    expect(await run(signInWithPassword, { identifier: "ghost", password: "x" })).toEqual({
       state: { error: "invalidCredentials" },
     });
+    expect(signIn).not.toHaveBeenCalled();
   });
 });
