@@ -105,20 +105,35 @@ export class SupabaseDatabase implements Database {
     return data ? rowToUser(data) : null;
   }
 
-  async ensureUser(input: { id: string; email: string }): Promise<AppUser> {
+  async ensureUser(input: {
+    id: string;
+    email: string;
+    username?: string | null;
+  }): Promise<AppUser> {
     const existing = await this.getUserById(input.id);
     if (existing) return existing;
 
     const email = input.email.trim().toLowerCase();
     const defaults = defaultsForEmail(email);
-    const { data, error } = await this.client
+    const base = { id: input.id, email, ...defaults };
+    const withName = input.username ? { ...base, username: input.username } : base;
+
+    let { data, error } = await this.client
       .from("users")
-      .upsert(
-        { id: input.id, email, ...defaults },
-        { onConflict: "id", ignoreDuplicates: false },
-      )
+      .upsert(withName, { onConflict: "id", ignoreDuplicates: false })
       .select("*")
       .single();
+
+    // 23505 = unique_violation on username_lower. An account is worth more than
+    // the name on it: retry without the username rather than leave a confirmed
+    // auth user with no application row.
+    if (error && (error as { code?: string }).code === "23505" && input.username) {
+      ({ data, error } = await this.client
+        .from("users")
+        .upsert(base, { onConflict: "id", ignoreDuplicates: false })
+        .select("*")
+        .single());
+    }
     if (error) throw error;
     return rowToUser(data);
   }
@@ -127,13 +142,50 @@ export class SupabaseDatabase implements Database {
     id: string,
     patch: Partial<AppUser>,
   ): Promise<AppUser | null> {
-    const { data } = await this.client
+    // Surface the error instead of swallowing it: a rejected write must be
+    // distinguishable from a missing row. In the webhook a throw returns
+    // non-2xx and Stripe retries, where a silent null would lose the update.
+    const { data, error } = await this.client
       .from("users")
       .update(patch)
       .eq("id", id)
       .select("*")
       .maybeSingle();
+    if (error) throw error;
     return data ? rowToUser(data) : null;
+  }
+
+  async getUserByUsername(username: string): Promise<AppUser | null> {
+    const { data } = await this.client
+      .from("users")
+      .select("*")
+      .eq("username_lower", username.trim().toLowerCase())
+      .maybeSingle();
+    return data ? rowToUser(data) : null;
+  }
+
+  async setUsername(
+    id: string,
+    username: string,
+  ): Promise<{ ok: true; user: AppUser } | { ok: false; reason: "taken" }> {
+    const { data, error } = await this.client
+      .from("users")
+      .update({ username })
+      .eq("id", id)
+      .select("*")
+      .single();
+    if (error) {
+      if ((error as { code?: string }).code === "23505") {
+        return { ok: false, reason: "taken" };
+      }
+      throw error;
+    }
+    return { ok: true, user: rowToUser(data) };
+  }
+
+  async deleteUser(id: string): Promise<void> {
+    const { error } = await this.client.from("users").delete().eq("id", id);
+    if (error) throw error;
   }
 
   async decrementCredits(id: string): Promise<AppUser | null> {

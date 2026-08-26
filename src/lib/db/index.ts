@@ -67,7 +67,20 @@ export interface Database {
   getUserByEmail(email: string): Promise<AppUser | null>;
   getUserByStripeCustomerId(customerId: string): Promise<AppUser | null>;
   /** Ensure a `users` row exists for an authenticated identity. */
-  ensureUser(input: { id: string; email: string }): Promise<AppUser>;
+  ensureUser(input: {
+    id: string;
+    email: string;
+    username?: string | null;
+  }): Promise<AppUser>;
+  /** Case-insensitive username lookup. Server-only; used to resolve sign-in. */
+  getUserByUsername(username: string): Promise<AppUser | null>;
+  /** Claim a username. "taken" is a domain outcome, not an exception. */
+  setUsername(
+    id: string,
+    username: string,
+  ): Promise<{ ok: true; user: AppUser } | { ok: false; reason: "taken" }>;
+  /** Remove a user row (mock mode; live uses the auth admin cascade). */
+  deleteUser(id: string): Promise<void>;
   updateUser(id: string, patch: Partial<AppUser>): Promise<AppUser | null>;
   /** Decrement scan_credits by 1 (floored at 0). Returns the updated user. */
   decrementCredits(id: string): Promise<AppUser | null>;

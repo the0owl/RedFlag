@@ -161,14 +161,21 @@ class MockDatabase implements Database {
     return null;
   }
 
-  async ensureUser(input: { id: string; email: string }): Promise<AppUser> {
+  async ensureUser(input: {
+    id: string;
+    email: string;
+    username?: string | null;
+  }): Promise<AppUser> {
     const existing = await this.getUserByEmail(input.email);
     if (existing) return existing;
+    // Drop a colliding username rather than failing the account.
+    let username = input.username ?? null;
+    if (username && (await this.getUserByUsername(username))) username = null;
     const user: AppUser = {
       id: input.id,
       email: input.email,
       ...defaultsForEmail(input.email),
-      username: null,
+      username,
       subscription_status: null,
       cancel_at_period_end: false,
       current_period_end: null,
@@ -178,6 +185,31 @@ class MockDatabase implements Database {
     };
     store().users.set(user.id, user);
     return user;
+  }
+
+  async getUserByUsername(username: string): Promise<AppUser | null> {
+    const target = username.trim().toLowerCase();
+    for (const u of store().users.values()) {
+      if (u.username && u.username.toLowerCase() === target) return u;
+    }
+    return null;
+  }
+
+  async setUsername(
+    id: string,
+    username: string,
+  ): Promise<{ ok: true; user: AppUser } | { ok: false; reason: "taken" }> {
+    const current = store().users.get(id);
+    if (!current) throw new Error(`setUsername: no user ${id}`);
+    const owner = await this.getUserByUsername(username);
+    if (owner && owner.id !== id) return { ok: false, reason: "taken" };
+    const updated = { ...current, username };
+    store().users.set(id, updated);
+    return { ok: true, user: updated };
+  }
+
+  async deleteUser(id: string): Promise<void> {
+    store().users.delete(id);
   }
 
   async updateUser(
