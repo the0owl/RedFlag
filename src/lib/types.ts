@@ -11,6 +11,10 @@ export interface AppUser {
   role: Role;
   scan_credits: number;
   is_pro: boolean;
+  username: string | null;              // as typed; matched case-insensitively
+  subscription_status: string | null;   // Stripe's own value, verbatim
+  cancel_at_period_end: boolean;
+  current_period_end: string | null;    // ISO
   stripe_customer_id: string | null;
   stripe_subscription_id: string | null;
   created_at: string;
