@@ -89,6 +89,17 @@ export const en = {
     useDifferentEmail: "Use a different email",
     invalidCode: "That code is invalid or has expired.",
     invalidEmail: "Enter a valid email address.",
+    // Username sign-up + identifier sign-in (Task 6)
+    identifierLabel: "Username or email",
+    identifierPlaceholder: "you@example.com or your username",
+    usernameLabel: "Username",
+    usernamePlaceholder: "your_username",
+    usernameHint: "3–30 characters — letters, numbers and underscores.",
+    confirmPasswordLabel: "Confirm password",
+    usernameInvalid:
+      "Choose a username of 3–30 characters, using only letters, numbers and underscores.",
+    usernameUnavailable: "That username isn't available. Try another.",
+    passwordMismatch: "Those passwords don't match.",
   },
   hero: {
     badge: "Detect legal, financial & privacy traps",

@@ -88,6 +88,17 @@ export const ar: Dictionary = {
     useDifferentEmail: "استخدام بريد إلكتروني آخر",
     invalidCode: "الرمز غير صحيح أو انتهت صلاحيته.",
     invalidEmail: "أدخل بريداً إلكترونياً صحيحاً.",
+    // اسم المستخدم عند الإنشاء + المُعرّف عند تسجيل الدخول (المهمة 6)
+    identifierLabel: "اسم المستخدم أو البريد الإلكتروني",
+    identifierPlaceholder: "you@example.com أو اسم المستخدم",
+    usernameLabel: "اسم المستخدم",
+    usernamePlaceholder: "your_username",
+    usernameHint: "من 3 إلى 30 حرفًا — أحرف وأرقام لاتينية وشرطة سفلية.",
+    confirmPasswordLabel: "تأكيد كلمة المرور",
+    usernameInvalid:
+      "اختر اسم مستخدم من 3 إلى 30 حرفًا باستخدام الأحرف والأرقام والشرطة السفلية فقط.",
+    usernameUnavailable: "اسم المستخدم هذا غير متاح. جرّب اسمًا آخر.",
+    passwordMismatch: "كلمتا المرور غير متطابقتين.",
   },
   hero: {
     badge: "اكتشف الفخاخ القانونية والمالية وفخاخ الخصوصية",

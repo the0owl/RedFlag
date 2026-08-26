@@ -15,20 +15,29 @@ import { Label } from "@/components/ui/label";
 import { SubmitButton } from "./submit-button";
 import { AuthError, authErrorText } from "./auth-error";
 
-/** Email + password sign-in, with an inline toggle to sign-up. */
+type Mode = "signin" | "signup";
+
+/** Email/username + password, with an inline toggle to sign-up. */
 export function PasswordForm() {
+  const [mode, setMode] = useState<Mode>("signin");
+  // Keyed by mode: switching remounts the inner form, so useFormState resets
+  // and an error raised in one mode can't render over the other's fields.
+  return (
+    <PasswordFormInner
+      key={mode}
+      mode={mode}
+      onToggle={() => setMode(mode === "signin" ? "signup" : "signin")}
+    />
+  );
+}
+
+function PasswordFormInner({ mode, onToggle }: { mode: Mode; onToggle: () => void }) {
   const { dict } = useI18n();
   const t = dict.auth;
-
-  const [mode, setMode] = useState<"signin" | "signup">("signin");
   const action = mode === "signin" ? signInWithPassword : signUpWithPassword;
   const [state, formAction] = useFormState<AuthState, FormData>(action, {});
-
   const errorText = authErrorText(t, state.error);
 
-  // Sign-up succeeded but the account is parked until the address is confirmed,
-  // so there is no session to navigate with. Say that plainly — this is the
-  // state that used to bounce the user back to a blank login page.
   if (state.pendingConfirmation && state.email) {
     return (
       <form action={formAction} className="space-y-4">
@@ -36,7 +45,6 @@ export function PasswordForm() {
           <MailCheck className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{interpolate(t.confirmEmailSent, { email: state.email })}</span>
         </div>
-
         <div className="flex justify-center">
           <SubmitButton
             label={t.useDifferentEmail}
@@ -53,18 +61,48 @@ export function PasswordForm() {
   return (
     <>
       <form action={formAction} className="space-y-4">
-        <div className="space-y-2">
-          <Label htmlFor="email">{t.emailLabel}</Label>
-          <Input
-            id="email"
-            name="email"
-            type="email"
-            autoComplete="email"
-            placeholder={t.emailPlaceholder}
-            dir="ltr"
-            required
-          />
-        </div>
+        {mode === "signup" && (
+          <div className="space-y-2">
+            <Label htmlFor="username">{t.usernameLabel}</Label>
+            <Input
+              id="username"
+              name="username"
+              autoComplete="username"
+              placeholder={t.usernamePlaceholder}
+              dir="ltr"
+              required
+            />
+            <p className="text-xs text-muted-foreground">{t.usernameHint}</p>
+          </div>
+        )}
+
+        {mode === "signin" ? (
+          <div className="space-y-2">
+            <Label htmlFor="identifier">{t.identifierLabel}</Label>
+            <Input
+              id="identifier"
+              name="identifier"
+              autoComplete="username"
+              placeholder={t.identifierPlaceholder}
+              dir="ltr"
+              required
+            />
+          </div>
+        ) : (
+          <div className="space-y-2">
+            <Label htmlFor="email">{t.emailLabel}</Label>
+            <Input
+              id="email"
+              name="email"
+              type="email"
+              autoComplete="email"
+              placeholder={t.emailPlaceholder}
+              dir="ltr"
+              required
+            />
+          </div>
+        )}
+
         <div className="space-y-2">
           <Label htmlFor="password">{t.passwordLabel}</Label>
           <Input
@@ -78,6 +116,21 @@ export function PasswordForm() {
           />
         </div>
 
+        {mode === "signup" && (
+          <div className="space-y-2">
+            <Label htmlFor="confirm">{t.confirmPasswordLabel}</Label>
+            <Input
+              id="confirm"
+              name="confirm"
+              type="password"
+              autoComplete="new-password"
+              placeholder="••••••••"
+              dir="ltr"
+              required
+            />
+          </div>
+        )}
+
         {errorText && <AuthError message={errorText} />}
 
         <SubmitButton label={mode === "signin" ? t.signIn : t.createAccount} />
@@ -88,7 +141,7 @@ export function PasswordForm() {
         <button
           type="button"
           className="font-medium text-foreground underline-offset-4 hover:underline"
-          onClick={() => setMode(mode === "signin" ? "signup" : "signin")}
+          onClick={onToggle}
         >
           {mode === "signin" ? t.createAccount : t.signIn}
         </button>
