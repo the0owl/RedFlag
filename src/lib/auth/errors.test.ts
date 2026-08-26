@@ -6,41 +6,66 @@ import {
   validateSignUpInput,
 } from "./errors";
 
+const goodSignUp = {
+  username: "sara_a",
+  email: "a@b.co",
+  password: "hunter2",
+  confirm: "hunter2",
+};
+
 describe("validateSignUpInput", () => {
-  it("accepts a well-formed address and a long-enough password", () => {
-    expect(validateSignUpInput("a@b.co", "hunter2")).toBeNull();
+  it("accepts a well-formed submission", () => {
+    expect(validateSignUpInput(goodSignUp)).toBeNull();
   });
 
   it("accepts a password of exactly the minimum length", () => {
-    expect(validateSignUpInput("a@b.co", "x".repeat(PASSWORD_MIN_LENGTH))).toBeNull();
+    const pw = "x".repeat(PASSWORD_MIN_LENGTH);
+    expect(validateSignUpInput({ ...goodSignUp, password: pw, confirm: pw })).toBeNull();
   });
 
-  it.each(["", "   ", "nobody", "@b.co", "a@"])(
-    "rejects %o as an address",
-    (email) => {
-      expect(validateSignUpInput(email, "hunter2")).toBe("invalidEmail");
-    },
-  );
+  it.each(["", "ab", "sara a", "sara@b"])("rejects the username %o", (username) => {
+    expect(validateSignUpInput({ ...goodSignUp, username })).toBe("usernameInvalid");
+  });
 
-  it("reports a short password as short, not as bad credentials", () => {
-    // The old code returned "invalidCredentials" here, which rendered as
-    // "Invalid email or password." while signing *up* — nonsense copy.
-    expect(validateSignUpInput("a@b.co", "x".repeat(PASSWORD_MIN_LENGTH - 1))).toBe(
+  it("rejects a reserved username", () => {
+    expect(validateSignUpInput({ ...goodSignUp, username: "admin" })).toBe(
+      "usernameUnavailable",
+    );
+  });
+
+  it.each(["", "   ", "nobody", "@b.co", "a@"])("rejects the address %o", (email) => {
+    expect(validateSignUpInput({ ...goodSignUp, email })).toBe("invalidEmail");
+  });
+
+  it("reports a short password as short", () => {
+    const pw = "x".repeat(PASSWORD_MIN_LENGTH - 1);
+    expect(validateSignUpInput({ ...goodSignUp, password: pw, confirm: pw })).toBe(
       "passwordTooShort",
     );
   });
 
-  it("reports a missing password as short", () => {
-    expect(validateSignUpInput("a@b.co", "")).toBe("passwordTooShort");
+  it("reports mismatched confirmation", () => {
+    expect(validateSignUpInput({ ...goodSignUp, confirm: "different" })).toBe(
+      "passwordMismatch",
+    );
   });
 
-  it("checks the address before the password", () => {
-    expect(validateSignUpInput("", "")).toBe("invalidEmail");
+  it("checks fields top-to-bottom: username before email", () => {
+    expect(validateSignUpInput({ username: "", email: "", password: "", confirm: "" })).toBe(
+      "usernameInvalid",
+    );
+  });
+
+  it("checks email before password", () => {
+    expect(
+      validateSignUpInput({ username: "sara_a", email: "bad", password: "x", confirm: "y" }),
+    ).toBe("invalidEmail");
   });
 });
 
 describe("validateSignInInput", () => {
   it("accepts any non-empty pair — the server decides if they match", () => {
+    expect(validateSignInInput("sara_a", "x")).toBeNull();
     expect(validateSignInInput("a@b.co", "x")).toBeNull();
   });
 
@@ -48,8 +73,8 @@ describe("validateSignInInput", () => {
     ["", "hunter2"],
     ["a@b.co", ""],
     ["   ", "hunter2"],
-  ])("rejects (%o, %o) without hinting which half was wrong", (email, password) => {
-    expect(validateSignInInput(email, password)).toBe("invalidCredentials");
+  ])("rejects (%o, %o) without hinting which half was wrong", (identifier, password) => {
+    expect(validateSignInInput(identifier, password)).toBe("invalidCredentials");
   });
 });
 

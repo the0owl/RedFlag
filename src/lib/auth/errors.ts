@@ -7,6 +7,8 @@
  * copy but far better than a blank form.
  */
 
+import { normalizeUsername, isReservedUsername } from "@/lib/account/username";
+
 /** Supabase's own floor for password length. Mirrored so the form agrees. */
 export const PASSWORD_MIN_LENGTH = 6;
 
@@ -15,6 +17,9 @@ export type AuthErrorCode =
   | "invalidCredentials"
   | "invalidEmail"
   | "passwordTooShort"
+  | "usernameInvalid"
+  | "usernameUnavailable"
+  | "passwordMismatch"
   | "emailInUse"
   | "emailRateLimited"
   | "emailSendFailed"
@@ -30,28 +35,38 @@ function looksLikeEmail(email: string): boolean {
   return at > 0 && at < email.length - 1;
 }
 
+export interface SignUpInput {
+  username: string;
+  email: string;
+  password: string;
+  confirm: string;
+}
+
 /**
  * Sign-up can be specific about what's wrong, because there's no account to
- * leak information about yet.
+ * leak information about yet. Checks run in on-screen order so the reported
+ * error is always the topmost bad field. The async "is this username taken?"
+ * check lives in the action, which has the database.
  */
-export function validateSignUpInput(
-  email: string,
-  password: string,
-): AuthErrorCode | null {
-  if (!looksLikeEmail(email.trim())) return "invalidEmail";
-  if (password.length < PASSWORD_MIN_LENGTH) return "passwordTooShort";
+export function validateSignUpInput(input: SignUpInput): AuthErrorCode | null {
+  const username = normalizeUsername(input.username);
+  if (username === null) return "usernameInvalid";
+  if (isReservedUsername(username)) return "usernameUnavailable";
+  if (!looksLikeEmail(input.email.trim())) return "invalidEmail";
+  if (input.password.length < PASSWORD_MIN_LENGTH) return "passwordTooShort";
+  if (input.password !== input.confirm) return "passwordMismatch";
   return null;
 }
 
 /**
  * Sign-in stays vague on purpose — saying which half was wrong tells an
- * attacker which addresses have accounts.
+ * attacker which accounts exist. `identifier` is a username or an email.
  */
 export function validateSignInInput(
-  email: string,
+  identifier: string,
   password: string,
 ): AuthErrorCode | null {
-  if (!email.trim() || !password) return "invalidCredentials";
+  if (!identifier.trim() || !password) return "invalidCredentials";
   return null;
 }
 
