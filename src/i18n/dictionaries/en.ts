@@ -32,6 +32,21 @@ export const en = {
     dark: "Dark",
     menu: "Menu",
   },
+  legal: {
+    heading: "Terms & Policies",
+    onThisPage: "On this page",
+    lastUpdated: "Last updated",
+    related: "Related documents",
+    print: "Print",
+    englishNote:
+      "This is a translation provided for convenience. The English version is the authoritative text and controls in the event of any discrepancy.",
+    disclaimer:
+      "RedFlag AI analyzes documents automatically. It is not a law firm and does not provide legal advice.",
+    rights: "All rights reserved.",
+    backToApp: "Back to RedFlag AI",
+    consent:
+      "By continuing, you agree to the Terms of Service and Privacy Policy linked below.",
+  },
   auth: {
     title: "Sign in to RedFlag AI",
     subtitle: "Analyze any Terms of Service in seconds.",
