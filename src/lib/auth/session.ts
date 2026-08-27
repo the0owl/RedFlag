@@ -45,3 +45,17 @@ export async function requireSuperadmin(): Promise<AppUser> {
   if (session.role !== "superadmin") throw new Error("FORBIDDEN");
   return session;
 }
+
+/**
+ * The auth providers on the current identity (e.g. ["email"], ["google"]).
+ * Mock mode has password login, so it reports ["email"]. Used to decide whether
+ * the password card can offer a change — a Google-only account has no password.
+ */
+export async function getAuthProviders(): Promise<string[]> {
+  if (usingMockDb()) return ["email"];
+  const supabase = createSupabaseServerClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  return (user?.app_metadata?.providers as string[] | undefined) ?? [];
+}
