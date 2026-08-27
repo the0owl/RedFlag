@@ -42,6 +42,7 @@ function seed(): Store {
     stripe_customer_id: null,
     stripe_subscription_id: null,
     created_at: daysAgo(120),
+    deleted_at: null,
   };
   users.set(admin.id, admin);
 
@@ -57,6 +58,7 @@ function seed(): Store {
     stripe_customer_id: null,
     stripe_subscription_id: null,
     created_at: daysAgo(14),
+    deleted_at: null,
   };
   users.set(demo.id, demo);
 
@@ -74,6 +76,7 @@ function seed(): Store {
     stripe_customer_id: "cus_mock_jane",
     stripe_subscription_id: "sub_mock_jane",
     created_at: daysAgo(40),
+    deleted_at: null,
   };
   users.set(jane.id, jane);
 
@@ -182,6 +185,7 @@ class MockDatabase implements Database {
       stripe_customer_id: null,
       stripe_subscription_id: null,
       created_at: new Date().toISOString(),
+      deleted_at: null,
     };
     store().users.set(user.id, user);
     return user;

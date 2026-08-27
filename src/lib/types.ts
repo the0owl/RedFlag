@@ -18,6 +18,7 @@ export interface AppUser {
   stripe_customer_id: string | null;
   stripe_subscription_id: string | null;
   created_at: string;
+  deleted_at: string | null;            // set when the account is closed (soft delete)
 }
 
 /** A single detected trap/clause. */

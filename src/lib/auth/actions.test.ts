@@ -24,11 +24,14 @@ vi.mock("./session", () => ({ MOCK_SESSION_COOKIE: "rf_mock_session" }));
 vi.mock("@/lib/supabase/server", () => ({
   createSupabaseServerClient: () => ({ auth: { signUp, signInWithPassword: signIn } }),
 }));
-const { getUserByUsername } = vi.hoisted(() => ({ getUserByUsername: vi.fn() }));
+const { getUserByUsername, getUserByEmail } = vi.hoisted(() => ({
+  getUserByUsername: vi.fn(),
+  getUserByEmail: vi.fn(),
+}));
 
 vi.mock("@/lib/db", () => ({
   usingMockDb: () => false,
-  getDb: () => ({ getUserByUsername }),
+  getDb: () => ({ getUserByUsername, getUserByEmail }),
 }));
 
 const { signUpWithPassword, signInWithPassword } = await import("./actions");
@@ -64,6 +67,7 @@ const CREDENTIALS = {
 beforeEach(() => {
   vi.clearAllMocks();
   getUserByUsername.mockResolvedValue(null); // username free by default
+  getUserByEmail.mockResolvedValue(null); // no matching (or closed) account by default
 });
 
 describe("signUpWithPassword", () => {

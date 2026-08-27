@@ -30,6 +30,7 @@ function rowToUser(row: any): AppUser {
     stripe_customer_id: row.stripe_customer_id ?? null,
     stripe_subscription_id: row.stripe_subscription_id ?? null,
     created_at: row.created_at,
+    deleted_at: row.deleted_at ?? null,
   };
 }
 

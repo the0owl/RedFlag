@@ -72,6 +72,11 @@ export async function signInWithPassword(
     email = found.email;
   }
 
+  // A closed account keeps its auth identity, so block it here with the same
+  // vague error rather than letting it authenticate into a locked-out session.
+  const account = await getDb().getUserByEmail(email);
+  if (account?.deleted_at) return { error: "invalidCredentials" };
+
   if (usingMockDb()) {
     const user = await getDb().getUserByEmail(email);
     if (!user) return { error: "invalidCredentials" };

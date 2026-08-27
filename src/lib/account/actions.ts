@@ -6,7 +6,6 @@ import { redirect } from "next/navigation";
 import { requireSession, MOCK_SESSION_COOKIE } from "@/lib/auth/session";
 import { getDb, usingMockDb } from "@/lib/db";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { normalizeUsername, isReservedUsername } from "@/lib/account/username";
 import {
   validatePasswordChange,
@@ -83,7 +82,7 @@ export async function changePassword(
   return { saved: true };
 }
 
-/** Close the account. Cancels billing first, then deletes the identity. */
+/** Close the account. Cancels billing first, then soft-deletes the record. */
 export async function deleteAccount(
   _prev: DeleteState,
   formData: FormData,
@@ -96,8 +95,8 @@ export async function deleteAccount(
     return { error: "confirmMismatch" };
   }
 
-  // Cancel Stripe FIRST. Deleting the user and then failing to cancel would
-  // leave a subscription billing a customer who no longer has an account.
+  // Cancel Stripe FIRST. Closing the account and then failing to cancel would
+  // leave a subscription billing a customer who can no longer sign in.
   if (!usingMockDb() && user.stripe_subscription_id) {
     try {
       await cancelSubscription();
@@ -106,13 +105,26 @@ export async function deleteAccount(
     }
   }
 
+  // Soft delete: keep the row (invoices stay linked for accounting, and a
+  // mistaken close is reversible) but stamp deleted_at, free the username for
+  // reuse, and strip the plan. getSession/sign-in gate on deleted_at, so the
+  // account is locked out. The Supabase auth identity is left in place — no
+  // destructive admin cascade, no reliance on an FK.
+  const updated = await getDb().updateUser(user.id, {
+    deleted_at: new Date().toISOString(),
+    username: null,
+    is_pro: false,
+    scan_credits: 0,
+    subscription_status: "canceled",
+    cancel_at_period_end: false,
+    current_period_end: null,
+    stripe_subscription_id: null,
+  });
+  if (!updated) return { error: "failed" };
+
   if (usingMockDb()) {
-    await getDb().deleteUser(user.id);
     cookies().delete(MOCK_SESSION_COOKIE);
   } else {
-    const admin = createSupabaseAdminClient();
-    const { error } = await admin.auth.admin.deleteUser(user.id);
-    if (error) return { error: "failed" };
     await createSupabaseServerClient().auth.signOut();
   }
 

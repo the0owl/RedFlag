@@ -17,7 +17,10 @@ export async function getSession(): Promise<AppUser | null> {
   if (usingMockDb()) {
     const uid = cookies().get(MOCK_SESSION_COOKIE)?.value;
     if (!uid) return null;
-    return db.getUserById(uid);
+    const user = await db.getUserById(uid);
+    // A closed account keeps its row (soft delete) but must not resolve to a
+    // live session — treat it as signed out.
+    return user && !user.deleted_at ? user : null;
   }
 
   const supabase = createSupabaseServerClient();
@@ -29,7 +32,10 @@ export async function getSession(): Promise<AppUser | null> {
   // (a client could write username: "admin" through the JS API).
   const claimed = normalizeUsername(user.user_metadata?.username);
   const username = claimed && !isReservedUsername(claimed) ? claimed : null;
-  return db.ensureUser({ id: user.id, email: user.email, username });
+  const appUser = await db.ensureUser({ id: user.id, email: user.email, username });
+  // Soft-deleted accounts stay in the table for billing history but are locked
+  // out: the identity may still authenticate, so the gate lives here.
+  return appUser.deleted_at ? null : appUser;
 }
 
 /** Like getSession but throws if unauthenticated (for server actions). */
