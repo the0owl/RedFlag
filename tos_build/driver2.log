@@ -1,0 +1,7 @@
+round 1: found=750 todo=2003 dispatching 3 lanes x 120 (elapsed 0s)
+round 2: found=982 todo=1448 dispatching 3 lanes x 120 (elapsed 105s)
+round 3: found=1260 todo=1002 dispatching 3 lanes x 120 (elapsed 210s)
+round 4: found=1576 todo=328 dispatching 3 lanes x 120 (elapsed 290s)
+round 5: found=1881 todo=1356 dispatching 3 lanes x 120 (elapsed 395s)
+round 6: found=2056 todo=1008 dispatching 3 lanes x 120 (elapsed 500s)
+target reached: found=2130

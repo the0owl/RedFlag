@@ -1,0 +1,23 @@
+rows=2130 already=0 rechecking=2130
+  checked 100/2130
+  checked 200/2130
+  checked 300/2130
+  checked 400/2130
+  checked 500/2130
+  checked 600/2130
+  checked 700/2130
+  checked 800/2130
+  checked 900/2130
+  checked 1000/2130
+  checked 1100/2130
+  checked 1200/2130
+  checked 1300/2130
+  checked 1400/2130
+  checked 1500/2130
+  checked 1600/2130
+  checked 1700/2130
+  checked 1800/2130
+  checked 1900/2130
+  checked 2000/2130
+  checked 2100/2130
+keep=1839 drop=291  new tiers={'B': 297, 'A': 1212, 'C': 330}

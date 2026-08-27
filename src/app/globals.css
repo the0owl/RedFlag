@@ -123,3 +123,40 @@
     mask-image: radial-gradient(ellipse 60% 50% at 50% 0%, #000 60%, transparent 100%);
   }
 }
+
+/* Printing the legal pages. Chrome marked `no-print` (site header, footer,
+   table of contents, the print button itself) is dropped, and the theme is
+   forced to ink on paper so a dark-mode reader doesn't print a black page. */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  html,
+  body {
+    background: #fff !important;
+    color: #000 !important;
+  }
+  main {
+    padding: 0 !important;
+  }
+  article section {
+    break-inside: avoid-page;
+  }
+  h1,
+  h2,
+  h3 {
+    break-after: avoid-page;
+    color: #000 !important;
+  }
+  table {
+    break-inside: auto;
+  }
+  tr,
+  li {
+    break-inside: avoid;
+  }
+  a {
+    text-decoration: none !important;
+    color: #000 !important;
+  }
+}

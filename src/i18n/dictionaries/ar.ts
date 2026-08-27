@@ -139,6 +139,13 @@ export const ar: Dictionary = {
     scannedUrl: "المستند المفحوص",
     analyzedOn: "تاريخ التحليل",
     share: "مشاركة النتيجة",
+    shareText:
+      "حصل {domain} على {score}/100 في ريد فلاغ AI — اعرف ما الذي توافق عليه.",
+    copyLink: "نسخ الرابط",
+    shareVia: "مشاركة عبر…",
+    shareOnX: "المشاركة على X",
+    shareOnWhatsApp: "المشاركة على WhatsApp",
+    shareOnLinkedIn: "المشاركة على LinkedIn",
     newScan: "فحص جديد",
     severityLow: "منخفض",
     severityMedium: "متوسط",

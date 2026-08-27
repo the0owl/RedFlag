@@ -1,0 +1,91 @@
+{"rank": 3986, "domain": "proxmox.com", "name": "Proxmox", "site_url": "https://proxmox.com/en/", "tos_url": "https://proxmox.com/en/legal", "tier": "A", "how": "link:45:Legal", "note": null}
+{"rank": 4373, "domain": "dramaboxdb.com", "name": "DramaBox", "site_url": "https://www.dramaboxdb.com/", "tos_url": "https://support.dramaboxdb.com/terms.html?language=en%3F&appTheme=0", "tier": "A", "how": "link:135:Terms of Use", "note": null}
+{"rank": 3921, "domain": "gemius.pl", "name": "Gemius", "site_url": "https://gemius.com/pl/", "tos_url": "https://gemius.com/terms/", "tier": "B", "how": "probe:/terms", "note": null}
+{"rank": 3803, "domain": "jumpcloud.com", "name": "JumpCloud", "site_url": "https://jumpcloud.com/", "tos_url": "https://jumpcloud.com/legal/daasa", "tier": "A", "how": "probe:/terms-of-service", "note": null}
+{"rank": 4212, "domain": "apachelounge.com", "name": "Apache Lounge", "site_url": "https://www.apachelounge.com/", "tos_url": null, "tier": null, "how": null, "note": "|no_tos_found"}
+{"rank": 4621, "domain": "51.la", "name": "51LA", "site_url": "https://51.la/", "tos_url": "https://51.la/terms", "tier": "B", "how": "probe:/terms", "note": null}
+{"rank": 3793, "domain": "vkusvill.ru", "name": "ВкусВилл", "site_url": "https://vkusvill.ru/", "tos_url": "https://vkusvill.ru/legal/terms/", "tier": "B", "how": "probe:/legal/terms", "note": null}
+{"rank": 3792, "domain": "securityfocus.com", "name": "SecurityFocus", "site_url": "https://securityfocus.com/", "tos_url": null, "tier": null, "how": null, "note": "|no_tos_found"}
+{"rank": 4364, "domain": "nextdns.io", "name": "NextDNS", "site_url": "https://nextdns.io/", "tos_url": null, "tier": null, "how": null, "note": "|no_tos_found"}
+{"rank": 3992, "domain": "filmyzilla52.com", "name": "FilmyZilla.Com", "site_url": "https://www.filmyzilla62.com/", "tos_url": null, "tier": null, "how": null, "note": "|no_tos_found"}
+{"rank": 4043, "domain": "filmyzilla46.com", "name": "FilmyZilla.Com", "site_url": "https://www.filmyzilla62.com/", "tos_url": null, "tier": null, "how": null, "note": "|no_tos_found"}
+{"rank": 4369, "domain": "abcp.ru", "name": "Abcp", "site_url": "https://www.abcp.ru/", "tos_url": null, "tier": null, "how": null, "note": "|no_tos_found"}
+{"rank": 4134, "domain": "terabox.com", "name": "terabox.com", "site_url": "https://www.terabox.com/", "tos_url": null, "tier": null, "how": null, "note": "|no_tos_found"}
+{"rank": 4337, "domain": "razer.com", "name": "Razer", "site_url": "https://www.razer.com/", "tos_url": "https://www.razer.com/legal/services-and-software-terms-of-use", "tier": "A", "how": "probe:/terms-of-service", "note": null}
+{"rank": 4344, "domain": "nic.do", "name": "NIC.DO", "site_url": "https://www.nic.do/en/", "tos_url": "https://www.nic.do/en/policies/domain-names-delegation-policies-for-cctld-do/", "tier": "A", "how": "link:50:Domain Names Delegation Policies", "note": null}
+{"rank": 3936, "domain": "lazada.com.ph", "name": "Lazada", "site_url": "https://www.lazada.com.ph/", "tos_url": "https://www.lazada.com.ph/terms/", "tier": "A", "how": "probe:/terms", "note": null}
+{"rank": 3993, "domain": "dreame.tech", "name": "追觅商城-首页", "site_url": "https://www.dreame.tech/", "tos_url": null, "tier": null, "how": null, "note": "|no_tos_found"}
+{"rank": 4368, "domain": "bi.zone", "name": "BI.ZONE", "site_url": "https://bi.zone/", "tos_url": null, "tier": null, "how": null, "note": "|no_tos_found"}
+{"rank": 4112, "domain": "netsuite.com", "name": "NetSuite", "site_url": "https://www.netsuite.com/portal/home.shtml", "tos_url": "https://www.oracle.com/contracts/netsuite/", "tier": "B", "how": "probe:/tos", "note": null}
+{"rank": 4022, "domain": "moviesda34.com", "name": "Moviesda34", "site_url": "https://moviesdatamil.me/", "tos_url": null, "tier": null, "how": null, "note": "|no_tos_found"}
+{"rank": 4096, "domain": "gap.com", "name": "Gap", "site_url": "https://www.gap.com/Asset_Archive/AllBrands/franchiseLandingPages/gap/franchiseLanding-gap-tr.html", "tos_url": null, "tier": null, "how": null, "note": "|no_tos_found"}
+{"rank": 4327, "domain": "sonicwall.com", "name": "SonicWall", "site_url": "https://www.sonicwall.com/", "tos_url": null, "tier": null, "how": null, "note": "|no_tos_found"}
+{"rank": 4007, "domain": "immersivelabs.com", "name": "Immersivelabs", "site_url": "https://www.immersivelabs.com/", "tos_url": null, "tier": null, "how": null, "note": "|no_tos_found"}
+{"rank": 4318, "domain": "netgate.com", "name": "Netgate", "site_url": "https://www.netgate.com/", "tos_url": null, "tier": null, "how": null, "note": "|no_tos_found"}
+{"rank": 3932, "domain": "paysafecard.com", "name": "PaysafeCard", "site_url": "https://www.paysafecard.com/tr-tr/", "tos_url": null, "tier": null, "how": null, "note": "|no_tos_found"}
+{"rank": 3990, "domain": "pagibigfundservices.com", "name": "Pag-IBIG Online Services", "site_url": "https://pagibigfundservices.com/Views/HomePage.aspx", "tos_url": null, "tier": null, "how": null, "note": "|no_tos_found"}
+{"rank": 4415, "domain": "iq.com", "name": "iQIYI", "site_url": "https://www.iq.com/", "tos_url": null, "tier": null, "how": null, "note": "|no_tos_found"}
+{"rank": 4329, "domain": "homestead.com", "name": "Homestead", "site_url": "http://homestead.com/", "tos_url": "http://homestead.com/terms-of-use", "tier": "C", "how": "probe_blocked:403", "note": "home_status:403"}
+{"rank": 4058, "domain": "ucloud.cn", "name": "UCloud优刻得-首家公有云科创板上市公司", "site_url": "https://www.ucloud.cn/", "tos_url": null, "tier": null, "how": null, "note": "|no_tos_found"}
+{"rank": 3910, "domain": "lazada.co.id", "name": "Lazada", "site_url": "https://www.lazada.co.id/", "tos_url": "https://www.lazada.co.id/terms-of-use", "tier": "A", "how": "probe:/terms-of-use", "note": null}
+{"rank": 3805, "domain": "creditkarma.com", "name": "Credit Karma", "site_url": "https://creditkarma.com/Error_Credit_Karma.htm?referenceerror=18.52b62417.1787775917.223e410", "tos_url": null, "tier": null, "how": null, "note": "|no_tos_found"}
+{"rank": 4135, "domain": "bigolive.tv", "name": "www.bigo.tv", "site_url": "https://www.bigolive.tv/", "tos_url": null, "tier": null, "how": null, "note": "|no_tos_found"}
+{"rank": 4118, "domain": "cquotient.com", "name": "Cquotient", "site_url": "https://www.demandware.com//", "tos_url": null, "tier": null, "how": null, "note": "home_status:403|no_tos_found"}
+{"rank": 4226, "domain": "code42.com", "name": "Mimecast", "site_url": "https://www.mimecast.com/products/incydr/", "tos_url": null, "tier": null, "how": null, "note": "|no_tos_found"}
+{"rank": 4588, "domain": "chinaz.com", "name": "站长之家", "site_url": "https://www.chinaz.com/", "tos_url": null, "tier": null, "how": null, "note": "|no_tos_found"}
+{"rank": 4352, "domain": "adfox.ru", "name": "Adfox", "site_url": "https://adfox.yandex.ru/promo", "tos_url": null, "tier": null, "how": null, "note": "|no_tos_found"}
+{"rank": 5074, "domain": "vc.ru", "name": "vc.ru", "site_url": "https://vc.ru/", "tos_url": "https://vc.ru/terms", "tier": "A", "how": "probe:/terms", "note": null}
+{"rank": 4695, "domain": "theregister.co.uk", "name": "theregister", "site_url": "https://www.theregister.com/", "tos_url": null, "tier": null, "how": null, "note": "|no_tos_found"}
+{"rank": 4896, "domain": "fastpanel.direct", "name": "FASTPANEL ®", "site_url": "https://fastpanel.direct/", "tos_url": null, "tier": null, "how": null, "note": "|no_tos_found"}
+{"rank": 4649, "domain": "kwimgs.com", "name": "EnglishWebsite", "site_url": "https://www.kuaishou.com/en", "tos_url": null, "tier": null, "how": null, "note": "|no_tos_found"}
+{"rank": 4634, "domain": "mooo.com", "name": "Free domain sharing", "site_url": "http://mooo.com/", "tos_url": null, "tier": null, "how": null, "note": "|no_tos_found"}
+{"rank": 5092, "domain": "adx.ws", "name": "Sevio", "site_url": "https://adx.ws/", "tos_url": "https://adx.ws/terms", "tier": "B", "how": "probe:/terms", "note": null}
+{"rank": 5143, "domain": "everydayhealth.com", "name": "EverydayHealth.com", "site_url": "https://www.everydayhealth.com/", "tos_url": "https://www.everydayhealth.com/privacyterms/", "tier": "A", "how": "link:65:Terms of Use", "note": null}
+{"rank": 4915, "domain": "hardened-php.net", "name": "403", "site_url": "http://hardened-php.net/", "tos_url": "http://hardened-php.net/terms", "tier": "C", "how": "probe_blocked:403", "note": "home_status:403"}
+{"rank": 4857, "domain": "mufg.jp", "name": "三菱UFJフィナンシャル・グループ", "site_url": "https://www.mufg.jp/", "tos_url": null, "tier": null, "how": null, "note": "|no_tos_found"}
+{"rank": 4848, "domain": "pinduoduo.com", "name": "拼多多 新电商开创者", "site_url": "https://pinduoduo.com/", "tos_url": null, "tier": null, "how": null, "note": "|no_tos_found"}
+{"rank": 4735, "domain": "ow.ly", "name": "Not Found", "site_url": "http://ow.ly/", "tos_url": null, "tier": null, "how": null, "note": "home_status:404|no_tos_found"}
+{"rank": 4865, "domain": "vedomosti.ru", "name": "Ведомости", "site_url": "https://www.vedomosti.ru/", "tos_url": null, "tier": null, "how": null, "note": "|no_tos_found"}
+{"rank": 4850, "domain": "kremlin.ru", "name": "Президент", "site_url": "http://kremlin.ru/", "tos_url": null, "tier": null, "how": null, "note": "|no_tos_found"}
+{"rank": 4870, "domain": "gazprombank.ru", "name": "Газпромбанк", "site_url": "https://www.gazprombank.ru/", "tos_url": null, "tier": null, "how": null, "note": "|no_tos_found"}
+{"rank": 4967, "domain": "farpost.ru", "name": "FarPost.ru", "site_url": "https://www.farpost.ru/", "tos_url": null, "tier": null, "how": null, "note": "|no_tos_found"}
+{"rank": 5135, "domain": "counterpane.com", "name": "Schneier on Security", "site_url": "https://www.schneier.com/", "tos_url": "https://www.schneier.com/blog/archives/2012/12/terms_of_servic.html", "tier": "A", "how": "probe:/terms", "note": null}
+{"rank": 4996, "domain": "nespresso.com", "name": "Nespresso", "site_url": "https://www.nespresso.com/tr/en", "tos_url": null, "tier": null, "how": null, "note": "|no_tos_found"}
+{"rank": 5003, "domain": "nominaltechno.com", "name": "NT Technology", "site_url": "https://nt.technology/", "tos_url": null, "tier": null, "how": null, "note": "|no_tos_found"}
+{"rank": 5087, "domain": "faipod.com", "name": "凡科", "site_url": "http://faipod.com/", "tos_url": null, "tier": null, "how": null, "note": "|no_tos_found"}
+{"rank": 5078, "domain": "fwupd.org", "name": "LVFS", "site_url": "https://fwupd.org/", "tos_url": null, "tier": null, "how": null, "note": "|no_tos_found"}
+{"rank": 5214, "domain": "rusprofile.ru", "name": "Rusprofile", "site_url": "https://www.rusprofile.ru/", "tos_url": "https://www.rusprofile.ru/support/rules.html", "tier": "A", "how": "link:105:Пользовательское соглашение", "note": null}
+{"rank": 5071, "domain": "dayforcehcm.com", "name": "Dayforce HCM", "site_url": "https://www.dayforcehcm.com/mydayforce/login.aspx", "tos_url": null, "tier": null, "how": null, "note": "|no_tos_found"}
+{"rank": 5061, "domain": "youdao.com", "name": "网易有道", "site_url": "https://youdao.com/", "tos_url": null, "tier": null, "how": null, "note": "|no_tos_found"}
+{"rank": 5032, "domain": "yango.com", "name": "Yango Group", "site_url": "https://yango.com/", "tos_url": null, "tier": null, "how": null, "note": "|no_tos_found"}
+{"rank": 5076, "domain": "tiktokw.eu", "name": "TikTok", "site_url": "https://www.tiktokw.eu/", "tos_url": null, "tier": null, "how": null, "note": "|no_tos_found"}
+{"rank": 5048, "domain": "eleconomista.es", "name": "elEconomista.es", "site_url": "https://www.eleconomista.es/", "tos_url": null, "tier": null, "how": null, "note": "|no_tos_found"}
+{"rank": 5093, "domain": "dnspod.cn", "name": "Dnspod", "site_url": "https://www.dnspod.cn/", "tos_url": null, "tier": null, "how": null, "note": "|no_tos_found"}
+{"rank": 5145, "domain": "lekton.io", "name": "Lekton", "site_url": "https://lekton.io/", "tos_url": null, "tier": null, "how": null, "note": "|no_tos_found"}
+{"rank": 5137, "domain": "acehardware.com", "name": "Ace Hardware", "site_url": "https://www.acehardware.com/", "tos_url": null, "tier": null, "how": null, "note": "|no_tos_found"}
+{"rank": 5146, "domain": "dominos.com", "name": "Dominos.com", "site_url": "https://www.dominos.com/en/pages/international/", "tos_url": null, "tier": null, "how": null, "note": "|no_tos_found"}
+{"rank": 5161, "domain": "yandex-team.ru", "name": "Log in", "site_url": "https://passport.yandex-team.ru/pwl/auth?retpath=https%3A%2F%2Fyandex-team.ru%2F", "tos_url": null, "tier": null, "how": null, "note": "|no_tos_found"}
+{"rank": 5112, "domain": "thinkingdata.cn", "name": "ThinkingAI", "site_url": "https://www.thinkingai.cn/", "tos_url": null, "tier": null, "how": null, "note": "|no_tos_found"}
+{"rank": 5162, "domain": "myportfolio.com", "name": "Adobe Portfolio", "site_url": "https://portfolio.adobe.com/", "tos_url": null, "tier": null, "how": null, "note": "|no_tos_found"}
+{"rank": 5180, "domain": "laposte.fr", "name": "La Poste", "site_url": "https://www.laposte.fr/", "tos_url": null, "tier": null, "how": null, "note": "|no_tos_found"}
+{"rank": 5668, "domain": "heroku.com", "name": "Heroku", "site_url": "https://www.heroku.com/", "tos_url": "https://www.salesforce.com/company/legal/sfdc-website-terms-of-service/", "tier": "A", "how": "link:105:Terms of Service", "note": null}
+{"rank": 5208, "domain": "wto.org", "name": "World Trade Organization", "site_url": "https://www.wto.org/", "tos_url": null, "tier": null, "how": null, "note": "|no_tos_found"}
+{"rank": 5637, "domain": "xxx.com", "name": "XXX.com", "site_url": "https://www.xxx.com/", "tos_url": null, "tier": null, "how": null, "note": "|no_tos_found"}
+{"rank": 5780, "domain": "ovh.us", "name": "OVHcloud", "site_url": "https://us.ovhcloud.com/", "tos_url": "https://us.ovhcloud.com/legal/", "tier": "A", "how": "probe:/legal", "note": null}
+{"rank": 5239, "domain": "utah.gov", "name": "Utah.gov", "site_url": "https://www.utah.gov/index.html", "tos_url": null, "tier": null, "how": null, "note": "|no_tos_found"}
+{"rank": 5639, "domain": "l.ink", "name": "porkbun.com", "site_url": "https://porkbun.com/products/webhosting/managedLinks", "tos_url": null, "tier": null, "how": null, "note": "|no_tos_found"}
+{"rank": 5790, "domain": "python.ca", "name": "Python.org", "site_url": "https://www.python.org/", "tos_url": null, "tier": null, "how": null, "note": "|no_tos_found"}
+{"rank": 5634, "domain": "jiosaavn.com", "name": "JioSaavn", "site_url": "https://www.jiosaavn.com/", "tos_url": null, "tier": null, "how": null, "note": "|no_tos_found"}
+{"rank": 5737, "domain": "4chan.org", "name": "Verification Required", "site_url": "https://4chan.org/", "tos_url": null, "tier": null, "how": null, "note": "home_status:403|no_tos_found"}
+{"rank": 5684, "domain": "maharashtra.gov.in", "name": "Maharashtra Government – Official Website", "site_url": "https://maharashtra.gov.in/", "tos_url": null, "tier": null, "how": null, "note": "|no_tos_found"}
+{"rank": 5695, "domain": "uh.edu", "name": "University of Houston", "site_url": "https://www.uh.edu/", "tos_url": null, "tier": null, "how": null, "note": "|no_tos_found"}
+{"rank": 5807, "domain": "9to5mac.com", "name": "9to5Mac", "site_url": "https://9to5mac.com/", "tos_url": null, "tier": null, "how": null, "note": "|no_tos_found"}
+{"rank": 5701, "domain": "fotocasa.es", "name": "Fotocasa.es", "site_url": "https://www.fotocasa.es/en/", "tos_url": null, "tier": null, "how": null, "note": "|no_tos_found"}
+{"rank": 5678, "domain": "dn.se", "name": "DN.se", "site_url": "https://www.dn.se/", "tos_url": null, "tier": null, "how": null, "note": "|no_tos_found"}
+{"rank": 5827, "domain": "tivo.com", "name": "TiVo – TiVo", "site_url": "https://www.tivo.com/", "tos_url": null, "tier": null, "how": null, "note": "|no_tos_found"}
+{"rank": 5866, "domain": "gamer.com.tw", "name": "巴哈姆特電玩資訊站", "site_url": "https://www.gamer.com.tw/", "tos_url": null, "tier": null, "how": null, "note": "|no_tos_found"}
+{"rank": 5995, "domain": "apachetoday.com", "name": "Apache Today", "site_url": "https://apachetoday.com/", "tos_url": null, "tier": null, "how": null, "note": "|no_tos_found"}
+{"rank": 5937, "domain": "yutex.ru", "name": "Yutex", "site_url": "https://yutex.ru/index.html", "tos_url": null, "tier": null, "how": null, "note": "|no_tos_found"}
+{"rank": 5901, "domain": "sydney.edu.au", "name": "The University of Sydney", "site_url": "https://www.sydney.edu.au/", "tos_url": null, "tier": null, "how": null, "note": "|no_tos_found"}
+{"rank": 5963, "domain": "forpsi.cz", "name": "FORPSI.COM", "site_url": "https://www.forpsi.com/", "tos_url": null, "tier": null, "how": null, "note": "|no_tos_found"}
+{"rank": 5959, "domain": "ptsecurity.com", "name": "ptsecurity.com", "site_url": "https://ptsecurity.com/", "tos_url": null, "tier": null, "how": null, "note": "|no_tos_found"}

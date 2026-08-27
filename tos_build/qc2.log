@@ -1,0 +1,4 @@
+rows=2423 already=2130 rechecking=293
+  checked 100/293
+  checked 200/293
+keep=2129 drop=294  new tiers={'B': 349, 'A': 1386, 'C': 394}

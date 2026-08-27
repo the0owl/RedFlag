@@ -198,6 +198,7 @@ Tailwind) lives there, so the Blueprint forces them in for the build step.
 - `/history` — your past scans
 - `/admin` — superadmin dashboard (stats, AI settings, user management)
 - `/scan/[id]` — public, read-only shared result (no navbar)
+- `/terms`, `/privacy`, `/refunds` — public legal documents (EN/AR, printable)
 
 **API / handlers**
 

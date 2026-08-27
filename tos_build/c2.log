@@ -1,0 +1,9 @@
+slice=[1700:3400] candidates=1700 already=82 todo=1700
+processed=50 found=42 elapsed=7s
+processed=100 found=78 elapsed=16s
+processed=150 found=107 elapsed=28s
+processed=200 found=114 elapsed=60s
+processed=250 found=154 elapsed=67s
+processed=300 found=186 elapsed=74s
+processed=350 found=213 elapsed=81s
+processed=400 found=243 elapsed=92s

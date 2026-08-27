@@ -1,0 +1,3 @@
+round 1: found=2203 todo=648 dispatching 3 lanes x 120 (elapsed 0s)
+round 2: found=2370 todo=288 dispatching 3 lanes x 120 (elapsed 88s)
+no domains left: found=2496

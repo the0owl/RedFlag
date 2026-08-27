@@ -1,0 +1,3 @@
+slice=[0:10000000] candidates=250 already=0 todo=250
+processed=50 found=49 elapsed=5s
+processed=100 found=86 elapsed=11s

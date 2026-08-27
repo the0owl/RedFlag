@@ -140,6 +140,13 @@ export const en = {
     scannedUrl: "Scanned document",
     analyzedOn: "Analyzed on",
     share: "Share result",
+    shareText:
+      "{domain} scored {score}/100 on RedFlag AI — see what you're agreeing to.",
+    copyLink: "Copy link",
+    shareVia: "Share via…",
+    shareOnX: "Share on X",
+    shareOnWhatsApp: "Share on WhatsApp",
+    shareOnLinkedIn: "Share on LinkedIn",
     newScan: "New scan",
     severityLow: "Low",
     severityMedium: "Medium",

@@ -1,16 +1,57 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getDb } from "@/lib/db";
 import { ResultsView } from "@/components/results/results-view";
 import { Logo } from "@/components/brand/logo";
 import { BackButton } from "@/components/layout/back-button";
+import { SiteFooter } from "@/components/layout/site-footer";
+import { getDictionary } from "@/i18n";
+import { prettyDomain } from "@/lib/utils";
+import { scanShareUrl } from "@/lib/share";
+import { APP_URL } from "@/lib/env";
 
 export const dynamic = "force-dynamic";
 
 /**
- * Public, read-only view of a completed scan. No auth required — this is
- * the target of the "Share result" link. Reuses the same ResultsView as
- * the live scanner, but without Share/credit affordances.
+ * Rich link preview for shared scans. Title/description are localized to the
+ * language the scan was run in; the preview image comes from the sibling
+ * `opengraph-image` route, which Next wires into openGraph/twitter automatically.
+ */
+export async function generateMetadata({
+  params,
+}: {
+  params: { id: string };
+}): Promise<Metadata> {
+  const scan = await getDb().getScanById(params.id);
+  if (!scan) return { title: "Scan not found — RedFlag AI" };
+
+  const dict = getDictionary(scan.language);
+  const domain = prettyDomain(scan.base_url) || scan.base_url;
+  const title = `${domain} · ${scan.toxicity_score}/100 — ${dict.common.appName}`;
+  const summary = scan.findings_json.summary;
+  const description =
+    summary.length > 200 ? `${summary.slice(0, 199)}…` : summary;
+  const url = scanShareUrl(APP_URL, scan.id);
+
+  return {
+    title,
+    description,
+    openGraph: {
+      title,
+      description,
+      url,
+      type: "article",
+      siteName: dict.common.appName,
+    },
+    twitter: { card: "summary_large_image", title, description },
+  };
+}
+
+/**
+ * Public, read-only view of a completed scan — the target of the "Share
+ * result" link. Reuses the live scanner's ResultsView; passing `scanId` keeps
+ * the Share affordance available so a visitor can re-share the result.
  */
 export default async function PublicScanPage({
   params,
@@ -44,8 +85,10 @@ export default async function PublicScanPage({
           baseUrl={scan.base_url}
           scannedUrl={scan.scanned_url}
           createdAt={scan.created_at}
+          scanId={scan.id}
         />
       </main>
+      <SiteFooter />
     </div>
   );
 }
