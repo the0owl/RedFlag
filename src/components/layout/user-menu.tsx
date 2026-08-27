@@ -28,13 +28,14 @@ import { signOut } from "@/lib/auth/actions";
 import type { Locale, Role } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-function initials(email: string): string {
-  const name = email.split("@")[0] || email;
-  return name.slice(0, 2).toUpperCase();
+function initials(label: string): string {
+  const name = label.includes("@") ? label.split("@")[0] : label;
+  return (name || label).slice(0, 2).toUpperCase();
 }
 
 export function UserMenu({
   email,
+  username,
   role,
   credits,
   unlimited,
@@ -42,6 +43,7 @@ export function UserMenu({
   locale,
 }: {
   email: string;
+  username: string | null;
   role: Role;
   credits: number;
   unlimited: boolean;
@@ -52,6 +54,8 @@ export function UserMenu({
   const router = useRouter();
   const { theme, setTheme } = useTheme();
   const [pending, startTransition] = useTransition();
+
+  const label = username ?? email;
 
   function chooseLocale(next: Locale) {
     if (next === locale) return;
@@ -71,12 +75,12 @@ export function UserMenu({
         className="flex h-9 w-9 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground outline-none ring-offset-background transition focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         aria-label={dict.nav.menu}
       >
-        {initials(email)}
+        {initials(label)}
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-64">
         <DropdownMenuLabel className="flex flex-col gap-1 py-2">
           <span className="truncate text-sm font-medium text-foreground">
-            {email}
+            {label}
           </span>
           <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
             <Sparkles className="h-3 w-3" />

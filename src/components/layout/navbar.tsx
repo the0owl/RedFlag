@@ -15,6 +15,7 @@ export function Navbar({ user }: { user: AppUser }) {
         </Link>
         <UserMenu
           email={user.email}
+          username={user.username}
           role={user.role}
           credits={user.scan_credits}
           unlimited={isUnlimited(user)}
