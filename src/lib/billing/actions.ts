@@ -1,8 +1,9 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
 import { requireSession } from "@/lib/auth/session";
-import { getDb } from "@/lib/db";
+import { getDb, usingMockDb } from "@/lib/db";
 import { isStripeConfigured, APP_URL } from "@/lib/env";
 import { isUnlimited } from "@/lib/auth/roles";
 import { getStripe } from "@/lib/stripe";
@@ -50,4 +51,62 @@ export async function openBillingPortal(): Promise<void> {
     return_url: `${APP_URL}/profile`,
   });
   redirect(portal.url);
+}
+
+/**
+ * Schedule cancellation at period end (access runs to the end of the paid
+ * period). Writes our columns immediately so the page is correct before the
+ * webhook lands. Mock mode has no period, so it drops Pro now.
+ */
+export async function cancelSubscription(): Promise<void> {
+  const user = await requireSession();
+
+  if (usingMockDb() || !isStripeConfigured() || !user.stripe_subscription_id) {
+    await getDb().updateUser(user.id, {
+      is_pro: false,
+      subscription_status: "canceled",
+      cancel_at_period_end: false,
+      current_period_end: null,
+      stripe_subscription_id: null,
+    });
+    revalidatePath("/profile");
+    return;
+  }
+
+  const stripe = getStripe();
+  const sub = await stripe.subscriptions.update(user.stripe_subscription_id, {
+    cancel_at_period_end: true,
+  });
+  await getDb().updateUser(user.id, {
+    subscription_status: sub.status,
+    cancel_at_period_end: true,
+    current_period_end: new Date(sub.current_period_end * 1000).toISOString(),
+  });
+  revalidatePath("/profile");
+}
+
+/** Undo a scheduled cancellation. Mock mode re-grants Pro immediately. */
+export async function resumeSubscription(): Promise<void> {
+  const user = await requireSession();
+
+  if (usingMockDb() || !isStripeConfigured() || !user.stripe_subscription_id) {
+    await getDb().updateUser(user.id, {
+      is_pro: true,
+      subscription_status: "active",
+      cancel_at_period_end: false,
+    });
+    revalidatePath("/profile");
+    return;
+  }
+
+  const stripe = getStripe();
+  const sub = await stripe.subscriptions.update(user.stripe_subscription_id, {
+    cancel_at_period_end: false,
+  });
+  await getDb().updateUser(user.id, {
+    subscription_status: sub.status,
+    cancel_at_period_end: false,
+    current_period_end: new Date(sub.current_period_end * 1000).toISOString(),
+  });
+  revalidatePath("/profile");
 }
