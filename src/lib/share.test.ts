@@ -1,5 +1,10 @@
 import { describe, it, expect } from "vitest";
-import { scanShareUrl, socialShareLinks } from "@/lib/share";
+import {
+  scanImageFilename,
+  scanImageUrl,
+  scanShareUrl,
+  socialShareLinks,
+} from "@/lib/share";
 
 describe("scanShareUrl", () => {
   it("composes the public scan path", () => {
@@ -12,6 +17,30 @@ describe("scanShareUrl", () => {
     expect(scanShareUrl("https://redflag.ai/", "abc123")).toBe(
       "https://redflag.ai/scan/abc123",
     );
+  });
+});
+
+describe("scanImageUrl", () => {
+  it("appends /image to the public scan path", () => {
+    expect(scanImageUrl("https://redflag.ai", "abc123")).toBe(
+      "https://redflag.ai/scan/abc123/image",
+    );
+  });
+});
+
+describe("scanImageFilename", () => {
+  it("builds a redflag-domain-score name", () => {
+    expect(scanImageFilename("tiktok.com", 78)).toBe("redflag-tiktok.com-78.png");
+  });
+
+  it("lowercases and collapses unsafe characters", () => {
+    expect(scanImageFilename("My Site?!.CO.UK", 5)).toBe(
+      "redflag-my-site-.co.uk-5.png",
+    );
+  });
+
+  it("falls back to `scan` when nothing safe remains", () => {
+    expect(scanImageFilename("؟؟؟", 0)).toBe("redflag-scan-0.png");
   });
 });
 

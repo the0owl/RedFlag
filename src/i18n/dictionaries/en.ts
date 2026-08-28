@@ -151,6 +151,9 @@ export const en = {
     shareText:
       "{domain} scored {score}/100 on RedFlag AI — see what you're agreeing to.",
     copyLink: "Copy link",
+    saveImage: "Save as image",
+    savingImage: "Preparing image…",
+    saveImageFailed: "Couldn't create the image. Please try again.",
     shareVia: "Share via…",
     shareOnX: "Share on X",
     shareOnWhatsApp: "Share on WhatsApp",

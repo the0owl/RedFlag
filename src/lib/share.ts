@@ -15,6 +15,25 @@ export function scanShareUrl(origin: string, scanId: string): string {
   return `${origin.replace(/\/$/, "")}/scan/${scanId}`;
 }
 
+/** Absolute URL of the downloadable PNG card for a scan. */
+export function scanImageUrl(origin: string, scanId: string): string {
+  return `${scanShareUrl(origin, scanId)}/image`;
+}
+
+/**
+ * Filename for the downloaded card. Anything outside `[a-z0-9.-]` collapses to
+ * a single dash so the name stays safe on every filesystem — Windows rejects
+ * `:` and `?`, and a bare domain can carry Unicode after punycode decoding.
+ */
+export function scanImageFilename(domain: string, score: number): string {
+  const slug =
+    domain
+      .toLowerCase()
+      .replace(/[^a-z0-9.-]+/g, "-")
+      .replace(/^-+|-+$/g, "") || "scan";
+  return `redflag-${slug}-${score}.png`;
+}
+
 /**
  * Prefilled share links for the social targets we expose. `text` should
  * already be localized; `url` is the public scan link. X and LinkedIn take

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import Link from "next/link";
-import { FileText, Link2, RotateCcw, Share2 } from "lucide-react";
+import { FileText, ImageDown, Link2, RotateCcw, Share2 } from "lucide-react";
 import { ScoreDial } from "./score-dial";
 import { FindingCard } from "./finding-card";
 import { RiskOverview } from "./risk-overview";
@@ -20,7 +20,13 @@ import { interpolate } from "@/i18n";
 import { riskLevelFromScore, type AnalysisResult } from "@/lib/types";
 import { formatDate, prettyDomain } from "@/lib/utils";
 import { APP_URL } from "@/lib/env";
-import { scanShareUrl, socialShareLinks, type SocialKey } from "@/lib/share";
+import {
+  scanImageFilename,
+  scanImageUrl,
+  scanShareUrl,
+  socialShareLinks,
+  type SocialKey,
+} from "@/lib/share";
 
 export function ResultsView({
   result,
@@ -61,6 +67,7 @@ export function ResultsView({
   // reflects the real client without risking a hydration mismatch.
   const [origin, setOrigin] = useState(APP_URL);
   const [canNativeShare, setCanNativeShare] = useState(false);
+  const [savingImage, setSavingImage] = useState(false);
   useEffect(() => {
     if (typeof window !== "undefined") setOrigin(window.location.origin);
     setCanNativeShare(
@@ -69,6 +76,7 @@ export function ResultsView({
   }, []);
 
   const shareUrl = scanId ? scanShareUrl(origin, scanId) : "";
+  const imageUrl = scanId ? scanImageUrl(origin, scanId) : "";
   const socials = socialShareLinks(shareUrl, shareText);
   const socialLabel: Record<SocialKey, string> = {
     x: dict.results.shareOnX,
@@ -96,6 +104,48 @@ export function ResultsView({
       });
     } catch {
       // The user dismissed the share sheet, or it failed — nothing to do.
+    }
+  }
+
+  /**
+   * Download the generated card, or hand it to the OS share sheet on the
+   * mobile browsers that accept files. The PNG is rendered server-side, so the
+   * only work here is fetching it into a blob and choosing a destination.
+   */
+  async function saveImage() {
+    if (!imageUrl || savingImage) return;
+    setSavingImage(true);
+    const dismiss = toast.loading(dict.results.savingImage);
+    try {
+      const res = await fetch(imageUrl);
+      if (!res.ok) throw new Error(`image route returned ${res.status}`);
+      const blob = await res.blob();
+      const filename = scanImageFilename(domain, result.toxicity_score);
+      const file = new File([blob], filename, { type: "image/png" });
+
+      if (
+        typeof navigator !== "undefined" &&
+        typeof navigator.canShare === "function" &&
+        navigator.canShare({ files: [file] })
+      ) {
+        await navigator.share({ files: [file], text: shareText });
+      } else {
+        const href = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = href;
+        a.download = filename;
+        a.click();
+        URL.revokeObjectURL(href);
+      }
+      toast.dismiss(dismiss);
+    } catch (err) {
+      toast.dismiss(dismiss);
+      // An aborted share sheet is a user decision, not a failure.
+      if (!(err instanceof DOMException && err.name === "AbortError")) {
+        toast.error(dict.results.saveImageFailed);
+      }
+    } finally {
+      setSavingImage(false);
     }
   }
 
@@ -196,6 +246,13 @@ export function ResultsView({
               <DropdownMenuItem onSelect={() => void copyLink()}>
                 <Link2 className="h-4 w-4" />
                 {dict.results.copyLink}
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                disabled={savingImage}
+                onSelect={() => void saveImage()}
+              >
+                <ImageDown className="h-4 w-4" />
+                {dict.results.saveImage}
               </DropdownMenuItem>
               {canNativeShare && (
                 <DropdownMenuItem onSelect={() => void nativeShare()}>

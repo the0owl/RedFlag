@@ -150,6 +150,9 @@ export const ar: Dictionary = {
     shareText:
       "حصل {domain} على {score}/100 في ريد فلاغ AI — اعرف ما الذي توافق عليه.",
     copyLink: "نسخ الرابط",
+    saveImage: "حفظ كصورة",
+    savingImage: "جارٍ تجهيز الصورة…",
+    saveImageFailed: "تعذّر إنشاء الصورة. حاول مرة أخرى.",
     shareVia: "مشاركة عبر…",
     shareOnX: "المشاركة على X",
     shareOnWhatsApp: "المشاركة على WhatsApp",
