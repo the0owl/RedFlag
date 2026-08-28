@@ -66,7 +66,7 @@ export function LegalBlockView({ block }: { block: LegalBlock }) {
     case "callout": {
       const { Icon, frame, icon } = CALLOUT_TONES[block.tone];
       return (
-        <div className={cn("rounded-2xl border p-4 sm:p-5", frame)}>
+        <div className={cn("rounded-lg border p-4 sm:p-5", frame)}>
           <div className="flex items-start gap-3">
             <Icon className={cn("mt-0.5 h-4 w-4 shrink-0", icon)} aria-hidden="true" />
             <div className="min-w-0 space-y-1.5">
@@ -82,7 +82,7 @@ export function LegalBlockView({ block }: { block: LegalBlock }) {
 
     case "table":
       return (
-        <div className="overflow-x-auto rounded-2xl border border-border">
+        <div className="overflow-x-auto rounded-lg border border-border">
           <table
             className={cn(
               "w-full border-collapse text-start text-sm",

@@ -28,6 +28,16 @@ const config: Config = {
           "Arial",
           "sans-serif",
         ],
+        // Scores, domains, severities, section labels. Anything the reader
+        // compares against another value gets the mono face.
+        mono: [
+          "var(--font-mono)",
+          "ui-monospace",
+          "SFMono-Regular",
+          "Menlo",
+          "Consolas",
+          "monospace",
+        ],
       },
       colors: {
         border: "hsl(var(--border))",
@@ -63,24 +73,32 @@ const config: Config = {
           DEFAULT: "hsl(var(--card))",
           foreground: "hsl(var(--card-foreground))",
         },
-        // Semantic result accents (accessible, modern)
+        // Severity scale. `risk.high` and `brand` resolve to the same red on
+        // purpose: the flag the product raises IS a high finding.
         risk: {
           low: "hsl(var(--risk-low))",
           medium: "hsl(var(--risk-medium))",
           high: "hsl(var(--risk-high))",
         },
+        brand: {
+          DEFAULT: "hsl(var(--brand))",
+          foreground: "hsl(var(--brand-foreground))",
+        },
       },
       borderRadius: {
-        "2xl": "calc(var(--radius) + 4px)",
+        // One scale: controls 8px, surfaces 10px, chips full-pill.
+        lg: "calc(var(--radius) + 2px)",
+        md: "var(--radius)",
+        sm: "calc(var(--radius) - 2px)",
         xl: "calc(var(--radius) + 2px)",
-        lg: "var(--radius)",
-        md: "calc(var(--radius) - 2px)",
-        sm: "calc(var(--radius) - 4px)",
+        "2xl": "calc(var(--radius) + 2px)",
       },
       boxShadow: {
-        soft: "0 1px 2px 0 rgb(0 0 0 / 0.04), 0 1px 3px 0 rgb(0 0 0 / 0.06)",
+        // Elevation is reserved for things that genuinely float over the page
+        // (menus, dialogs, toasts). Tinted to the ink hue, never pure black.
+        soft: "0 1px 2px 0 hsl(220 18% 11% / 0.05)",
         elevated:
-          "0 10px 30px -12px rgb(0 0 0 / 0.12), 0 4px 12px -6px rgb(0 0 0 / 0.08)",
+          "0 12px 32px -12px hsl(220 18% 11% / 0.16), 0 2px 8px -4px hsl(220 18% 11% / 0.08)",
       },
       keyframes: {
         "accordion-down": {

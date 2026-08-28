@@ -24,11 +24,11 @@ export async function generateMetadata({
   params: { id: string };
 }): Promise<Metadata> {
   const scan = await getDb().getScanById(params.id);
-  if (!scan) return { title: "Scan not found — ItsFlag AI" };
+  if (!scan) return { title: "Scan not found · ItsFlag AI" };
 
   const dict = getDictionary(scan.language);
   const domain = prettyDomain(scan.base_url) || scan.base_url;
-  const title = `${domain} · ${scan.toxicity_score}/100 — ${dict.common.appName}`;
+  const title = `${domain} · ${scan.toxicity_score}/100 · ${dict.common.appName}`;
   const summary = scan.findings_json.summary;
   const description =
     summary.length > 200 ? `${summary.slice(0, 199)}…` : summary;
@@ -68,7 +68,7 @@ export default async function PublicScanPage({
   const backHref = searchParams.from === "history" ? "/history" : "/";
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex min-h-[100dvh] flex-col">
       <header className="sticky top-0 z-40 border-b border-border/60 bg-background/80 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-5xl items-center px-4">
           <Link href="/" className="transition hover:opacity-80">

@@ -1,10 +1,11 @@
-import { getDb } from "@/lib/db";
 import { prettyDomain } from "@/lib/utils";
 import { scanCardImage } from "@/lib/share-image";
+import { resolveScanForCard } from "@/lib/share-card";
 import { scanImageFilename } from "@/lib/share";
 
-// Edge for the same reason as the sibling `opengraph-image` route — see the
-// note there about @vercel/og's font loading on Windows.
+// Edge for the same reason as the sibling `opengraph-image` route, and with the
+// same consequence: the scan is resolved through `resolveScanForCard` rather
+// than the database directly, so a mock-mode scan still renders its real card.
 export const runtime = "edge";
 export const dynamic = "force-dynamic";
 
@@ -18,7 +19,7 @@ export async function GET(
   _req: Request,
   { params }: { params: { id: string } },
 ) {
-  const scan = await getDb().getScanById(params.id);
+  const scan = await resolveScanForCard(params.id);
   const image = await scanCardImage(scan);
 
   const name = scan
@@ -28,7 +29,7 @@ export async function GET(
   const headers = new Headers(image.headers);
   headers.set("Content-Disposition", `attachment; filename="${name}"`);
   // A scan row never changes once written, so its card is safe to cache hard.
-  // The not-found fallback is not — the id could become valid at any time.
+  // The not-found fallback is not: the id could become valid at any time.
   headers.set(
     "Cache-Control",
     scan ? "public, max-age=31536000, immutable" : "no-store",

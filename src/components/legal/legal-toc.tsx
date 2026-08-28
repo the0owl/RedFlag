@@ -18,7 +18,7 @@ export function LegalToc({
   return (
     <>
       {/* Small screens: out of the way until asked for. */}
-      <details className="no-print group rounded-2xl border border-border bg-card p-4 shadow-soft lg:hidden">
+      <details className="no-print group rounded-lg border border-border bg-card p-4 lg:hidden">
         <summary className="cursor-pointer list-none text-sm font-semibold text-foreground marker:content-none">
           <span className="flex items-center justify-between gap-2">
             {label}

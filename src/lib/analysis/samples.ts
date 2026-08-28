@@ -21,7 +21,7 @@ const TEMPLATES: FindingTemplate[] = [
       ar: "تشارك البيانات الشخصية مع معلنين خارجيين",
     },
     description: {
-      en: "Your personal information — including behavior and device data — can be shared with advertising partners and affiliates for targeted marketing.",
+      en: "Your personal information, including behavior and device data, can be shared with advertising partners and affiliates for targeted marketing.",
       ar: "يمكن مشاركة معلوماتك الشخصية، بما في ذلك سلوكك وبيانات جهازك، مع شركاء الإعلانات والجهات التابعة لأغراض التسويق المستهدف.",
     },
     severity: "high",
@@ -122,8 +122,8 @@ const SUMMARY: Record<RiskLevel, Bilingual> = {
     ar: "بشكل عام، هذه الشروط متوازنة إلى حد ما، مع بنود بسيطة فقط تستحق الانتباه.",
   },
   medium: {
-    en: "These terms contain several clauses that could work against you — read them before agreeing.",
-    ar: "تحتوي هذه الشروط على عدة بنود قد تكون في غير صالحك — اقرأها قبل الموافقة.",
+    en: "These terms contain several clauses that could work against you. Read them before agreeing.",
+    ar: "تحتوي هذه الشروط على عدة بنود قد تكون في غير صالحك، اقرأها قبل الموافقة.",
   },
   high: {
     en: "These terms are aggressive: they claim broad rights over your data and limit your legal options.",

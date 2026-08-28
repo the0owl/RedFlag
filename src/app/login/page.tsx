@@ -4,7 +4,6 @@ import { getSession } from "@/lib/auth/session";
 import { isSupabaseConfigured } from "@/lib/env";
 import { getServerI18n } from "@/lib/locale";
 import { Logo } from "@/components/brand/logo";
-import { Card, CardContent } from "@/components/ui/card";
 import { LoginForm } from "@/components/auth/login-form";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
@@ -18,35 +17,44 @@ export default async function LoginPage() {
   const supabaseEnabled = isSupabaseConfigured();
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <main className="bg-grid relative flex flex-1 items-center justify-center px-4 py-12">
-        <div className="w-full max-w-sm">
-          <div className="mb-8 flex flex-col items-center text-center">
-            <Logo />
-            <h1 className="mt-6 text-xl font-semibold tracking-tight">
+    <div className="flex min-h-[100dvh] flex-col">
+      <main className="flex flex-1 items-stretch">
+        <div className="mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-12 px-4 py-12 lg:grid-cols-2 lg:gap-16 lg:px-8">
+          {/* Left: the argument. The grid backdrop is scoped to this column so
+              the form sits on plain paper. */}
+          <section className="bg-grid order-1 flex flex-col justify-center text-center lg:min-h-[28rem] lg:py-16 lg:text-start">
+            <Logo className="self-center lg:self-start" />
+            <h1 className="mt-6 text-3xl font-semibold tracking-[-0.02em] lg:text-4xl">
               {dict.auth.title}
             </h1>
-            <p className="mt-1.5 text-sm text-muted-foreground">
+            <p className="mt-3 text-base text-muted-foreground">
               {dict.auth.subtitle}
             </p>
-          </div>
+            <div className="mt-8 hidden border-t border-border pt-6 lg:block">
+              <p className="max-w-md text-sm leading-6 text-muted-foreground">
+                {dict.legal.disclaimer}
+              </p>
+            </div>
+          </section>
 
-          <Card className="shadow-soft">
-            <CardContent className="pt-6">
+          {/* Right: the form. One hairline, no elevation. */}
+          <section className="order-2 mx-auto w-full max-w-sm lg:mx-0 lg:max-w-md lg:justify-self-end">
+            <div className="rounded-lg border border-border bg-card p-6">
               <Suspense fallback={null}>
                 <LoginForm supabaseEnabled={supabaseEnabled} />
               </Suspense>
-            </CardContent>
-          </Card>
 
-          <div className="mt-6 flex flex-col items-center gap-4">
-            <ThemeToggle />
-            {/* Creating an account is an acceptance, so the documents have to be
-                one click away from the form. The footer below carries the links. */}
-            <p className="text-center text-xs leading-6 text-muted-foreground">
-              {dict.legal.consent}
-            </p>
-          </div>
+              {/* Creating an account is an acceptance, so the documents have to
+                  be one click away from the form. The footer carries the links. */}
+              <p className="mt-6 border-t border-border pt-4 text-xs leading-6 text-muted-foreground">
+                {dict.legal.consent}
+              </p>
+            </div>
+
+            <div className="mt-6 flex justify-center lg:justify-start">
+              <ThemeToggle />
+            </div>
+          </section>
         </div>
       </main>
       <SiteFooter />

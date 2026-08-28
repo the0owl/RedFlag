@@ -1,6 +1,7 @@
 import type { AnalysisResult, RiskLevel } from "@/lib/types";
 import type { Dictionary } from "@/i18n/dictionaries/en";
 import { categoryLabel } from "@/lib/analysis/categories";
+import { Badge } from "@/components/ui/badge";
 
 const SEVERITY_RANK: Record<RiskLevel, number> = { low: 0, medium: 1, high: 2 };
 // Chips render high → medium → low so the worst risks read first.
@@ -36,49 +37,44 @@ export function RiskOverview({
   );
 
   return (
-    <div className="rounded-2xl border border-border bg-card p-6 shadow-soft">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-sm font-medium text-muted-foreground">
+    // A tally and a ruled list, not a card: this is a table of contents for the
+    // findings below it, so it groups with rules and mono numerals only.
+    <section className="mt-10 border-t border-border pt-6">
+      <div className="flex flex-wrap items-baseline justify-between gap-3">
+        <h2 className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
           {dict.results.overview}
         </h2>
-        {/* Severity tally */}
+        {/* Severity tally. Severity is carried by the badge variants. */}
         <div className="flex flex-wrap gap-1.5">
           {CHIP_ORDER.filter((s) => counts[s] > 0).map((s) => (
-            <span
-              key={s}
-              className="inline-flex items-center gap-1.5 rounded-full border border-border px-2.5 py-1 text-xs font-medium"
-            >
-              <span
-                className="h-2 w-2 rounded-full"
-                style={{ backgroundColor: `hsl(var(--risk-${s}))` }}
-                aria-hidden
-              />
-              <span className="tabular-nums">{counts[s]}</span>
-              <span className="text-muted-foreground">{severityLabel[s]}</span>
-            </span>
+            <Badge key={s} variant={s} className="gap-1.5">
+              <span className="font-mono tabular-nums">{counts[s]}</span>
+              <span>{severityLabel[s]}</span>
+            </Badge>
           ))}
         </div>
       </div>
 
-      {/* One line per risk */}
-      <ul className="space-y-2.5">
+      {/* One ruled line per risk */}
+      <ul className="mt-4 divide-y divide-border border-t border-border">
         {ordered.map((finding, i) => (
-          <li key={i} className="flex items-start gap-2.5">
-            <span
-              className="mt-1.5 h-2 w-2 shrink-0 rounded-full"
-              style={{ backgroundColor: `hsl(var(--risk-${finding.severity}))` }}
-              aria-hidden
-            />
-            <p className="text-sm leading-snug text-foreground">
-              <span className="text-muted-foreground">
-                {categoryLabel(finding.category, dict.categories)}
-                {" — "}
+          <li
+            key={i}
+            className="flex flex-wrap items-baseline gap-x-2 gap-y-1 py-3"
+          >
+            <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+              {categoryLabel(finding.category, dict.categories)}
+              {" · "}
+              <span style={{ color: `hsl(var(--risk-${finding.severity}))` }}>
+                {severityLabel[finding.severity]}
               </span>
+            </span>
+            <p className="min-w-0 flex-1 text-sm leading-snug text-foreground">
               {finding.title}
             </p>
           </li>
         ))}
       </ul>
-    </div>
+    </section>
   );
 }

@@ -17,13 +17,19 @@ export function FindingCard({
   }[finding.severity];
 
   return (
-    <div className="rounded-2xl border border-border bg-card p-5 shadow-soft">
+    // Severity rides the leading edge as a 2px rule, so the card is legible as
+    // low/medium/high before the badge is read. No elevation: this is a static
+    // surface on the report sheet.
+    <div
+      className="rounded-lg border border-border border-s-2 bg-card p-5"
+      style={{ borderInlineStartColor: `hsl(var(--risk-${finding.severity}))` }}
+    >
       <div className="flex items-start justify-between gap-3">
-        <div className="space-y-1">
-          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+        <div className="min-w-0 space-y-1.5">
+          <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
             {categoryLabel(finding.category, dict.categories)}
           </p>
-          <h3 className="font-medium leading-snug text-foreground">
+          <h3 className="font-semibold leading-snug tracking-[-0.02em] text-foreground">
             {finding.title}
           </h3>
         </div>
@@ -35,7 +41,7 @@ export function FindingCard({
         {finding.description}
       </p>
       {finding.quote && (
-        <blockquote className="mt-3 border-s-2 border-border ps-3 text-sm italic leading-relaxed text-muted-foreground/90">
+        <blockquote className="mt-4 border-s border-border ps-3 text-sm italic leading-relaxed text-muted-foreground/90">
           “{finding.quote}”
         </blockquote>
       )}

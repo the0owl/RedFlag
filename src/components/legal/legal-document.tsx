@@ -88,7 +88,7 @@ export function LegalDocument({
             <Link
               key={other.id}
               href={LEGAL_DOC_PATHS[other.id]}
-              className="group flex items-start justify-between gap-3 rounded-2xl border border-border bg-card p-4 shadow-soft transition-colors hover:border-foreground/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+              className="group flex items-start justify-between gap-3 rounded-lg border border-border bg-card p-4 transition-colors hover:border-foreground/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
             >
               <span className="min-w-0">
                 <span className="block text-sm font-medium text-foreground">

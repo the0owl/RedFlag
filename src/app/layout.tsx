@@ -1,15 +1,11 @@
 import type { Metadata } from "next";
-import { IBM_Plex_Sans_Arabic, Inter } from "next/font/google";
+import { IBM_Plex_Sans_Arabic } from "next/font/google";
+import { GeistSans } from "geist/font/sans";
+import { GeistMono } from "geist/font/mono";
 import "./globals.css";
 import { getLocale } from "@/lib/locale";
 import { dirFor } from "@/i18n/config";
 import { AppProviders } from "@/components/providers/app-providers";
-
-const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-sans",
-  display: "swap",
-});
 
 // Formal, modern, highly legible Arabic face; covers Latin and Arabic-Indic digits.
 const plexArabic = IBM_Plex_Sans_Arabic({
@@ -20,7 +16,7 @@ const plexArabic = IBM_Plex_Sans_Arabic({
 });
 
 export const metadata: Metadata = {
-  title: "ItsFlag AI — Read the fine print, instantly.",
+  title: "ItsFlag AI · Read the fine print, instantly.",
   description:
     "Analyze any Terms of Service or Privacy Policy to detect legal, financial, and privacy traps.",
   metadataBase: new URL(
@@ -38,17 +34,19 @@ export default function RootLayout({
   return (
     <html lang={locale} dir={dirFor(locale)} suppressHydrationWarning>
       <body
-        className={`${inter.variable} ${plexArabic.variable} font-sans`}
-        // Arabic pages re-point the shared --font-sans token at the Arabic face,
-        // so every existing `font-sans` consumer switches with no other changes.
-        // Inline style must win over the Inter variable class on the same element.
+        className={`${GeistSans.variable} ${GeistMono.variable} ${plexArabic.variable} font-sans`}
+        // `--font-sans` is the single token every `font-sans` consumer reads.
+        // Latin pages point it at Geist; Arabic pages re-point it at the Arabic
+        // face, so the whole app switches typeface with no other changes.
+        // Geist Mono stays on both, since it only ever renders digits, domains
+        // and Latin labels.
         style={
-          isArabic
-            ? ({
-                "--font-sans": "var(--font-arabic)",
-                fontFeatureSettings: "normal",
-              } as React.CSSProperties)
-            : undefined
+          {
+            "--font-sans": isArabic
+              ? "var(--font-arabic)"
+              : "var(--font-geist-sans)",
+            "--font-mono": "var(--font-geist-mono)",
+          } as React.CSSProperties
         }
       >
         <AppProviders locale={locale}>{children}</AppProviders>

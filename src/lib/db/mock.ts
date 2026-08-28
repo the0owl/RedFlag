@@ -49,7 +49,7 @@ function seed(): Store {
   };
   users.set(admin.id, admin);
 
-  const demoEmail = "demo@itsflag.ai";
+  const demoEmail = "demo@itsflag.com";
   const demo: AppUser = {
     id: "seed-demo",
     email: demoEmail,

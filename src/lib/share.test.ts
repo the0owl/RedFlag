@@ -8,22 +8,22 @@ import {
 
 describe("scanShareUrl", () => {
   it("composes the public scan path", () => {
-    expect(scanShareUrl("https://itsflag.ai", "abc123")).toBe(
-      "https://itsflag.ai/scan/abc123",
+    expect(scanShareUrl("https://itsflag.com", "abc123")).toBe(
+      "https://itsflag.com/scan/abc123",
     );
   });
 
   it("strips a trailing slash from the origin", () => {
-    expect(scanShareUrl("https://itsflag.ai/", "abc123")).toBe(
-      "https://itsflag.ai/scan/abc123",
+    expect(scanShareUrl("https://itsflag.com/", "abc123")).toBe(
+      "https://itsflag.com/scan/abc123",
     );
   });
 });
 
 describe("scanImageUrl", () => {
   it("appends /image to the public scan path", () => {
-    expect(scanImageUrl("https://itsflag.ai", "abc123")).toBe(
-      "https://itsflag.ai/scan/abc123/image",
+    expect(scanImageUrl("https://itsflag.com", "abc123")).toBe(
+      "https://itsflag.com/scan/abc123/image",
     );
   });
 });
@@ -45,7 +45,7 @@ describe("scanImageFilename", () => {
 });
 
 describe("socialShareLinks", () => {
-  const url = "https://itsflag.ai/scan/abc123";
+  const url = "https://itsflag.com/scan/abc123";
   const text = "tiktok.com scored 78/100 on ItsFlag AI";
   const links = socialShareLinks(url, text);
 

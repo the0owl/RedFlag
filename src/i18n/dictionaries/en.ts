@@ -1,4 +1,4 @@
-// English dictionary — the source of truth for the Dictionary shape.
+// English dictionary. The source of truth for the Dictionary shape.
 // No `as const`: values are typed as plain strings, so the Arabic
 // dictionary only has to match the shape (same keys), not literals.
 
@@ -66,13 +66,13 @@ export const en = {
     emailSendFailed:
       "We couldn't send that email. Please try again in a few minutes.",
     emailNotConfirmed:
-      "Confirm your email first — check your inbox for the link we sent.",
+      "Confirm your email first. Check your inbox for the link we sent.",
     unknownError: "Something went wrong. Please try again.",
     confirmEmailSent:
       "We sent a confirmation link to {email}. Open it to finish creating your account.",
     oauthError: "Google sign-in failed. Please try again.",
     mustSignIn: "Please sign in to run a scan.",
-    devNote: "Development mode — pick a demo identity to explore the app.",
+    devNote: "Development mode. Pick a demo identity to explore the app.",
     signInAsUser: "Enter as demo user",
     signInAsAdmin: "Enter as superadmin",
     signingIn: "Signing in…",
@@ -94,10 +94,10 @@ export const en = {
     identifierPlaceholder: "you@example.com or your username",
     usernameLabel: "Username",
     usernamePlaceholder: "your_username",
-    usernameHint: "3–30 characters — letters, numbers and underscores.",
+    usernameHint: "3 to 30 characters, using letters, numbers and underscores.",
     confirmPasswordLabel: "Confirm password",
     usernameInvalid:
-      "Choose a username of 3–30 characters, using only letters, numbers and underscores.",
+      "Choose a username of 3 to 30 characters, using only letters, numbers and underscores.",
     usernameUnavailable: "That username isn't available. Try another.",
     passwordMismatch: "Those passwords don't match.",
   },
@@ -125,11 +125,11 @@ export const en = {
     generating: "Generating your report…",
   },
   loadingFallback: {
-    notice: "Primary model unavailable — switching to the backup model.",
+    notice: "Primary model unavailable. Switching to the backup model.",
     steps: {
       retrying: "Retrying with the backup model…",
       analyzing: "Backup model is reading the fine print…",
-      generating: "Almost there — generating your report…",
+      generating: "Almost there, generating your report…",
     },
   },
   results: {
@@ -149,7 +149,7 @@ export const en = {
     analyzedOn: "Analyzed on",
     share: "Share result",
     shareText:
-      "{domain} scored {score}/100 on ItsFlag AI — see what you're agreeing to.",
+      "{domain} scored {score}/100 on ItsFlag AI. See what you're agreeing to.",
     copyLink: "Copy link",
     saveImage: "Save as image",
     savingImage: "Preparing image…",
@@ -184,7 +184,7 @@ export const en = {
     noCredits: "You're out of scan credits. Upgrade to Pro for unlimited scans.",
     scanFailed: "The scan failed. Please try again.",
     readerFailed:
-      "We found the legal page but couldn't read its contents. The site may be blocking automated access — try Manual Input with the page text.",
+      "We found the legal page but couldn't read its contents. The site may be blocking automated access. Try Manual Input with the page text.",
     aiUnavailable:
       "The analysis service is temporarily unavailable. Please try again in a moment.",
     aiNotConfigured:
@@ -238,7 +238,7 @@ export const en = {
     deleteAccount: "Delete my account",
     errors: {
       usernameInvalid:
-        "Choose a username of 3–30 characters, using only letters, numbers and underscores.",
+        "Choose a username of 3 to 30 characters, using only letters, numbers and underscores.",
       usernameUnavailable: "That username isn't available. Try another.",
       passwordTooShort: "Password must be at least 6 characters.",
       passwordMismatch: "Those passwords don't match.",
@@ -349,7 +349,7 @@ export const en = {
       searchPlaceholder: "Search by name or domain",
       search: "Search",
       clearFilter: "Clear",
-      showingRange: "Showing {first}–{last} of {total}.",
+      showingRange: "Showing {first} to {last} of {total}.",
       pagination: "Registry pages",
       pageOf: "Page {page} of {pages}",
       prevPage: "Previous",
@@ -384,6 +384,107 @@ export const en = {
         tooLarge: "That file is too large (2 MB maximum).",
         failed: "Something went wrong. Try again.",
       },
+    },
+  },
+
+  // Public landing page. Only reachable when there is no session, so the copy
+  // has to explain the product from zero rather than assume the scanner.
+  landing: {
+    nav: {
+      signIn: "Sign in",
+      getStarted: "Get started",
+    },
+    hero: {
+      eyebrow: "Terms of Service analysis",
+      title: "Nobody reads the terms. We do.",
+      subtitle:
+        "Paste any website. ItsFlag finds its Terms of Service, reads every clause, and scores what you're accepting.",
+      cta: "Analyze",
+      secondary: "See an example",
+      specimenLabel: "Example analysis",
+      specimenNote: "Illustrative sample, not a live scan.",
+    },
+    catch: {
+      title: "What the fine print hides",
+      subtitle:
+        "Every clause is graded, quoted, and explained in plain language.",
+      items: {
+        data: {
+          title: "Your data, resold",
+          body: "Sharing with advertising partners, affiliates, and buyers you never agreed to.",
+        },
+        money: {
+          title: "Money that keeps moving",
+          body: "Automatic renewals, silent price changes, and refunds that quietly do not exist.",
+        },
+        rights: {
+          title: "Rights you sign away",
+          body: "Forced arbitration and class-action waivers that close the courthouse door.",
+        },
+        changes: {
+          title: "Terms that change on you",
+          body: "Clauses letting the company rewrite the deal without telling you.",
+        },
+        liability: {
+          title: "Nobody is responsible",
+          body: "Liability caps that leave you carrying the cost when things break.",
+        },
+      },
+    },
+    how: {
+      title: "How it works",
+      steps: {
+        paste: {
+          title: "Paste a website",
+          body: "A domain is enough. ItsFlag locates the Terms of Service and Privacy Policy itself.",
+        },
+        read: {
+          title: "Every clause read",
+          body: "The full document is parsed and each clause is checked against known patterns of harm.",
+        },
+        score: {
+          title: "One score, with receipts",
+          body: "A 0 to 100 toxicity score, plus each red flag quoted from the source text.",
+        },
+      },
+    },
+    bilingual: {
+      eyebrow: "English and Arabic",
+      title: "Written for readers of both scripts.",
+      body: "Findings, summaries, and scores are produced in English or Arabic, with full right to left layout. Not a translation layer bolted on afterwards.",
+    },
+    pricing: {
+      title: "Pricing",
+      subtitle: "Start free. Upgrade when you are checking terms for a living.",
+      free: {
+        name: "Free",
+        price: "$0",
+        note: "No card required",
+        features: [
+          "Scans every day",
+          "Full clause by clause findings",
+          "Shareable score card",
+          "English and Arabic",
+        ],
+        cta: "Get started",
+      },
+      pro: {
+        name: "Pro",
+        price: "$9",
+        note: "Per month",
+        features: [
+          "Unlimited scans",
+          "Full scan history",
+          "Priority analysis queue",
+          "Manual document input",
+        ],
+        cta: "Go Pro",
+      },
+    },
+    closing: {
+      title: "Find out what you already agreed to.",
+      subtitle: "One paste. One score. No legal degree required.",
+      cta: "Analyze",
     },
   },
 };

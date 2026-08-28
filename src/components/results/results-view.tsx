@@ -152,69 +152,83 @@ export function ResultsView({
   const isManual = scannedUrl === "Manual input";
 
   return (
-    <div className="mx-auto w-full max-w-2xl space-y-6">
-      {/* Header: what was scanned */}
-      <div className="flex flex-col items-center gap-1 text-center">
-        <h1 className="text-2xl font-semibold tracking-tight">
-          {prettyDomain(baseUrl) || baseUrl}
-        </h1>
-        <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
-          <FileText className="h-3.5 w-3.5" />
-          {isManual ? (
-            <span>{scannedUrl}</span>
-          ) : (
-            <a
-              href={scannedUrl}
-              target="_blank"
-              rel="noreferrer noopener"
-              className="max-w-[22rem] truncate underline-offset-4 hover:underline"
+    <div className="mx-auto w-full max-w-2xl">
+      {/*
+       * The report reads top to bottom as one sheet: the score is the hero and
+       * owns the only enclosed region, then prose, then the tally, then the
+       * evidence cards. Regions are separated by hairline rules and rhythm
+       * rather than by five identical boxes.
+       */}
+
+      {/* 1. Hero: the score, the verdict, and what was scanned */}
+      <section className="rounded-lg border border-border bg-card">
+        <div className="flex flex-col items-center gap-6 p-6 text-center sm:flex-row sm:items-center sm:gap-8 sm:p-8 sm:text-start">
+          <ScoreDial score={result.toxicity_score} className="shrink-0" />
+          <div className="min-w-0">
+            <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+              {dict.results.toxicityScore}
+            </p>
+            <h1
+              className="mt-2 text-2xl font-semibold tracking-[-0.02em]"
+              style={{ color: `hsl(var(--risk-${level}))` }}
             >
-              {scannedUrl}
-            </a>
+              {riskLabel}
+            </h1>
+            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+              {verdict}
+            </p>
+            <p className="mt-4 truncate font-mono text-sm text-foreground">
+              {domain}
+            </p>
+          </div>
+        </div>
+
+        {/* Provenance: the exact document and when it was read */}
+        <div className="flex flex-col gap-1.5 border-t border-border px-6 py-4 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-8">
+          <span className="flex min-w-0 items-center gap-1.5">
+            <FileText className="h-3.5 w-3.5 shrink-0" />
+            {isManual ? (
+              <span className="truncate">{scannedUrl}</span>
+            ) : (
+              <a
+                href={scannedUrl}
+                target="_blank"
+                rel="noreferrer noopener"
+                className="max-w-[22rem] truncate font-mono underline-offset-4 hover:underline"
+              >
+                {scannedUrl}
+              </a>
+            )}
+          </span>
+          {createdAt && (
+            <span className="font-mono">
+              {dict.results.analyzedOn} {formatDate(createdAt, locale)}
+            </span>
           )}
         </div>
-        {createdAt && (
-          <p className="text-xs text-muted-foreground">
-            {dict.results.analyzedOn} {formatDate(createdAt, locale)}
-          </p>
-        )}
-      </div>
+      </section>
 
-      {/* Score + verdict */}
-      <div className="flex flex-col items-center gap-4 rounded-2xl border border-border bg-card p-8 shadow-soft">
-        <ScoreDial score={result.toxicity_score} />
-        <div className="text-center">
-          <p
-            className="text-sm font-semibold"
-            style={{ color: `hsl(var(--risk-${level}))` }}
-          >
-            {riskLabel}
-          </p>
-          <p className="mt-1 max-w-md text-sm text-muted-foreground">
-            {verdict}
-          </p>
-        </div>
-      </div>
-
-      {/* At-a-glance overview: severity tally + one line per risk */}
-      <RiskOverview result={result} dict={dict} />
-
-      {/* Summary */}
-      <div className="rounded-2xl border border-border bg-card p-6 shadow-soft">
-        <h2 className="mb-2 text-sm font-medium text-muted-foreground">
+      {/* 2. Summary, as prose at a comfortable measure */}
+      <section className="mt-10 border-t border-border pt-6">
+        <h2 className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
           {dict.results.summary}
         </h2>
-        <p className="leading-relaxed text-foreground">{result.summary}</p>
-      </div>
+        <p className="mt-3 max-w-[68ch] text-[15px] leading-relaxed text-foreground">
+          {result.summary}
+        </p>
+      </section>
 
-      {/* Findings */}
-      <div className="space-y-3">
-        <div className="flex items-center justify-between px-1">
-          <h2 className="text-sm font-medium text-muted-foreground">
+      {/* 3. At a glance: severity tally + one ruled line per risk */}
+      <RiskOverview result={result} dict={dict} />
+
+      {/* 4. Findings: the one place a card is still the right container */}
+      <section className="mt-10 border-t border-border pt-6">
+        <div className="flex items-baseline justify-between gap-3">
+          <h2 className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
             {dict.results.findings}
           </h2>
           {result.findings.length > 0 && (
-            <span className="text-xs text-muted-foreground">
+            <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
               {interpolate(dict.results.findingsCount, {
                 count: result.findings.length,
               })}
@@ -222,18 +236,20 @@ export function ResultsView({
           )}
         </div>
         {result.findings.length === 0 ? (
-          <p className="rounded-2xl border border-border bg-card p-6 text-center text-sm text-muted-foreground">
+          <p className="mt-4 rounded-lg bg-secondary p-6 text-center text-sm text-muted-foreground">
             {dict.results.noFindings}
           </p>
         ) : (
-          result.findings.map((finding, i) => (
-            <FindingCard key={i} finding={finding} dict={dict} />
-          ))
+          <div className="mt-4 space-y-3">
+            {result.findings.map((finding, i) => (
+              <FindingCard key={i} finding={finding} dict={dict} />
+            ))}
+          </div>
         )}
-      </div>
+      </section>
 
-      {/* Actions */}
-      <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+      {/* 5. Actions, on a rule rather than in a fifth card */}
+      <div className="mt-10 flex flex-wrap items-center justify-center gap-3 border-t border-border pt-6">
         {scanId && (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -287,7 +303,7 @@ export function ResultsView({
         )}
       </div>
 
-      <p className="pt-2 text-center text-xs text-muted-foreground">
+      <p className="mt-6 text-center font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
         {dict.common.poweredBy}
       </p>
     </div>

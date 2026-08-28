@@ -49,53 +49,54 @@ export function LoadingState({ fallback = false }: { fallback?: boolean }) {
     return () => clearInterval(id);
   }, [steps.length, fallback]);
 
-  const accent = fallback ? "text-[hsl(var(--risk-medium))]" : "text-primary";
+  const accent = fallback ? "text-[hsl(var(--risk-medium))]" : "text-muted-foreground";
+  // Fill the rule up to and including the current step.
+  const progress = ((index + 1) / steps.length) * 100;
 
   return (
-    <div className="flex flex-col items-center justify-center gap-6 py-24">
-      <div className="relative flex h-16 w-16 items-center justify-center">
-        <span
-          className={cn(
-            "absolute inline-flex h-full w-full rounded-full",
-            fallback
-              ? "animate-pulse bg-[hsl(var(--risk-medium))]/20"
-              : "animate-ping bg-primary/15",
-          )}
-        />
+    <div className="mx-auto w-full max-w-3xl px-4 pt-16 sm:pt-24">
+      <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
         {fallback ? (
-          <RefreshCw className={cn("h-8 w-8 animate-spin", accent)} />
+          <RefreshCw className={cn("h-3 w-3 animate-spin", accent)} />
         ) : (
-          <Loader2 className={cn("h-8 w-8 animate-spin", accent)} />
+          <Loader2 className={cn("h-3 w-3 animate-spin", accent)} />
         )}
+        <span>{dict.hero.badge}</span>
       </div>
-      {fallback && (
+
+      <div className="mt-6 flex items-baseline justify-between gap-4">
         <p
-          className="animate-fade-in text-center text-xs text-[hsl(var(--risk-medium))]"
+          key={index}
+          className="animate-fade-in text-lg font-medium tracking-[-0.02em] text-foreground"
           role="status"
         >
-          {dict.loadingFallback.notice}
-        </p>
-      )}
-      <div className="h-6">
-        <p key={index} className="animate-fade-in text-sm text-muted-foreground">
           {steps[index]}
         </p>
+        <span className="shrink-0 font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+          {index + 1} / {steps.length}
+        </span>
       </div>
-      <div className="flex gap-1.5" aria-hidden>
-        {steps.map((_, i) => (
-          <span
-            key={i}
-            className={cn(
-              "h-1.5 w-1.5 rounded-full transition-colors duration-500",
-              i <= index
-                ? fallback
-                  ? "bg-[hsl(var(--risk-medium))]"
-                  : "bg-primary"
-                : "bg-muted",
-            )}
-          />
-        ))}
+
+      <div className="mt-4 h-px w-full bg-border" aria-hidden>
+        <div
+          className={cn(
+            "h-px transition-[width] duration-700 ease-out",
+            fallback ? "bg-[hsl(var(--risk-medium))]" : "bg-foreground",
+          )}
+          style={{ width: `${progress}%` }}
+        />
       </div>
+
+      {fallback && (
+        <div className="mt-8 rounded-lg border border-[hsl(var(--risk-medium)/0.35)] bg-[hsl(var(--risk-medium)/0.08)] p-4">
+          <p
+            className="animate-fade-in text-sm text-[hsl(var(--risk-medium))]"
+            role="status"
+          >
+            {dict.loadingFallback.notice}
+          </p>
+        </div>
+      )}
     </div>
   );
 }

@@ -252,27 +252,25 @@ export function Scanner() {
   }
 
   return (
-    <div className="mx-auto flex min-h-[calc(100vh-4rem)] w-full max-w-xl flex-col items-center justify-center px-4 py-16">
-      <div className="mb-10 text-center">
-        <div className="mb-4 inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 text-xs text-muted-foreground">
-          {dict.hero.badge}
-        </div>
-        <h1 className="text-balance text-3xl font-semibold tracking-tight sm:text-4xl">
-          {dict.hero.title}
-        </h1>
-        <p className="mx-auto mt-3 max-w-md text-balance text-muted-foreground">
-          {dict.hero.subtitle}
-        </p>
-      </div>
+    <div className="mx-auto w-full max-w-3xl px-4 pt-16 pb-24 sm:pt-24">
+      <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+        {dict.hero.badge}
+      </p>
+      <h1 className="mt-4 text-3xl font-semibold tracking-[-0.02em] sm:text-4xl">
+        {dict.hero.title}
+      </h1>
+      <p className="mt-3 max-w-[56ch] text-muted-foreground">
+        {dict.hero.subtitle}
+      </p>
 
       <form
         onSubmit={(e) => {
           e.preventDefault();
           analyze();
         }}
-        className="w-full"
+        className="mt-8 w-full"
       >
-        <div className="flex items-center gap-2 rounded-2xl border border-input bg-card p-2 shadow-soft transition focus-within:ring-2 focus-within:ring-ring">
+        <div className="flex items-center gap-2 rounded-md border border-input bg-card p-1.5 transition focus-within:ring-2 focus-within:ring-ring">
           <Search className="ms-2 h-4 w-4 shrink-0 text-muted-foreground" />
           <input
             ref={inputRef}
@@ -280,23 +278,23 @@ export function Scanner() {
             onChange={(e) => setUrl(e.target.value)}
             placeholder={dict.hero.placeholder}
             dir="ltr"
-            className="min-w-0 flex-1 bg-transparent px-1 text-sm outline-none placeholder:text-muted-foreground"
+            className="min-w-0 flex-1 bg-transparent px-1 font-mono text-sm outline-none placeholder:font-sans placeholder:text-muted-foreground"
             aria-label={dict.hero.placeholder}
           />
-          <Button type="submit" disabled={!canSubmit}>
+          <Button type="submit" size="sm" disabled={!canSubmit}>
             {dict.hero.analyze}
           </Button>
         </div>
       </form>
 
       {error && (
-        <p className="mt-3 text-center text-sm text-[hsl(var(--risk-high))]">
-          {error}
-        </p>
+        <p className="mt-3 text-sm text-[hsl(var(--risk-high))]">{error}</p>
       )}
 
-      <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-xs text-muted-foreground">
-        <span>{dict.hero.examplesLabel}:</span>
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+          {dict.hero.examplesLabel}
+        </span>
         {EXAMPLES.map((ex) => (
           <button
             key={ex}
@@ -305,21 +303,21 @@ export function Scanner() {
               setUrl(ex);
               inputRef.current?.focus();
             }}
-            className="rounded-full border border-border bg-card px-2.5 py-1 transition hover:bg-accent"
+            className="rounded-full border border-border bg-transparent px-2.5 py-1 font-mono text-xs text-muted-foreground transition hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             {ex}
           </button>
         ))}
       </div>
 
-      <div className="mt-8 w-full">
+      <div className="mt-10 w-full border-t border-border pt-2">
         <Accordion type="single" collapsible>
           <AccordionItem value="manual" className="border-b-0">
-            <AccordionTrigger className="justify-center gap-2 text-muted-foreground">
+            <AccordionTrigger className="gap-2 text-sm text-muted-foreground">
               {dict.hero.manualInput}
             </AccordionTrigger>
             <AccordionContent className="space-y-4 pt-2">
-              <p className="text-sm text-muted-foreground">
+              <p className="max-w-[56ch] text-sm text-muted-foreground">
                 {dict.hero.manualInputDesc}
               </p>
               <div className="space-y-2">
@@ -330,6 +328,7 @@ export function Scanner() {
                   onChange={(e) => setTosUrl(e.target.value)}
                   placeholder={dict.hero.tosUrlPlaceholder}
                   dir="ltr"
+                  className="font-mono"
                 />
               </div>
               <div className="space-y-2">
@@ -346,7 +345,7 @@ export function Scanner() {
                 type="button"
                 onClick={analyze}
                 disabled={!canSubmit}
-                className="w-full"
+                className="w-full sm:w-auto"
               >
                 {dict.hero.analyze}
               </Button>

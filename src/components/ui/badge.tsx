@@ -9,11 +9,13 @@ const badgeVariants = cva(
       variant: {
         default: "border-transparent bg-primary text-primary-foreground",
         secondary: "border-transparent bg-secondary text-secondary-foreground",
-        outline: "text-foreground",
-        low: "border-transparent bg-[hsl(var(--risk-low)/0.12)] text-[hsl(var(--risk-low))]",
+        outline: "border-border text-foreground",
+        // Tinted fill plus a same-hue hairline, so severity survives at small
+        // sizes without relying on colour alone against the card ground.
+        low: "border-[hsl(var(--risk-low)/0.28)] bg-[hsl(var(--risk-low)/0.10)] text-[hsl(var(--risk-low))]",
         medium:
-          "border-transparent bg-[hsl(var(--risk-medium)/0.14)] text-[hsl(var(--risk-medium))]",
-        high: "border-transparent bg-[hsl(var(--risk-high)/0.12)] text-[hsl(var(--risk-high))]",
+          "border-[hsl(var(--risk-medium)/0.3)] bg-[hsl(var(--risk-medium)/0.12)] text-[hsl(var(--risk-medium))]",
+        high: "border-[hsl(var(--risk-high)/0.28)] bg-[hsl(var(--risk-high)/0.10)] text-[hsl(var(--risk-high))]",
       },
     },
     defaultVariants: { variant: "default" },

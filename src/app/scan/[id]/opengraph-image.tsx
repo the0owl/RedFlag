@@ -1,11 +1,11 @@
-import { getDb } from "@/lib/db";
 import { CARD_SIZE, scanCardImage } from "@/lib/share-image";
+import { resolveScanForCard } from "@/lib/share-card";
 
-// Runs on the Edge runtime — the idiomatic target for OG image generation, and
-// it also sidesteps a @vercel/og bug: the library's Node build loads its default
-// font with `path.join` on a file:// URL, which mangles to ".\\file:\\C:\\…" on
-// Windows and 500s in local dev. The Edge build loads that font via
-// `fetch(new URL(...))` instead, which resolves correctly on every platform.
+// Runs on the Edge runtime: the idiomatic target for OG image generation, and
+// also the only one @vercel/og can start in on Windows (its Node build resolves
+// its default font through `path.join` on a file:// URL and throws). The cost is
+// that this isolate cannot see an in-process scan store, which is what
+// `resolveScanForCard` exists to work around.
 export const runtime = "edge";
 export const dynamic = "force-dynamic";
 
@@ -14,5 +14,5 @@ export const size = CARD_SIZE;
 export const contentType = "image/png";
 
 export default async function OgImage({ params }: { params: { id: string } }) {
-  return scanCardImage(await getDb().getScanById(params.id));
+  return scanCardImage(await resolveScanForCard(params.id));
 }

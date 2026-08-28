@@ -20,11 +20,11 @@ export function legalMetadata(id: LegalDocId): Metadata {
   const doc = getLegalDoc(id, locale);
 
   return {
-    title: `${doc.title} — ${LEGAL_SERVICE_NAME}`,
+    title: `${doc.title} · ${LEGAL_SERVICE_NAME}`,
     description: doc.summary,
     alternates: { canonical: LEGAL_DOC_PATHS[id] },
     openGraph: {
-      title: `${doc.title} — ${LEGAL_SERVICE_NAME}`,
+      title: `${doc.title} · ${LEGAL_SERVICE_NAME}`,
       description: doc.summary,
       url: LEGAL_DOC_PATHS[id],
       type: "article",

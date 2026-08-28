@@ -2,77 +2,105 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+ * ItsFlag design tokens — "Evidence".
+ *
+ * One chroma, one meaning. Red is the flag: it is the brand mark AND the
+ * high-severity risk colour, and it is used for nothing else. That is why the
+ * primary action is ink, not red — a button must never read as a warning.
+ * Amber and green carry the two lower severities. Everything else is ink on
+ * paper with hairline rules.
+ */
 @layer base {
   :root {
-    /* Monochrome, minimal base (near-white / near-black) */
-    --background: 0 0% 100%;
-    --foreground: 0 0% 9%;
+    /* Paper and ink. Slightly cool, never pure #fff / #000. */
+    --background: 210 20% 99%;
+    --foreground: 220 18% 11%;
 
     --card: 0 0% 100%;
-    --card-foreground: 0 0% 9%;
+    --card-foreground: 220 18% 11%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 9%;
+    --popover-foreground: 220 18% 11%;
 
-    --primary: 0 0% 9%;
-    --primary-foreground: 0 0% 98%;
+    /* Primary action is ink, so red stays reserved for the flag. */
+    --primary: 220 18% 11%;
+    --primary-foreground: 210 20% 99%;
 
-    --secondary: 0 0% 96%;
-    --secondary-foreground: 0 0% 9%;
+    --secondary: 215 16% 95%;
+    --secondary-foreground: 220 18% 11%;
 
-    --muted: 0 0% 96%;
-    --muted-foreground: 0 0% 42%;
+    --muted: 215 16% 95%;
+    --muted-foreground: 220 9% 42%;
 
-    --accent: 0 0% 96%;
-    --accent-foreground: 0 0% 9%;
+    --accent: 215 16% 94%;
+    --accent-foreground: 220 18% 11%;
 
-    --destructive: 0 72% 51%;
-    --destructive-foreground: 0 0% 98%;
+    --destructive: 358 70% 45%;
+    --destructive-foreground: 0 0% 100%;
 
-    --border: 0 0% 90%;
-    --input: 0 0% 90%;
-    --ring: 0 0% 9%;
+    --border: 220 13% 89%;
+    --input: 220 13% 86%;
+    --ring: 220 18% 11%;
 
-    /* Result accents — accessible traffic-light semantics */
-    --risk-low: 142 68% 40%;
-    --risk-medium: 38 92% 46%;
-    --risk-high: 0 74% 50%;
+    /*
+     * Severity scale. `--risk-high` and `--brand` are deliberately the same
+     * red: the product is called ItsFlag, and the flag it raises is a high
+     * finding. Amber and a deep teal-green fill the lower two rungs; both are
+     * darkened past the stock Tailwind values so white text clears WCAG AA on
+     * a filled chip.
+     */
+    --risk-low: 168 58% 30%;
+    --risk-medium: 30 92% 38%;
+    --risk-high: 358 70% 45%;
 
-    --radius: 0.75rem;
+    --brand: 358 70% 45%;
+    --brand-foreground: 0 0% 100%;
+
+    /*
+     * Radius rule, applied everywhere: controls (buttons, inputs) 8px,
+     * surfaces (cards, panels) 10px, chips and badges full-pill. No other
+     * radii on the page.
+     */
+    --radius: 0.5rem;
   }
 
   .dark {
-    --background: 0 0% 5%;
-    --foreground: 0 0% 96%;
+    --background: 220 16% 7%;
+    --foreground: 210 16% 96%;
 
-    --card: 0 0% 7%;
-    --card-foreground: 0 0% 96%;
+    --card: 220 15% 9.5%;
+    --card-foreground: 210 16% 96%;
 
-    --popover: 0 0% 7%;
-    --popover-foreground: 0 0% 96%;
+    --popover: 220 15% 11%;
+    --popover-foreground: 210 16% 96%;
 
-    --primary: 0 0% 96%;
-    --primary-foreground: 0 0% 9%;
+    --primary: 210 16% 96%;
+    --primary-foreground: 220 18% 11%;
 
-    --secondary: 0 0% 13%;
-    --secondary-foreground: 0 0% 96%;
+    --secondary: 220 12% 15%;
+    --secondary-foreground: 210 16% 96%;
 
-    --muted: 0 0% 14%;
-    --muted-foreground: 0 0% 62%;
+    --muted: 220 12% 15%;
+    --muted-foreground: 218 11% 65%;
 
-    --accent: 0 0% 15%;
-    --accent-foreground: 0 0% 96%;
+    --accent: 220 12% 17%;
+    --accent-foreground: 210 16% 96%;
 
-    --destructive: 0 62% 45%;
-    --destructive-foreground: 0 0% 98%;
+    --destructive: 358 76% 60%;
+    --destructive-foreground: 220 18% 11%;
 
-    --border: 0 0% 16%;
-    --input: 0 0% 18%;
-    --ring: 0 0% 83%;
+    --border: 220 10% 18%;
+    --input: 220 10% 22%;
+    --ring: 210 16% 80%;
 
-    --risk-low: 142 60% 45%;
-    --risk-medium: 38 90% 52%;
-    --risk-high: 0 72% 58%;
+    /* Lifted for contrast against the dark ground; same hues. */
+    --risk-low: 166 52% 46%;
+    --risk-medium: 32 92% 55%;
+    --risk-high: 358 78% 62%;
+
+    --brand: 358 78% 62%;
+    --brand-foreground: 220 18% 11%;
   }
 }
 
@@ -86,13 +114,16 @@
   }
   body {
     @apply bg-background text-foreground antialiased;
-    font-feature-settings: "cv11", "ss01";
-    font-variation-settings: normal;
   }
 
   /* Logical properties keep spacing correct under RTL */
   [dir="rtl"] {
     text-align: right;
+  }
+
+  /* Tabular figures wherever a number is compared to another number. */
+  .font-mono {
+    font-feature-settings: "tnum" 1, "ss01" 1;
   }
 }
 
@@ -100,6 +131,21 @@
   .animate-fade-in {
     animation: fade-in 0.5s ease-out both;
   }
+
+  /*
+   * Hairline rule instead of a card border, for grouping without boxing.
+   * Fades at both ends so it reads as a ruled sheet, not a table.
+   */
+  .rule-x {
+    background-image: linear-gradient(
+      to right,
+      transparent,
+      hsl(var(--border)) 12%,
+      hsl(var(--border)) 88%,
+      transparent
+    );
+  }
+
   /* Subtle grid backdrop. The grid and its radial fade live on a ::before
      layer behind the content, NOT on the element itself: a mask-image applied
      to an element also clips all of its descendants, which would hide any
@@ -116,11 +162,64 @@
     z-index: -1;
     pointer-events: none;
     background-image:
-      linear-gradient(to right, hsl(var(--border) / 0.6) 1px, transparent 1px),
-      linear-gradient(to bottom, hsl(var(--border) / 0.6) 1px, transparent 1px);
-    background-size: 56px 56px;
+      linear-gradient(to right, hsl(var(--border) / 0.55) 1px, transparent 1px),
+      linear-gradient(to bottom, hsl(var(--border) / 0.55) 1px, transparent 1px);
+    background-size: 64px 64px;
     -webkit-mask-image: radial-gradient(ellipse 60% 50% at 50% 0%, #000 60%, transparent 100%);
     mask-image: radial-gradient(ellipse 60% 50% at 50% 0%, #000 60%, transparent 100%);
+  }
+
+  /*
+   * Reveal-on-scroll driven entirely by CSS scroll-driven animations, so there
+   * is no scroll listener and no JS on the critical path. Browsers without
+   * `animation-timeline` support simply show the content, which is the correct
+   * fallback. Gated on reduced-motion below.
+   */
+  .reveal {
+    animation: reveal-in linear both;
+    animation-timeline: view();
+    animation-range: entry 8% cover 26%;
+  }
+}
+
+@keyframes reveal-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes dial-sweep {
+  from {
+    stroke-dashoffset: var(--dial-empty);
+  }
+  to {
+    stroke-dashoffset: var(--dial-offset);
+  }
+}
+
+/*
+ * Every non-essential animation collapses. The score dial and scroll reveals
+ * land in their finished state rather than being skipped, so no content is
+ * lost.
+ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+  .reveal {
+    animation: none;
+    opacity: 1;
+    transform: none;
   }
 }
 

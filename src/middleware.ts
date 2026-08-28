@@ -3,9 +3,12 @@ import { createServerClient, type CookieOptions } from "@supabase/ssr";
 
 const MOCK_SESSION_COOKIE = "itsflag_session";
 
-/** Pages that require a signed-in user. Others (login, scan, auth) are public. */
+/**
+ * Pages that require a signed-in user. Others (the landing page at `/`, login,
+ * scan, auth) are public. `/` is public because it renders the landing page for
+ * visitors and the scanner for signed-in users, decided in the page itself.
+ */
 function isProtectedPath(pathname: string): boolean {
-  if (pathname === "/") return true;
   return ["/history", "/admin", "/profile"].some(
     (p) => pathname === p || pathname.startsWith(p + "/"),
   );
