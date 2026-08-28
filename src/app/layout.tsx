@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import { IBM_Plex_Sans_Arabic, Inter } from "next/font/google";
 import "./globals.css";
 import { getLocale } from "@/lib/locale";
 import { dirFor } from "@/i18n/config";
@@ -8,6 +8,14 @@ import { AppProviders } from "@/components/providers/app-providers";
 const inter = Inter({
   subsets: ["latin"],
   variable: "--font-sans",
+  display: "swap",
+});
+
+// Formal, modern, highly legible Arabic face; covers Latin and Arabic-Indic digits.
+const plexArabic = IBM_Plex_Sans_Arabic({
+  subsets: ["arabic", "latin"],
+  weight: ["300", "400", "500", "600", "700"],
+  variable: "--font-arabic",
   display: "swap",
 });
 
@@ -26,9 +34,23 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   const locale = getLocale();
+  const isArabic = locale === "ar";
   return (
     <html lang={locale} dir={dirFor(locale)} suppressHydrationWarning>
-      <body className={`${inter.variable} font-sans`}>
+      <body
+        className={`${inter.variable} ${plexArabic.variable} font-sans`}
+        // Arabic pages re-point the shared --font-sans token at the Arabic face,
+        // so every existing `font-sans` consumer switches with no other changes.
+        // Inline style must win over the Inter variable class on the same element.
+        style={
+          isArabic
+            ? ({
+                "--font-sans": "var(--font-arabic)",
+                fontFeatureSettings: "normal",
+              } as React.CSSProperties)
+            : undefined
+        }
+      >
         <AppProviders locale={locale}>{children}</AppProviders>
       </body>
     </html>
