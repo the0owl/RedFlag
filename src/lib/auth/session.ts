@@ -4,7 +4,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { normalizeUsername, isReservedUsername } from "@/lib/account/username";
 import type { AppUser } from "@/lib/types";
 
-export const MOCK_SESSION_COOKIE = "redflag_session";
+export const MOCK_SESSION_COOKIE = "itsflag_session";
 
 /**
  * Resolve the current signed-in user, or null.

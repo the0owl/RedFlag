@@ -20,7 +20,7 @@ const plexArabic = IBM_Plex_Sans_Arabic({
 });
 
 export const metadata: Metadata = {
-  title: "RedFlag AI — Read the fine print, instantly.",
+  title: "ItsFlag AI — Read the fine print, instantly.",
   description:
     "Analyze any Terms of Service or Privacy Policy to detect legal, financial, and privacy traps.",
   metadataBase: new URL(

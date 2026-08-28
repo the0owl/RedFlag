@@ -1,4 +1,4 @@
--- RedFlag AI — admin-managed site registry (migration 0003)
+-- ItsFlag AI — admin-managed site registry (migration 0003)
 --
 -- Terms-of-Service URLs are un-guessable by heuristic: they live on foreign
 -- subdomains, on different registrable domains entirely (reddit.com ->

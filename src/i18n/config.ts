@@ -2,7 +2,7 @@ import type { Locale } from "@/lib/types";
 
 export const locales: Locale[] = ["en", "ar"];
 export const defaultLocale: Locale = "en";
-export const LOCALE_COOKIE = "redflag_locale";
+export const LOCALE_COOKIE = "itsflag_locale";
 
 export function isRtl(locale: Locale): boolean {
   return locale === "ar";

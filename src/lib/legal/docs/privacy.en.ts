@@ -219,8 +219,8 @@ export const privacyEn: LegalDoc = {
           head: ["Name", "Type", "Purpose", "Lifetime"],
           rows: [
             ["Authentication cookies set by Supabase", "Strictly necessary", "Keep you signed in and refresh your session securely", "Until you sign out or the session expires"],
-            ["redflag_session", "Strictly necessary", "Development and demo sign-in only. Not set when the Service runs against a real authentication provider", "Until you sign out"],
-            ["redflag_locale", "Preference", "Remembers whether you chose English or Arabic", "One year"],
+            ["itsflag_session", "Strictly necessary", "Development and demo sign-in only. Not set when the Service runs against a real authentication provider", "Until you sign out"],
+            ["itsflag_locale", "Preference", "Remembers whether you chose English or Arabic", "One year"],
           ],
         },
         {

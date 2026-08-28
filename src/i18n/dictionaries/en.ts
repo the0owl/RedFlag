@@ -4,7 +4,7 @@
 
 export const en = {
   common: {
-    appName: "RedFlag AI",
+    appName: "ItsFlag AI",
     tagline: "Read the fine print, instantly.",
     loading: "Loading…",
     cancel: "Cancel",
@@ -18,7 +18,7 @@ export const en = {
     signOut: "Sign out",
     comingSoon: "Coming soon",
     tryAgain: "Try again",
-    poweredBy: "Analyzed by RedFlag AI",
+    poweredBy: "Analyzed by ItsFlag AI",
   },
   nav: {
     profile: "Profile",
@@ -41,14 +41,14 @@ export const en = {
     englishNote:
       "This is a translation provided for convenience. The English version is the authoritative text and controls in the event of any discrepancy.",
     disclaimer:
-      "RedFlag AI analyzes documents automatically. It is not a law firm and does not provide legal advice.",
+      "ItsFlag AI analyzes documents automatically. It is not a law firm and does not provide legal advice.",
     rights: "All rights reserved.",
-    backToApp: "Back to RedFlag AI",
+    backToApp: "Back to ItsFlag AI",
     consent:
       "By continuing, you agree to the Terms of Service and Privacy Policy linked below.",
   },
   auth: {
-    title: "Sign in to RedFlag AI",
+    title: "Sign in to ItsFlag AI",
     subtitle: "Analyze any Terms of Service in seconds.",
     continueWithGoogle: "Continue with Google",
     emailLabel: "Email",
@@ -105,7 +105,7 @@ export const en = {
     badge: "Detect legal, financial & privacy traps",
     title: "Know what you're agreeing to.",
     subtitle:
-      "Paste a website or link. RedFlag AI finds the Terms of Service, reads every clause, and flags the traps.",
+      "Paste a website or link. ItsFlag AI finds the Terms of Service, reads every clause, and flags the traps.",
     placeholder: "Enter a website, e.g. tiktok.com",
     analyze: "Analyze",
     manualInput: "Manual input",
@@ -149,7 +149,7 @@ export const en = {
     analyzedOn: "Analyzed on",
     share: "Share result",
     shareText:
-      "{domain} scored {score}/100 on RedFlag AI — see what you're agreeing to.",
+      "{domain} scored {score}/100 on ItsFlag AI — see what you're agreeing to.",
     copyLink: "Copy link",
     saveImage: "Save as image",
     savingImage: "Preparing image…",

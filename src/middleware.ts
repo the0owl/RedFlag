@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 
-const MOCK_SESSION_COOKIE = "redflag_session";
+const MOCK_SESSION_COOKIE = "itsflag_session";
 
 /** Pages that require a signed-in user. Others (login, scan, auth) are public. */
 function isProtectedPath(pathname: string): boolean {

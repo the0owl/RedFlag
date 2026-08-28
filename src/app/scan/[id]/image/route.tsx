@@ -23,7 +23,7 @@ export async function GET(
 
   const name = scan
     ? scanImageFilename(prettyDomain(scan.base_url) || scan.base_url, scan.toxicity_score)
-    : "redflag-scan.png";
+    : "itsflag-scan.png";
 
   const headers = new Headers(image.headers);
   headers.set("Content-Disposition", `attachment; filename="${name}"`);

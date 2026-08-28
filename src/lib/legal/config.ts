@@ -8,7 +8,7 @@ import { FREE_CREDITS_DEFAULT, PRO_PRICE_DISPLAY } from "@/lib/env";
 import type { Locale } from "@/lib/types";
 
 /** The service name used throughout the documents. No legal entity is named. */
-export const LEGAL_SERVICE_NAME = "RedFlag AI";
+export const LEGAL_SERVICE_NAME = "ItsFlag AI";
 
 /**
  * Domain the contact mailboxes live on.
@@ -17,7 +17,7 @@ export const LEGAL_SERVICE_NAME = "RedFlag AI";
  * privacy requests and legal notices, so all three MUST receive mail before
  * launch. An unreachable legal contact is worse than no page at all.
  */
-export const LEGAL_DOMAIN = "redflag.com";
+export const LEGAL_DOMAIN = "itsflag.com";
 
 export const LEGAL_CONTACT = {
   /** General questions, billing, and refund requests. */

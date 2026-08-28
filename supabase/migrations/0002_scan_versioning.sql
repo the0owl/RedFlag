@@ -1,4 +1,4 @@
--- RedFlag AI — scan versioning + shared cache (migration 0002)
+-- ItsFlag AI — scan versioning + shared cache (migration 0002)
 -- Adds the columns the scanner needs to (a) reuse a prior analysis across users
 -- and (b) detect when a site's TOS has changed since the last scan.
 -- All columns are nullable, so existing rows and the mock backend stay valid.

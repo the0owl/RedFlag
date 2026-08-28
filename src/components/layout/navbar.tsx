@@ -10,7 +10,7 @@ export function Navbar({ user }: { user: AppUser }) {
   return (
     <header className="sticky top-0 z-40 border-b border-border/60 bg-background/80 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4">
-        <Link href="/" aria-label="RedFlag AI" className="rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <Link href="/" aria-label="ItsFlag AI" className="rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring">
           <Logo />
         </Link>
         <UserMenu

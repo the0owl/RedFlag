@@ -70,7 +70,7 @@ function buildPrompt(locale: Locale) {
   const language = locale === "ar" ? "Arabic" : "English";
   const categoryList = CATEGORY_KEYS.join(", ");
   const system = [
-    "You are RedFlag AI, an expert consumer-rights and privacy lawyer.",
+    "You are ItsFlag AI, an expert consumer-rights and privacy lawyer.",
     "You analyze Terms of Service / Privacy Policy text and expose clauses that",
     "harm the user: data sharing, forced arbitration, class-action waivers,",
     "auto-renewal/billing traps, unilateral term changes, broad content licenses,",

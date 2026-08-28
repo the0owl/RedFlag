@@ -1,4 +1,4 @@
-// Shared domain types for RedFlag AI.
+// Shared domain types for ItsFlag AI.
 
 export type Role = "user" | "superadmin";
 export type Locale = "en" | "ar";

@@ -45,7 +45,7 @@ describe("normalizeUsername", () => {
 });
 
 describe("isReservedUsername", () => {
-  it.each(["admin", "ADMIN", "  Admin  ", "support", "redflag", "billing"])(
+  it.each(["admin", "ADMIN", "  Admin  ", "support", "itsflag", "billing"])(
     "reserves %o case- and whitespace-insensitively",
     (value) => {
       expect(isReservedUsername(value)).toBe(true);

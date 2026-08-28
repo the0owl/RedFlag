@@ -1,4 +1,4 @@
--- RedFlag AI — initial schema
+-- ItsFlag AI — initial schema
 -- Run this in the Supabase SQL editor (or via the Supabase CLI) for LIVE mode.
 -- All server-side writes use the service-role key and bypass RLS; the policies
 -- below are defense-in-depth for anything that ever uses the anon/auth client.

@@ -164,7 +164,7 @@ export function isReservedUsername(username: string): boolean;
 
 The reserved list covers impersonation risks rather than routing ones —
 `admin`, `administrator`, `superadmin`, `root`, `support`, `help`, `staff`,
-`team`, `security`, `billing`, `redflag`, `official`, `noreply`, `system`,
+`team`, `security`, `billing`, `itsflag`, `official`, `noreply`, `system`,
 `moderator`. Nothing in this design puts a username in a URL, so path collisions
 are not the concern; someone signing messages as `support` is. Every entry is
 spellable under the charset below — a hyphenated `no-reply` would be dead weight

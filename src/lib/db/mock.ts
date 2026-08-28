@@ -23,7 +23,7 @@ interface Store {
 }
 
 // Persist across HMR reloads in dev by stashing on globalThis.
-const g = globalThis as unknown as { __redflagStore?: Store };
+const g = globalThis as unknown as { __itsflagStore?: Store };
 
 function daysAgo(n: number): string {
   return new Date(Date.now() - n * 24 * 60 * 60 * 1000).toISOString();
@@ -49,7 +49,7 @@ function seed(): Store {
   };
   users.set(admin.id, admin);
 
-  const demoEmail = "demo@redflag.ai";
+  const demoEmail = "demo@itsflag.ai";
   const demo: AppUser = {
     id: "seed-demo",
     email: demoEmail,
@@ -137,8 +137,8 @@ function seedSites(): Map<string, SiteEntry> {
 }
 
 function store(): Store {
-  if (!g.__redflagStore) g.__redflagStore = seed();
-  return g.__redflagStore;
+  if (!g.__itsflagStore) g.__itsflagStore = seed();
+  return g.__itsflagStore;
 }
 
 function sortByCreatedDesc<T extends { created_at: string }>(rows: T[]): T[] {

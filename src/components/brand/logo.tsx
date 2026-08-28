@@ -16,7 +16,7 @@ export function Logo({
       </span>
       {showText && (
         <span className="text-[15px] font-semibold tracking-tight">
-          RedFlag <span className="text-muted-foreground">AI</span>
+          ItsFlag <span className="text-muted-foreground">AI</span>
         </span>
       )}
     </span>

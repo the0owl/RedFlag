@@ -24,7 +24,7 @@ export async function generateMetadata({
   params: { id: string };
 }): Promise<Metadata> {
   const scan = await getDb().getScanById(params.id);
-  if (!scan) return { title: "Scan not found — RedFlag AI" };
+  if (!scan) return { title: "Scan not found — ItsFlag AI" };
 
   const dict = getDictionary(scan.language);
   const domain = prettyDomain(scan.base_url) || scan.base_url;

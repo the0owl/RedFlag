@@ -1,4 +1,4 @@
-# RedFlag Scanner v2 — Design
+# ItsFlag Scanner v2 — Design
 
 **Date:** 2026-08-19
 **Status:** Approved in chat; implementing.

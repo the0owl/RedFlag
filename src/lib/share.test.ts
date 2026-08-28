@@ -8,45 +8,45 @@ import {
 
 describe("scanShareUrl", () => {
   it("composes the public scan path", () => {
-    expect(scanShareUrl("https://redflag.ai", "abc123")).toBe(
-      "https://redflag.ai/scan/abc123",
+    expect(scanShareUrl("https://itsflag.ai", "abc123")).toBe(
+      "https://itsflag.ai/scan/abc123",
     );
   });
 
   it("strips a trailing slash from the origin", () => {
-    expect(scanShareUrl("https://redflag.ai/", "abc123")).toBe(
-      "https://redflag.ai/scan/abc123",
+    expect(scanShareUrl("https://itsflag.ai/", "abc123")).toBe(
+      "https://itsflag.ai/scan/abc123",
     );
   });
 });
 
 describe("scanImageUrl", () => {
   it("appends /image to the public scan path", () => {
-    expect(scanImageUrl("https://redflag.ai", "abc123")).toBe(
-      "https://redflag.ai/scan/abc123/image",
+    expect(scanImageUrl("https://itsflag.ai", "abc123")).toBe(
+      "https://itsflag.ai/scan/abc123/image",
     );
   });
 });
 
 describe("scanImageFilename", () => {
-  it("builds a redflag-domain-score name", () => {
-    expect(scanImageFilename("tiktok.com", 78)).toBe("redflag-tiktok.com-78.png");
+  it("builds a itsflag-domain-score name", () => {
+    expect(scanImageFilename("tiktok.com", 78)).toBe("itsflag-tiktok.com-78.png");
   });
 
   it("lowercases and collapses unsafe characters", () => {
     expect(scanImageFilename("My Site?!.CO.UK", 5)).toBe(
-      "redflag-my-site-.co.uk-5.png",
+      "itsflag-my-site-.co.uk-5.png",
     );
   });
 
   it("falls back to `scan` when nothing safe remains", () => {
-    expect(scanImageFilename("؟؟؟", 0)).toBe("redflag-scan-0.png");
+    expect(scanImageFilename("؟؟؟", 0)).toBe("itsflag-scan-0.png");
   });
 });
 
 describe("socialShareLinks", () => {
-  const url = "https://redflag.ai/scan/abc123";
-  const text = "tiktok.com scored 78/100 on RedFlag AI";
+  const url = "https://itsflag.ai/scan/abc123";
+  const text = "tiktok.com scored 78/100 on ItsFlag AI";
   const links = socialShareLinks(url, text);
 
   it("returns X, WhatsApp and LinkedIn in that order", () => {

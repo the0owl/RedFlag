@@ -9,7 +9,7 @@ import {
 // The mock store lives on globalThis to survive HMR; reset it so each case
 // starts from the curated seed (which already contains google.com et al).
 beforeEach(() => {
-  (globalThis as unknown as { __redflagStore?: unknown }).__redflagStore =
+  (globalThis as unknown as { __itsflagStore?: unknown }).__itsflagStore =
     undefined;
 });
 

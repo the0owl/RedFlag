@@ -1,6 +1,6 @@
-# RedFlag AI — Setup
+# ItsFlag AI — Setup
 
-RedFlag AI analyzes a website's Terms of Service / Privacy Policy and flags legal,
+ItsFlag AI analyzes a website's Terms of Service / Privacy Policy and flags legal,
 financial, and privacy traps. It runs in two modes:
 
 - **Mock mode** (default, zero config) — in-memory data, canned analysis, and

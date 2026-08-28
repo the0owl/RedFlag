@@ -54,7 +54,7 @@ function Brand() {
         }}
       />
       <div style={{ display: "flex", fontSize: 32, fontWeight: 700 }}>
-        RedFlag AI
+        ItsFlag AI
       </div>
     </div>
   );

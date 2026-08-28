@@ -1,11 +1,11 @@
-# RedFlag AI
+# ItsFlag AI
 
-**Read the fine print, instantly.** RedFlag AI analyzes any website's Terms of
+**Read the fine print, instantly.** ItsFlag AI analyzes any website's Terms of
 Service / Privacy Policy and surfaces the legal, financial, and privacy traps
 hidden inside — with a plain-language summary, a 0–100 toxicity score, and
 per-clause findings, in **English or Arabic** (full RTL).
 
-Paste a domain (`tiktok.com`) or a direct link. RedFlag AI auto-discovers the
+Paste a domain (`tiktok.com`) or a direct link. ItsFlag AI auto-discovers the
 ToS page, reads every clause, and returns structured findings in the language
 you scanned in.
 
@@ -146,7 +146,7 @@ as a Node web service.
    - `NEXT_PUBLIC_APP_URL` — leave blank for the first deploy.
    - `STRIPE_*` / `AI_*` — leave blank to keep those parts in mock mode.
 4. After the first deploy, copy the live URL (e.g.
-   `https://redflag-ai.onrender.com`), set `NEXT_PUBLIC_APP_URL` to it, and
+   `https://itsflag-ai.onrender.com`), set `NEXT_PUBLIC_APP_URL` to it, and
    **redeploy** — `NEXT_PUBLIC_*` values are inlined at build time.
 5. Seed the superadmin once **from your machine**, against the same Supabase
    project: `npm run seed:admin`. (Or just sign up in the app with the

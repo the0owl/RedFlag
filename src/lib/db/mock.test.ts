@@ -4,7 +4,7 @@ import { getMockDb } from "@/lib/db/mock";
 // The mock persists its store on globalThis to survive HMR. Reset it before
 // each test so every case starts from the known seed (demo/admin/jane).
 beforeEach(() => {
-  (globalThis as unknown as { __redflagStore?: unknown }).__redflagStore = undefined;
+  (globalThis as unknown as { __itsflagStore?: unknown }).__itsflagStore = undefined;
 });
 
 describe("getUserByUsername", () => {

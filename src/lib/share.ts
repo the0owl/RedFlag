@@ -31,7 +31,7 @@ export function scanImageFilename(domain: string, score: number): string {
       .toLowerCase()
       .replace(/[^a-z0-9.-]+/g, "-")
       .replace(/^-+|-+$/g, "") || "scan";
-  return `redflag-${slug}-${score}.png`;
+  return `itsflag-${slug}-${score}.png`;
 }
 
 /**

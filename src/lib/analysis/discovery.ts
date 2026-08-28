@@ -5,7 +5,7 @@ import { KNOWN_LEGAL_URLS } from "./known-sites";
 import { hasLegalCue, safeDecode, scoreLegalCues } from "./lexicon";
 
 const USER_AGENT =
-  "Mozilla/5.0 (compatible; RedFlagAI/1.0; +https://redflag.ai/bot)";
+  "Mozilla/5.0 (compatible; ItsFlagAI/1.0; +https://itsflag.ai/bot)";
 
 const PROBE_TIMEOUT_MS = 8000;
 const STATIC_TIMEOUT_MS = 12000;

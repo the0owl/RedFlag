@@ -1,4 +1,4 @@
-# Render Blueprint for RedFlag AI — https://render.com/docs/blueprint-spec
+# Render Blueprint for ItsFlag AI — https://render.com/docs/blueprint-spec
 #
 # Deploy: push this repo to GitHub/GitLab, then in Render choose
 # New -> Blueprint and point it at the repo. Render reads this file and
@@ -6,7 +6,7 @@
 # repo — Render prompts for them (leave optional ones blank to stay in mock mode).
 services:
   - type: web
-    name: redflag-ai
+    name: itsflag-ai
     runtime: node
     plan: free
     # Render sets NODE_ENV=production, which makes `npm ci` skip
@@ -22,7 +22,7 @@ services:
 
       # --- App --------------------------------------------------------------
       # Leave blank for the first deploy. Afterwards set it to your live URL
-      # (e.g. https://redflag-ai.onrender.com) and redeploy — NEXT_PUBLIC_*
+      # (e.g. https://itsflag-ai.onrender.com) and redeploy — NEXT_PUBLIC_*
       # values are baked in at build time.
       - key: NEXT_PUBLIC_APP_URL
         sync: false

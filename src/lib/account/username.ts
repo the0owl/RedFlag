@@ -23,7 +23,7 @@ const RESERVED = new Set([
   "team",
   "security",
   "billing",
-  "redflag",
+  "itsflag",
   "official",
   "noreply",
   "system",

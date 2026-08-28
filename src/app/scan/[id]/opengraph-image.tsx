@@ -9,7 +9,7 @@ import { CARD_SIZE, scanCardImage } from "@/lib/share-image";
 export const runtime = "edge";
 export const dynamic = "force-dynamic";
 
-export const alt = "RedFlag AI scan result";
+export const alt = "ItsFlag AI scan result";
 export const size = CARD_SIZE;
 export const contentType = "image/png";
 
