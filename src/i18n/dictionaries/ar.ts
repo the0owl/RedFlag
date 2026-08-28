@@ -123,6 +123,14 @@ export const ar: Dictionary = {
     analyzing: "جارٍ تحليل البنود بحثًا عن الفخاخ…",
     generating: "جارٍ إنشاء تقريرك…",
   },
+  loadingFallback: {
+    notice: "النموذج الأساسي غير متاح — جارٍ التحويل إلى النموذج الاحتياطي.",
+    steps: {
+      retrying: "جارٍ إعادة المحاولة بالنموذج الاحتياطي…",
+      analyzing: "النموذج الاحتياطي يقرأ الشروط الدقيقة…",
+      generating: "اقتربنا — جارٍ إنشاء تقريرك…",
+    },
+  },
   results: {
     toxicityScore: "درجة الخطورة",
     riskLow: "خطر منخفض",
@@ -266,6 +274,10 @@ export const ar: Dictionary = {
     apiBaseUrlPlaceholder: "https://api.openai.com/v1",
     modelName: "اسم النموذج",
     modelNamePlaceholder: "gpt-4o-mini",
+    modelNameSecondary: "اسم النموذج الاحتياطي (اختياري)",
+    modelNameSecondaryPlaceholder: "gpt-4o",
+    modelNameSecondaryHint:
+      "يُستخدم فقط إذا فشل طلب النموذج الأساسي. يستعمل نفس الرابط الأساسي ومفتاح الـ API. اتركه فارغًا للتعطيل.",
     apiKey: "مفتاح الـ API",
     apiKeyPlaceholder: "أدخل مفتاحًا جديدًا لاستبدال المخزّن",
     apiKeySet: "يوجد مفتاح مخزّن حاليًا (مخفي).",

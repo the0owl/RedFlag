@@ -15,11 +15,15 @@ export async function saveAiSettings(formData: FormData): Promise<void> {
 
   const baseUrl = String(formData.get("api_base_url") ?? "").trim();
   const model = String(formData.get("api_model_name") ?? "").trim();
+  const modelSecondary = String(
+    formData.get("api_model_name_secondary") ?? "",
+  ).trim();
   const apiKey = String(formData.get("api_key") ?? "").trim();
 
   const input: AdminSettingsInput = {
     api_base_url: baseUrl,
     api_model_name: model,
+    api_model_name_secondary: modelSecondary,
   };
 
   // Only rotate the stored key if a new one was actually entered.

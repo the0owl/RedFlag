@@ -188,6 +188,21 @@ export default async function AdminPage({
               />
             </div>
             <div className="space-y-2">
+              <Label htmlFor="api_model_name_secondary">
+                {dict.admin.modelNameSecondary}
+              </Label>
+              <Input
+                id="api_model_name_secondary"
+                name="api_model_name_secondary"
+                dir="ltr"
+                defaultValue={settings?.api_model_name_secondary ?? ""}
+                placeholder={dict.admin.modelNameSecondaryPlaceholder}
+              />
+              <p className="text-xs text-muted-foreground">
+                {dict.admin.modelNameSecondaryHint}
+              </p>
+            </div>
+            <div className="space-y-2">
               <Label htmlFor="api_key">{dict.admin.apiKey}</Label>
               <Input
                 id="api_key"

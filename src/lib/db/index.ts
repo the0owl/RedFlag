@@ -26,6 +26,8 @@ export interface NewScanInput {
 export interface AdminSettingsRow {
   api_base_url: string | null;
   api_model_name: string | null;
+  /** Optional fallback model, used when the primary model's request fails. */
+  api_model_name_secondary: string | null;
   encrypted_api_key: string | null;
   iv: string | null;
   auth_tag: string | null;
@@ -34,6 +36,8 @@ export interface AdminSettingsRow {
 export interface AdminSettingsInput {
   api_base_url: string;
   api_model_name: string;
+  /** Empty string clears the stored fallback. */
+  api_model_name_secondary: string;
   // Encryption fields are provided only when the key is being rotated.
   encrypted_api_key?: string;
   iv?: string;

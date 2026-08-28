@@ -3,6 +3,7 @@ import { decryptSecret } from "@/lib/encryption";
 import { envAiConfig } from "@/lib/env";
 import type { AnalysisResult, Finding, Locale, RiskLevel } from "@/lib/types";
 import { parseAnalysis } from "./schema";
+import { notifyAiFallback } from "./fallback-signal";
 import { CATEGORY_KEYS } from "./categories";
 import type { PageLink } from "./extract";
 
@@ -10,6 +11,11 @@ export interface AiConfig {
   baseUrl: string;
   model: string;
   apiKey: string;
+  /**
+   * Optional second model on the same provider, tried when a request with
+   * `model` fails. Null / absent = no fallback.
+   */
+  fallbackModel?: string | null;
 }
 
 /** Max characters of document text sent to the model (token budget guard). */
@@ -42,6 +48,7 @@ export async function resolveAiConfig(): Promise<AiConfig | null> {
         baseUrl: settings.api_base_url,
         model: settings.api_model_name,
         apiKey,
+        fallbackModel: settings.api_model_name_secondary?.trim() || null,
       };
     } catch {
       // Bad key / missing ENCRYPTION_SECRET_KEY — fall through to env.
@@ -49,7 +56,13 @@ export async function resolveAiConfig(): Promise<AiConfig | null> {
   }
 
   const env = envAiConfig();
-  if (env) return { baseUrl: env.baseUrl, model: env.model, apiKey: env.apiKey };
+  if (env)
+    return {
+      baseUrl: env.baseUrl,
+      model: env.model,
+      apiKey: env.apiKey,
+      fallbackModel: env.fallbackModel,
+    };
   return null;
 }
 
@@ -85,6 +98,62 @@ function buildPrompt(locale: Locale) {
 }
 
 /**
+ * POST one chat-completion request, with the secondary model as a fallback.
+ *
+ * `validate` turns the model's reply into the caller's result and is part of
+ * what can fail: a reply that isn't usable JSON is a failed request, not a
+ * result, so it triggers the fallback exactly like an HTTP error or a timeout
+ * does. A validator returning a legitimate "no answer" (the picker's null) is
+ * not a failure and is returned as-is.
+ *
+ * When no secondary model is configured this is a plain single attempt and the
+ * primary model's error propagates unchanged.
+ */
+async function requestChatJson<T>(
+  config: AiConfig,
+  body: Record<string, unknown>,
+  timeoutMs: number,
+  errorPrefix: string,
+  validate: (content: string | undefined) => T,
+): Promise<T> {
+  const endpoint = `${config.baseUrl.replace(/\/$/, "")}/chat/completions`;
+  const fallback = config.fallbackModel?.trim();
+  const models = fallback && fallback !== config.model
+    ? [config.model, fallback]
+    : [config.model];
+
+  let lastError: unknown;
+  for (let i = 0; i < models.length; i++) {
+    // Tell the client before the retry, not after: the point of the signal is
+    // that the user sees the backup animation while the backup model works.
+    if (i > 0) notifyAiFallback();
+    try {
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          authorization: `Bearer ${config.apiKey}`,
+        },
+        body: JSON.stringify({ ...body, model: models[i] }),
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+      if (!res.ok) throw new Error(`${errorPrefix}_${res.status}`);
+      const data = await res.json();
+      return validate(data?.choices?.[0]?.message?.content);
+    } catch (err) {
+      lastError = err;
+      const next = models[i + 1];
+      if (next) {
+        console.error(
+          `[ai] model ${models[i]} failed (${err instanceof Error ? err.message : String(err)}); falling back to ${next}`,
+        );
+      }
+    }
+  }
+  throw lastError;
+}
+
+/**
  * Single AI pass: call the OpenAI-compatible chat endpoint and validate the
  * JSON result. Temperature 0 for maximum determinism (the remaining variance is
  * what the consensus layer averages out).
@@ -94,18 +163,12 @@ export async function analyzeOnce(
   documentText: string,
   locale: Locale,
 ): Promise<AnalysisResult> {
-  const endpoint = `${config.baseUrl.replace(/\/$/, "")}/chat/completions`;
   const { system } = buildPrompt(locale);
   const truncated = documentText.slice(0, MAX_DOC_CHARS);
 
-  const res = await fetch(endpoint, {
-    method: "POST",
-    headers: {
-      "content-type": "application/json",
-      authorization: `Bearer ${config.apiKey}`,
-    },
-    body: JSON.stringify({
-      model: config.model,
+  return requestChatJson(
+    config,
+    {
       temperature: 0,
       response_format: { type: "json_object" },
       messages: [
@@ -115,15 +178,14 @@ export async function analyzeOnce(
           content: `Analyze this document and return the JSON described.\n\n${truncated}`,
         },
       ],
-    }),
-    signal: AbortSignal.timeout(60000),
-  });
-
-  if (!res.ok) throw new Error(`ai_failed_${res.status}`);
-  const data = await res.json();
-  const content: string | undefined = data?.choices?.[0]?.message?.content;
-  if (!content) throw new Error("ai_empty");
-  return parseAnalysis(content);
+    },
+    60000,
+    "ai_failed",
+    (content) => {
+      if (!content) throw new Error("ai_empty");
+      return parseAnalysis(content);
+    },
+  );
 }
 
 // --- legal-doc link picker ---------------------------------------------------
@@ -200,31 +262,25 @@ export async function pickLegalUrl(
     'Respond with ONLY JSON: {"url": "<chosen url or empty string>"}.',
   ].join("\n");
 
-  const endpoint = `${config.baseUrl.replace(/\/$/, "")}/chat/completions`;
-  const res = await fetch(endpoint, {
-    method: "POST",
-    headers: {
-      "content-type": "application/json",
-      authorization: `Bearer ${config.apiKey}`,
-    },
-    body: JSON.stringify({
-      model: config.model,
+  return requestChatJson(
+    config,
+    {
       temperature: 0,
       response_format: { type: "json_object" },
       messages: [
         { role: "system", content: system },
         { role: "user", content: `Links:\n${numbered}` },
       ],
-    }),
-    signal: AbortSignal.timeout(30000),
-  });
-  if (!res.ok) throw new Error(`picker_failed_${res.status}`);
-  const data = await res.json();
-  const content: string | undefined = data?.choices?.[0]?.message?.content;
-  if (!content) return null;
-  return chooseFromModelReply(
-    content,
-    list.map((l) => l.url),
+    },
+    30000,
+    "picker_failed",
+    (content) => {
+      if (!content) return null;
+      return chooseFromModelReply(
+        content,
+        list.map((l) => l.url),
+      );
+    },
   );
 }
 

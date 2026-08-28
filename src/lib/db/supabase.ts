@@ -285,6 +285,7 @@ export class SupabaseDatabase implements Database {
     return {
       api_base_url: data.api_base_url ?? null,
       api_model_name: data.api_model_name ?? null,
+      api_model_name_secondary: data.api_model_name_secondary ?? null,
       encrypted_api_key: data.encrypted_api_key ?? null,
       iv: data.iv ?? null,
       auth_tag: data.auth_tag ?? null,
@@ -296,6 +297,7 @@ export class SupabaseDatabase implements Database {
       id: SETTINGS_ID,
       api_base_url: input.api_base_url,
       api_model_name: input.api_model_name,
+      api_model_name_secondary: input.api_model_name_secondary || null,
     };
     // Only overwrite the key columns when a new key is supplied.
     if (input.encrypted_api_key !== undefined) {

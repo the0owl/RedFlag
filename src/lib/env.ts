@@ -59,8 +59,10 @@ export function envAiConfig() {
   const base = process.env.AI_BASE_URL;
   const model = process.env.AI_MODEL_NAME;
   const key = process.env.AI_API_KEY;
+  // Optional: a second model on the same provider, tried when the first fails.
+  const fallbackModel = process.env.AI_MODEL_NAME_SECONDARY?.trim() || null;
   if (base && model && key) {
-    return { baseUrl: base, model, apiKey: key };
+    return { baseUrl: base, model, apiKey: key, fallbackModel };
   }
   return null;
 }

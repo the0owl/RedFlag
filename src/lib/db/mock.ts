@@ -291,6 +291,7 @@ class MockDatabase implements Database {
     store().settings = {
       api_base_url: input.api_base_url,
       api_model_name: input.api_model_name,
+      api_model_name_secondary: input.api_model_name_secondary || null,
       // Keep the previously stored key if a new one wasn't supplied.
       encrypted_api_key:
         input.encrypted_api_key ?? prev?.encrypted_api_key ?? null,

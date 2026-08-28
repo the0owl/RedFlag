@@ -31,6 +31,54 @@ interface Outcome {
 const EXAMPLES = ["tiktok.com", "spotify.com", "amazon.com"];
 const MIN_LOADING_MS = 2400;
 
+interface StreamEvent {
+  type?: string;
+  error?: string;
+  scanId?: string;
+  baseUrl?: string;
+  scannedUrl?: string;
+  result?: AnalysisResult;
+}
+
+/**
+ * Read the analyze endpoint's newline-delimited JSON, handing each complete
+ * line to `onEvent` as it arrives. Splitting on newlines (rather than parsing
+ * per chunk) is what makes the mid-scan `fallback` line usable: a chunk can
+ * carry a partial line, and a slow scan's lines arrive minutes apart.
+ */
+async function readNdjson(
+  body: ReadableStream<Uint8Array>,
+  onEvent: (event: StreamEvent) => void,
+) {
+  const reader = body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+
+  const flush = (chunk: string) => {
+    buffer += chunk;
+    let nl: number;
+    while ((nl = buffer.indexOf("\n")) !== -1) {
+      const line = buffer.slice(0, nl).trim();
+      buffer = buffer.slice(nl + 1);
+      if (!line) continue;
+      try {
+        onEvent(JSON.parse(line) as StreamEvent);
+      } catch {
+        // Ignore a malformed line rather than failing the whole scan.
+      }
+    }
+  };
+
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    flush(decoder.decode(value, { stream: true }));
+  }
+  flush(decoder.decode());
+  // The last line may arrive without a trailing newline.
+  flush("\n");
+}
+
 export function Scanner() {
   const { dict, locale } = useI18n();
   const router = useRouter();
@@ -41,6 +89,7 @@ export function Scanner() {
   const [tosText, setTosText] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
+  const [usingFallback, setUsingFallback] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
   // Results live in component state, not a route, so the browser's back button
@@ -100,7 +149,24 @@ export function Scanner() {
     const effectiveUrl = tosUrl.trim() || url.trim();
     const manual = tosText.trim();
 
+    /** Keep the loader on screen for at least MIN_LOADING_MS. */
+    async function holdLoader(startedAt: number) {
+      const now =
+        typeof performance !== "undefined" ? performance.now() : Date.now();
+      const remaining = MIN_LOADING_MS - (now - startedAt);
+      if (remaining > 0) {
+        await new Promise((r) => setTimeout(r, remaining));
+      }
+    }
+
+    function showError(code: string | undefined) {
+      const key = code as keyof typeof dict.errors;
+      setError((code && dict.errors[key]) || dict.errors.scanFailed);
+      setPhase("idle");
+    }
+
     setError(null);
+    setUsingFallback(false);
     setPhase("loading");
     const started =
       typeof performance !== "undefined" ? performance.now() : Date.now();
@@ -115,29 +181,40 @@ export function Scanner() {
           language: locale,
         }),
       });
-      const data = await res.json();
 
-      // Keep the animated loader visible for a beat even on fast responses.
-      const elapsed =
-        (typeof performance !== "undefined" ? performance.now() : Date.now()) -
-        started;
-      if (elapsed < MIN_LOADING_MS) {
-        await new Promise((r) => setTimeout(r, MIN_LOADING_MS - elapsed));
+      // Pre-analysis rejections (auth, invalid body) still answer with a status
+      // code and a plain JSON body; everything else streams.
+      if (!res.ok || !res.body) {
+        const data = await res.json().catch(() => null);
+        await holdLoader(started);
+        showError(data?.error as string | undefined);
+        return;
       }
 
-      if (!res.ok) {
-        const code = data?.error as string | undefined;
-        const key = code as keyof typeof dict.errors;
-        setError(dict.errors[key] ?? dict.errors.scanFailed);
-        setPhase("idle");
+      let final: StreamEvent | null = null;
+      await readNdjson(res.body, (event) => {
+        // Arrives mid-scan: swap the loader for the backup-model animation
+        // while the secondary model is still working.
+        if (event.type === "fallback") setUsingFallback(true);
+        else if (event.type === "result" || event.type === "error") {
+          final = event;
+        }
+      });
+
+      // Keep the animated loader visible for a beat even on fast responses.
+      await holdLoader(started);
+
+      const outcomeEvent = final as StreamEvent | null;
+      if (!outcomeEvent || outcomeEvent.type === "error") {
+        showError(outcomeEvent?.error);
         return;
       }
 
       setOutcome({
-        scanId: data.scanId,
-        baseUrl: data.baseUrl,
-        scannedUrl: data.scannedUrl,
-        result: data.result,
+        scanId: outcomeEvent.scanId!,
+        baseUrl: outcomeEvent.baseUrl!,
+        scannedUrl: outcomeEvent.scannedUrl!,
+        result: outcomeEvent.result!,
       });
       setPhase("done");
       // Same-URL entry so back returns to the form instead of exiting the app.
@@ -151,7 +228,7 @@ export function Scanner() {
   }
 
   if (phase === "loading") {
-    return <LoadingState />;
+    return <LoadingState fallback={usingFallback} />;
   }
 
   if (phase === "done" && outcome) {

@@ -4,6 +4,7 @@ import { getSession } from "@/lib/auth/session";
 import { getDb } from "@/lib/db";
 import { isUnlimited } from "@/lib/auth/roles";
 import { runAnalysis, AnalyzeError } from "@/lib/analysis/engine";
+import { runWithAiFallbackSignal } from "@/lib/analysis/fallback-signal";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -16,6 +17,29 @@ const bodySchema = z.object({
 
 function fail(code: string, status: number) {
   return NextResponse.json({ error: code }, { status });
+}
+
+/**
+ * Newline-delimited JSON so the scan can report a mid-flight event — the AI
+ * layer switching to the secondary model — while the request is still open. A
+ * plain JSON response can't: the client learns nothing until the analysis is
+ * over, which is too late to change the loading animation.
+ *
+ * Line types, in order: an optional `fallback`, then exactly one terminal
+ * `result` or `error`. Because the headers are already sent by the time the
+ * analysis runs, an analysis failure is an `error` line on a 200 response
+ * rather than an HTTP status; only pre-analysis rejections (auth, bad body)
+ * still answer with a status code and a plain JSON body.
+ */
+function ndjson(stream: ReadableStream<Uint8Array>) {
+  return new Response(stream, {
+    headers: {
+      "content-type": "application/x-ndjson; charset=utf-8",
+      "cache-control": "no-store, no-transform",
+      // Stops proxies from buffering the fallback line until the end.
+      "x-accel-buffering": "no",
+    },
+  });
 }
 
 export async function POST(req: Request) {
@@ -37,48 +61,78 @@ export async function POST(req: Request) {
   const unlimited = isUnlimited(session);
   const allowFreshAnalysis = unlimited || session.scan_credits > 0;
 
-  let outcome;
-  try {
-    outcome = await runAnalysis({
-      url,
-      manualText: manual_text,
-      language,
-      allowFreshAnalysis,
-    });
-  } catch (err) {
-    const code = err instanceof AnalyzeError ? err.code : "scanFailed";
-    return fail(code, code === "noCredits" ? 402 : 422);
-  }
+  const encoder = new TextEncoder();
+  const stream = new ReadableStream<Uint8Array>({
+    async start(controller) {
+      let open = true;
+      const send = (payload: unknown) => {
+        if (!open) return;
+        controller.enqueue(encoder.encode(`${JSON.stringify(payload)}\n`));
+      };
 
-  const db = getDb();
+      try {
+        let outcome;
+        try {
+          outcome = await runWithAiFallbackSignal(
+            () => send({ type: "fallback" }),
+            () =>
+              runAnalysis({
+                url,
+                manualText: manual_text,
+                language,
+                allowFreshAnalysis,
+              }),
+          );
+        } catch (err) {
+          const code = err instanceof AnalyzeError ? err.code : "scanFailed";
+          send({ type: "error", error: code });
+          return;
+        }
 
-  // Deduct a credit ONLY on a fresh scan, ONLY for non-unlimited users. Cache
-  // hits (an unchanged TOS already analyzed) don't consume a credit.
-  let creditsLeft: number | null = unlimited ? null : session.scan_credits;
-  if (!unlimited && !outcome.fromCache) {
-    const updated = await db.decrementCredits(session.id);
-    creditsLeft = updated?.scan_credits ?? Math.max(0, session.scan_credits - 1);
-  }
+        const db = getDb();
 
-  const scan = await db.createScan({
-    user_id: session.id,
-    base_url: outcome.baseUrl,
-    scanned_url: outcome.scannedUrl,
-    toxicity_score: outcome.result.toxicity_score,
-    findings_json: outcome.result,
-    language,
-    canonical_url: outcome.canonicalUrl,
-    content_hash: outcome.contentHash,
-    effective_date: outcome.effectiveDate,
+        // Deduct a credit ONLY on a fresh scan, ONLY for non-unlimited users.
+        // Cache hits (an unchanged TOS already analyzed) don't consume a credit.
+        let creditsLeft: number | null = unlimited
+          ? null
+          : session.scan_credits;
+        if (!unlimited && !outcome.fromCache) {
+          const updated = await db.decrementCredits(session.id);
+          creditsLeft =
+            updated?.scan_credits ?? Math.max(0, session.scan_credits - 1);
+        }
+
+        const scan = await db.createScan({
+          user_id: session.id,
+          base_url: outcome.baseUrl,
+          scanned_url: outcome.scannedUrl,
+          toxicity_score: outcome.result.toxicity_score,
+          findings_json: outcome.result,
+          language,
+          canonical_url: outcome.canonicalUrl,
+          content_hash: outcome.contentHash,
+          effective_date: outcome.effectiveDate,
+        });
+
+        send({
+          type: "result",
+          scanId: scan.id,
+          baseUrl: outcome.baseUrl,
+          scannedUrl: outcome.scannedUrl,
+          result: outcome.result,
+          creditsLeft,
+          unlimited,
+          fromCache: outcome.fromCache,
+        });
+      } catch (err) {
+        console.error("[analyze] unexpected failure:", err);
+        send({ type: "error", error: "scanFailed" });
+      } finally {
+        open = false;
+        controller.close();
+      }
+    },
   });
 
-  return NextResponse.json({
-    scanId: scan.id,
-    baseUrl: outcome.baseUrl,
-    scannedUrl: outcome.scannedUrl,
-    result: outcome.result,
-    creditsLeft,
-    unlimited,
-    fromCache: outcome.fromCache,
-  });
+  return ndjson(stream);
 }

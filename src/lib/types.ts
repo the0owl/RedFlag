@@ -74,6 +74,7 @@ export interface SiteEntry {
 export interface AdminSettingsPublic {
   api_base_url: string | null;
   api_model_name: string | null;
+  api_model_name_secondary: string | null;
   has_api_key: boolean;
 }
 

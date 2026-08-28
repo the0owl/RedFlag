@@ -124,6 +124,14 @@ export const en = {
     analyzing: "Analyzing clauses for traps…",
     generating: "Generating your report…",
   },
+  loadingFallback: {
+    notice: "Primary model unavailable — switching to the backup model.",
+    steps: {
+      retrying: "Retrying with the backup model…",
+      analyzing: "Backup model is reading the fine print…",
+      generating: "Almost there — generating your report…",
+    },
+  },
   results: {
     toxicityScore: "Toxicity score",
     riskLow: "Low risk",
@@ -272,6 +280,10 @@ export const en = {
     apiBaseUrlPlaceholder: "https://api.openai.com/v1",
     modelName: "Model name",
     modelNamePlaceholder: "gpt-4o-mini",
+    modelNameSecondary: "Secondary model name (optional)",
+    modelNameSecondaryPlaceholder: "gpt-4o",
+    modelNameSecondaryHint:
+      "Used only if the primary model's request fails. Same base URL and API key. Leave empty to disable.",
     apiKey: "API key",
     apiKeyPlaceholder: "Enter a new key to replace the stored one",
     apiKeySet: "A key is currently stored (hidden).",
