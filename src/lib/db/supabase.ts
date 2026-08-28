@@ -8,6 +8,9 @@ import type {
   AdminSettingsRow,
   AdminSettingsInput,
   SiteEntryInput,
+  SiteEntryCounts,
+  SitePage,
+  SitePageQuery,
   UpsertSummary,
 } from "./index";
 
@@ -15,6 +18,22 @@ const SETTINGS_ID = "default";
 
 /** Postgres caps bound parameters, so bulk imports go up in slices. */
 const BULK_CHUNK = 500;
+
+/**
+ * PostgREST caps how many rows one response may carry (1000 by default), and it
+ * truncates silently. Reads that must cover the whole table page through it with
+ * an explicit range instead of trusting a bare select.
+ */
+const READ_PAGE = 1000;
+
+/**
+ * Make an admin's filter text safe inside a PostgREST `or()` expression, where
+ * commas and parentheses are syntax and a backslash or quote can break out of a
+ * value. `%` and `_` survive, so an admin can still use them as wildcards.
+ */
+function escapeFilter(query: string): string {
+  return query.trim().replace(/[,()\\"']/g, "");
+}
 
 function rowToUser(row: any): AppUser {
   return {
@@ -291,11 +310,74 @@ export class SupabaseDatabase implements Database {
   }
 
   async listSiteEntries(): Promise<SiteEntry[]> {
-    const { data } = await this.client
+    const rows: any[] = [];
+    for (let from = 0; ; from += READ_PAGE) {
+      const { data, error } = await this.client
+        .from("site_registry")
+        .select("*")
+        .order("domain", { ascending: true })
+        .range(from, from + READ_PAGE - 1);
+      if (error) throw error;
+      const page = data ?? [];
+      rows.push(...page);
+      if (page.length < READ_PAGE) break;
+    }
+    return rows.map(rowToSiteEntry);
+  }
+
+  async listSiteEntryPage({
+    query,
+    offset,
+    limit,
+  }: SitePageQuery): Promise<SitePage> {
+    let request = this.client
       .from("site_registry")
-      .select("*")
+      .select("*", { count: "exact" })
       .order("domain", { ascending: true });
-    return (data ?? []).map(rowToSiteEntry);
+
+    const term = escapeFilter(query ?? "");
+    if (term) {
+      request = request.or(`domain.ilike.%${term}%,name.ilike.%${term}%`);
+    }
+
+    const { data, count, error } = await request.range(
+      offset,
+      offset + limit - 1,
+    );
+    if (error) throw error;
+    return { entries: (data ?? []).map(rowToSiteEntry), total: count ?? 0 };
+  }
+
+  async countSiteEntries(): Promise<SiteEntryCounts> {
+    const [all, tos] = await Promise.all([
+      this.client
+        .from("site_registry")
+        .select("id", { count: "exact", head: true }),
+      this.client
+        .from("site_registry")
+        .select("id", { count: "exact", head: true })
+        .not("tos_url", "is", null)
+        .neq("tos_url", ""),
+    ]);
+    if (all.error) throw all.error;
+    if (tos.error) throw tos.error;
+    return { total: all.count ?? 0, withTos: tos.count ?? 0 };
+  }
+
+  async listSiteDomains(): Promise<string[]> {
+    const domains: string[] = [];
+    for (let from = 0; ; from += READ_PAGE) {
+      const { data, error } = await this.client
+        .from("site_registry")
+        .select("domain")
+        .order("domain", { ascending: true })
+        .range(from, from + READ_PAGE - 1);
+      if (error) throw error;
+      const page = data ?? [];
+      for (const row of page) domains.push(row.domain as string);
+      if (page.length < READ_PAGE) break;
+    }
+    return domains;
   }
 
   async findSiteEntryByDomain(domain: string): Promise<SiteEntry | null> {

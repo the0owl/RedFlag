@@ -31,10 +31,10 @@ import { SiteRow } from "./site-row";
 export const dynamic = "force-dynamic";
 
 /**
- * Rows rendered at once. The registry can grow past what a single page should
- * ship to the browser, so past this the admin filters instead of scrolling.
+ * Rows per page. The registry is far larger than one page should ship to the
+ * browser, so it is read a page at a time and paged through in the URL.
  */
-const MAX_ROWS = 100;
+const PAGE_SIZE = 100;
 
 /** How many unregistered domains to suggest. A short worklist, not a backlog. */
 const MAX_GAPS = 8;
@@ -60,7 +60,7 @@ function suggestName(domain: string): string {
 export default async function AdminSitesPage({
   searchParams,
 }: {
-  searchParams: { q?: string; add?: string };
+  searchParams: { q?: string; add?: string; page?: string };
 }) {
   const user = await getSession();
   if (!user) redirect("/login");
@@ -81,19 +81,44 @@ export default async function AdminSitesPage({
   }
 
   const db = getDb();
-  const [entries, scans] = await Promise.all([
-    db.listSiteEntries(),
+  const query = (searchParams.q ?? "").trim();
+  const requestedPage = Number.parseInt(searchParams.page ?? "1", 10);
+  const currentPage =
+    Number.isFinite(requestedPage) && requestedPage > 0 ? requestedPage : 1;
+
+  const [counts, page, domains, scans] = await Promise.all([
+    db.countSiteEntries(),
+    db.listSiteEntryPage({
+      query,
+      offset: (currentPage - 1) * PAGE_SIZE,
+      limit: PAGE_SIZE,
+    }),
+    db.listSiteDomains(),
     db.listAllScans(),
   ]);
 
-  const withTos = entries.filter((e) => e.tos_url).length;
-  const coverage = entries.length
-    ? Math.round((withTos / entries.length) * 100)
+  const rows = page.entries;
+  const totalMatches = page.total;
+  const pageCount = Math.max(1, Math.ceil(totalMatches / PAGE_SIZE));
+  const withTos = counts.withTos;
+  const coverage = counts.total
+    ? Math.round((withTos / counts.total) * 100)
     : 0;
+  const firstRow = (currentPage - 1) * PAGE_SIZE + 1;
+  const lastRow = (currentPage - 1) * PAGE_SIZE + rows.length;
+
+  /** Same filter, another page — the URL is the only state this table has. */
+  function pageHref(n: number): string {
+    const params = new URLSearchParams();
+    if (query) params.set("q", query);
+    if (n > 1) params.set("page", String(n));
+    const qs = params.toString();
+    return qs ? `/admin/sites?${qs}#registry` : "/admin/sites#registry";
+  }
 
   // Domains users actually scan that nobody has registered yet — the worklist
   // that turns this page from a list into something actionable.
-  const registered = new Set(entries.map((e) => e.domain));
+  const registered = new Set(domains);
   const gapCounts = new Map<string, number>();
   for (const scan of scans) {
     const domain = scanDomain(scan.base_url);
@@ -103,15 +128,6 @@ export default async function AdminSitesPage({
   const gaps = [...gapCounts.entries()]
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
     .slice(0, MAX_GAPS);
-
-  const query = (searchParams.q ?? "").trim().toLowerCase();
-  const matches = query
-    ? entries.filter(
-        (e) =>
-          e.domain.includes(query) || e.name.toLowerCase().includes(query),
-      )
-    : entries;
-  const rows = matches.slice(0, MAX_ROWS);
 
   const prefillDomain = (searchParams.add ?? "").trim().toLowerCase();
   const prefill = prefillDomain
@@ -132,7 +148,7 @@ export default async function AdminSitesPage({
         <StatCard
           icon={<Globe className="h-5 w-5" />}
           label={t.registered}
-          value={entries.length}
+          value={counts.total}
         />
         <StatCard
           icon={<FileCheck2 className="h-5 w-5" />}
@@ -142,7 +158,7 @@ export default async function AdminSitesPage({
         <StatCard
           icon={<FileX2 className="h-5 w-5" />}
           label={t.missingTos}
-          value={entries.length - withTos}
+          value={counts.total - withTos}
         />
         <StatCard
           icon={<Percent className="h-5 w-5" />}
@@ -216,30 +232,31 @@ export default async function AdminSitesPage({
       </Card>
 
       {/* The registry itself */}
-      <Card className="mt-8">
+      <Card className="mt-8 scroll-mt-8" id="registry">
         <CardHeader className="gap-4 sm:flex-row sm:items-start sm:justify-between sm:space-y-0">
           <div className="space-y-1.5">
             <CardTitle className="text-base">{t.tableTitle}</CardTitle>
             <CardDescription>{t.tableDesc}</CardDescription>
           </div>
-          {/* A GET form: the filter lives in the URL, so it survives a reload
-              and needs no client state. */}
-          <form className="flex shrink-0 items-center gap-2">
+          {/* A GET form: the search lives in the URL, so it survives a reload
+              and needs no client state. Submitting drops any `page`, since a
+              new search starts at the first page. */}
+          <form action="/admin/sites" className="flex shrink-0 items-center gap-2">
             <Input
               type="search"
               name="q"
               defaultValue={searchParams.q ?? ""}
-              placeholder={t.filterPlaceholder}
-              aria-label={t.filter}
+              placeholder={t.searchPlaceholder}
+              aria-label={t.search}
               className="h-9 sm:w-56"
             />
             <Button type="submit" variant="outline" size="sm">
-              {t.filter}
+              {t.search}
             </Button>
           </form>
         </CardHeader>
         <CardContent className="px-0 pb-2">
-          {entries.length === 0 ? (
+          {counts.total === 0 ? (
             <p className="px-6 pb-4 text-sm text-muted-foreground">{t.empty}</p>
           ) : rows.length === 0 ? (
             <div className="flex flex-wrap items-center gap-3 px-6 pb-4 text-sm text-muted-foreground">
@@ -278,15 +295,56 @@ export default async function AdminSitesPage({
                   </tbody>
                 </table>
               </div>
-              {matches.length > rows.length && (
-                <p className="px-6 pt-3 text-xs text-muted-foreground">
-                  {interpolate(t.showingSome, {
-                    shown: rows.length,
-                    total: matches.length,
+              <div className="flex flex-wrap items-center justify-between gap-3 px-6 pt-3">
+                <p className="text-xs text-muted-foreground">
+                  {interpolate(t.showingRange, {
+                    first: firstRow,
+                    last: lastRow,
+                    total: totalMatches,
                   })}
                 </p>
-              )}
-            </>
+                {pageCount > 1 && (
+                  <nav
+                    aria-label={t.pagination}
+                    className="flex items-center gap-2"
+                  >
+                    <Button
+                      asChild={currentPage > 1}
+                      variant="outline"
+                      size="sm"
+                      disabled={currentPage === 1}
+                    >
+                      {currentPage > 1 ? (
+                        <Link href={pageHref(currentPage - 1)} rel="prev">
+                          {t.prevPage}
+                        </Link>
+                      ) : (
+                        <span>{t.prevPage}</span>
+                      )}
+                    </Button>
+                    <span className="text-xs text-muted-foreground">
+                      {interpolate(t.pageOf, {
+                        page: currentPage,
+                        pages: pageCount,
+                      })}
+                    </span>
+                    <Button
+                      asChild={currentPage < pageCount}
+                      variant="outline"
+                      size="sm"
+                      disabled={currentPage === pageCount}
+                    >
+                      {currentPage < pageCount ? (
+                        <Link href={pageHref(currentPage + 1)} rel="next">
+                          {t.nextPage}
+                        </Link>
+                      ) : (
+                        <span>{t.nextPage}</span>
+                      )}
+                    </Button>
+                  </nav>
+                )}
+              </div>            </>
           )}
         </CardContent>
       </Card>

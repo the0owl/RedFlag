@@ -5,6 +5,9 @@ import type {
   AdminSettingsRow,
   AdminSettingsInput,
   SiteEntryInput,
+  SiteEntryCounts,
+  SitePage,
+  SitePageQuery,
   UpsertSummary,
 } from "./index";
 import { defaultsForEmail, superadminEmail } from "@/lib/auth/roles";
@@ -300,6 +303,37 @@ class MockDatabase implements Database {
     return [...store().sites.values()].sort((a, b) =>
       a.domain.localeCompare(b.domain),
     );
+  }
+
+  async listSiteEntryPage({
+    query,
+    offset,
+    limit,
+  }: SitePageQuery): Promise<SitePage> {
+    const all = await this.listSiteEntries();
+    const term = (query ?? "").trim().toLowerCase();
+    const matches = term
+      ? all.filter(
+          (e) =>
+            e.domain.includes(term) || e.name.toLowerCase().includes(term),
+        )
+      : all;
+    return {
+      entries: matches.slice(offset, offset + limit),
+      total: matches.length,
+    };
+  }
+
+  async countSiteEntries(): Promise<SiteEntryCounts> {
+    const all = [...store().sites.values()];
+    return {
+      total: all.length,
+      withTos: all.filter((e) => e.tos_url).length,
+    };
+  }
+
+  async listSiteDomains(): Promise<string[]> {
+    return (await this.listSiteEntries()).map((e) => e.domain);
   }
 
   async findSiteEntryByDomain(domain: string): Promise<SiteEntry | null> {

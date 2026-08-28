@@ -58,6 +58,27 @@ export interface UpsertSummary {
   updated: number;
 }
 
+/** A slice of the site registry to read: filter plus zero-based offset. */
+export interface SitePageQuery {
+  /** Case-insensitive substring matched against domain and name. */
+  query?: string;
+  offset: number;
+  limit: number;
+}
+
+/** One page of registry rows plus the total number of matches. */
+export interface SitePage {
+  entries: SiteEntry[];
+  total: number;
+}
+
+/** Registry-wide totals behind the coverage stat cards. */
+export interface SiteEntryCounts {
+  total: number;
+  /** Rows with a non-empty tos_url. */
+  withTos: number;
+}
+
 /**
  * Storage contract shared by the mock (in-memory) and Supabase backends.
  * All calls run server-side; authorization is enforced by the callers.
@@ -101,6 +122,19 @@ export interface Database {
 
   /** Every registered site, ordered by domain — it's a lookup table to scan. */
   listSiteEntries(): Promise<SiteEntry[]>;
+  /**
+   * One page of the registry, ordered by domain, optionally filtered by a
+   * name/domain substring. `total` is the number of *matching* rows, counted in
+   * the database — not the length of `entries`.
+   */
+  listSiteEntryPage(opts: SitePageQuery): Promise<SitePage>;
+  /**
+   * Exact registry totals for the coverage stats. Counted in the database so
+   * they stay correct past any single-response row cap.
+   */
+  countSiteEntries(): Promise<SiteEntryCounts>;
+  /** Every registered domain and nothing else, read past the row cap. */
+  listSiteDomains(): Promise<string[]>;
   /** Registry hit for a registrable domain, or null. On the scan hot path. */
   findSiteEntryByDomain(domain: string): Promise<SiteEntry | null>;
   /** Insert or overwrite the row for `input.domain`. */
