@@ -17,13 +17,25 @@ export interface VersionInfo {
 
 // --- digit normalization -----------------------------------------------------
 
-// Arabic-Indic (U+0660–0669) and Extended Arabic-Indic / Persian (U+06F0–06F9)
-// digits → ASCII, so numeric dates in Arabic documents parse too.
+// Non-ASCII digit ranges → ASCII, so numeric dates written in Arabic, Persian,
+// Devanagari, Thai or fullwidth CJK forms parse too. Each range is contiguous
+// and ordered 0-9, so the conversion is just an offset from its base codepoint.
+const DIGIT_BASES = [
+  0x0660, // Arabic-Indic ٠-٩
+  0x06f0, // Extended Arabic-Indic / Persian ۰-۹
+  0x0966, // Devanagari ०-९
+  0x09e6, // Bengali ০-৯
+  0x0e50, // Thai ๐-๙
+  0xff10, // Fullwidth ０-９
+];
+
 function normalizeDigits(input: string): string {
-  return input.replace(/[٠-٩۰-۹]/g, (ch) => {
+  return input.replace(/[٠-٩۰-۹०-९০-৯๐-๙０-９]/g, (ch) => {
     const code = ch.charCodeAt(0);
-    if (code >= 0x0660 && code <= 0x0669) return String(code - 0x0660);
-    return String(code - 0x06f0);
+    for (const base of DIGIT_BASES) {
+      if (code >= base && code <= base + 9) return String(code - base);
+    }
+    return ch;
   });
 }
 
@@ -54,6 +66,39 @@ const MONTHS: Record<string, number> = {
   "أيار": 5, "ايار": 5, "حزيران": 6, "تموز": 7, "آب": 8, "اب": 8,
   "أيلول": 9, "ايلول": 9, "تشرين الأول": 10, "تشرين الاول": 10,
   "تشرين الثاني": 11, "كانون الأول": 12, "كانون الاول": 12,
+  // Turkish
+  "ocak": 1, "şubat": 2, "subat": 2, "mart": 3, "nisan": 4, "mayıs": 5,
+  "mayis": 5, "haziran": 6, "temmuz": 7, "ağustos": 8, "agustos": 8,
+  "eylül": 9, "eylul": 9, "ekim": 10, "kasım": 11, "kasim": 11,
+  "aralık": 12, "aralik": 12,
+  // Spanish
+  "enero": 1, "febrero": 2, "marzo": 3, "abril": 4, "mayo": 5, "junio": 6,
+  "julio": 7, "agosto": 8, "septiembre": 9, "setiembre": 9, "octubre": 10,
+  "noviembre": 11, "diciembre": 12,
+  // Portuguese
+  "janeiro": 1, "fevereiro": 2, "março": 3, "marco": 3, "maio": 5,
+  "junho": 6, "julho": 7, "setembro": 9, "outubro": 10, "novembro": 11,
+  "dezembro": 12,
+  // French
+  "janvier": 1, "février": 2, "fevrier": 2, "mars": 3, "avril": 4, "mai": 5,
+  "juin": 6, "juillet": 7, "août": 8, "aout": 8, "septembre": 9,
+  "octobre": 10, "novembre": 11, "décembre": 12, "decembre": 12,
+  // German (only names not already listed above)
+  "januar": 1, "februar": 2, "märz": 3, "maerz": 3, "juni": 6,
+  "juli": 7, "oktober": 10, "dezember": 12,
+  // Italian
+  "gennaio": 1, "febbraio": 2, "aprile": 4, "maggio": 5, "giugno": 6,
+  "luglio": 7, "settembre": 9, "ottobre": 10, "dicembre": 12,
+  // Dutch
+  "januari": 1, "februari": 2, "maart": 3, "mei": 5, "augustus": 8,
+  // Indonesian / Malay
+  "agustus": 8, "desember": 12, "ogos": 8, "disember": 12,
+  // Russian (nominative + genitive, as dates use the genitive)
+  "январь": 1, "января": 1, "февраль": 2, "февраля": 2, "март": 3, "марта": 3,
+  "апрель": 4, "апреля": 4, "май": 5, "мая": 5, "июнь": 6, "июня": 6,
+  "июль": 7, "июля": 7, "август": 8, "августа": 8, "сентябрь": 9,
+  "сентября": 9, "октябрь": 10, "октября": 10, "ноябрь": 11, "ноября": 11,
+  "декабрь": 12, "декабря": 12,
 };
 
 function escapeRe(s: string): string {
@@ -70,30 +115,90 @@ const MONTH_ALT = Object.keys(MONTHS)
 // --- date sub-patterns -------------------------------------------------------
 
 const MONTH = `(?:${MONTH_ALT})`;
+// Filler between a day/month and its neighbour: the Romance "de"/"di"/"del" in
+// "15 de enero de 2025", and the trailing dot German writes after the day
+// ("15. Januar 2025").
+const DAY_END = String.raw`(?:st|nd|rd|th)?\.?`;
+const OF = String.raw`(?:de|del|di|d'|van|av)?\s*`;
 const ISO = String.raw`\d{4}-\d{2}-\d{2}`;
-const MONTH_D_Y = `${MONTH}\\s+\\d{1,2}(?:st|nd|rd|th)?,?\\s+\\d{4}`; // July 30, 2026
-const D_MONTH_Y = `\\d{1,2}(?:st|nd|rd|th)?\\s+${MONTH}\\s+\\d{4}`; // 1 January 2025
-const MONTH_Y = `${MONTH}\\s+\\d{4}`; // January 2025
+const MONTH_D_Y = `${MONTH}\\s+\\d{1,2}${DAY_END},?\\s+${OF}\\d{4}`; // July 30, 2026
+const D_MONTH_Y = `\\d{1,2}${DAY_END}\\s+${OF}${MONTH}\\s+${OF}\\d{4}`; // 15 de enero de 2025
+const MONTH_Y = `${MONTH}\\s+${OF}\\d{4}`; // January 2025
+// 2026年8月28日 / 2026년 8월 28일 — CJK writes the unit after each number.
+const CJK_YMD = String.raw`\d{4}\s*[年년]\s*\d{1,2}\s*[月월]\s*\d{1,2}\s*[日일]`;
+const CJK_YM = String.raw`\d{4}\s*[年년]\s*\d{1,2}\s*[月월]`;
+// Year-first with dots or slashes: 2026.08.28, 2026/8/28 (common in JP/KR/CN/HU).
+const Y_FIRST = String.raw`\d{4}[/.]\d{1,2}[/.]\d{1,2}`;
 const NUMERIC = String.raw`\d{1,2}[/.]\d{1,2}[/.]\d{4}`; // 15/01/2025 or 1.15.2025
 
 // Order matters: most specific first. MONTH_D_Y and D_MONTH_Y before MONTH_Y so
-// the day isn't dropped; ISO before NUMERIC.
-const DATE_ALT = `(?:${ISO}|${MONTH_D_Y}|${D_MONTH_Y}|${MONTH_Y}|${NUMERIC})`;
+// the day isn't dropped; CJK_YMD before CJK_YM for the same reason; ISO and
+// Y_FIRST before NUMERIC so a leading 4-digit year isn't misread as a day.
+const DATE_ALT = `(?:${ISO}|${CJK_YMD}|${CJK_YM}|${MONTH_D_Y}|${D_MONTH_Y}|${MONTH_Y}|${Y_FIRST}|${NUMERIC})`;
 
 // --- label + date regex ------------------------------------------------------
 
-// Recognized "version" labels. English uses \b anchoring; Arabic labels are
-// listed literally (Arabic script has no case and \b is unreliable there).
+// Recognized "version" labels. English uses \b anchoring; non-Latin labels are
+// listed literally (their scripts have no case and \b is unreliable there).
+// Missing a label isn't fatal — callers fall back to the content hash — but a
+// parsed date makes cache reuse survive cosmetic rewording, so covering the
+// languages we scan is worth the table.
 const EN_LABEL = String.raw`\b(?:effective(?:\s+date)?|last\s+(?:updated|revised|modified|amended)|updated|revised|modified|amended|in\s+effect)`;
+// Latin-script non-English labels, matched case-insensitively. Accents are
+// spelled out here because this regex runs on the raw document, not folded text.
+const LATIN_LABEL = [
+  // Turkish
+  "son güncelleme", "son guncelleme", "güncellenme tarihi", "yürürlük tarihi",
+  "yururluk tarihi", "geçerlilik tarihi",
+  // Spanish / Portuguese
+  "última actualización", "ultima actualizacion", "última actualização",
+  "ultima atualizacao", "fecha de entrada en vigor", "vigente desde",
+  "em vigor a partir de",
+  // French
+  "dernière mise à jour", "derniere mise a jour", "mise à jour le",
+  "en vigueur le", "date d'entrée en vigueur",
+  // German / Dutch
+  "letzte aktualisierung", "zuletzt aktualisiert", "stand vom", "gültig ab",
+  "gueltig ab", "laatst bijgewerkt", "laatste update",
+  // Italian
+  "ultimo aggiornamento", "in vigore dal",
+  // Nordic
+  "senast uppdaterad", "sist oppdatert", "senest opdateret", "päivitetty",
+  "paivitetty", "viimeksi päivitetty",
+  // Slavic / other European
+  "ostatnia aktualizacja", "obowiązuje od", "obowiazuje od",
+  "poslední aktualizace", "posledni aktualizace",
+  "ultima actualizare", "utolsó frissítés", "utolso frissites",
+  // Indonesian / Malay / Vietnamese
+  "terakhir diperbarui", "kemas kini terakhir", "cập nhật lần cuối",
+  "cap nhat lan cuoi", "có hiệu lực từ",
+].map(escapeRe).join("|");
 const AR_LABEL = [
   "آخر تحديث", "آخر تعديل", "تاريخ السريان", "تاريخ النفاذ",
   "يسري اعتبارًا", "يسري اعتبارا", "ساري المفعول", "تم التحديث",
+  // Persian / Hebrew
+  "آخرین بروزرسانی", "آخرین به‌روزرسانی", "تاریخ اجرا",
+  "עדכון אחרון", "תאריך תחילה",
 ].map(escapeRe).join("|");
-const LABEL = `(?:${EN_LABEL}|${AR_LABEL})`;
+// CJK / Cyrillic / Greek / Thai / Hindi labels.
+const OTHER_LABEL = [
+  // Chinese / Japanese / Korean
+  "最后更新", "最後更新", "更新日期", "生效日期", "最終更新日", "最終更新",
+  "施行日", "改定日", "최종 업데이트", "시행일", "개정일",
+  // Russian / Ukrainian
+  "последнее обновление", "дата вступления в силу", "обновлено",
+  "останнє оновлення", "дата набрання чинності",
+  // Greek / Thai / Hindi
+  "τελευταία ενημέρωση", "ημερομηνία ισχύος",
+  "อัปเดตล่าสุด", "มีผลบังคับใช้",
+  "अंतिम अद्यतन", "प्रभावी तिथि",
+].map(escapeRe).join("|");
+const LABEL = `(?:${EN_LABEL}|${LATIN_LABEL}|${AR_LABEL}|${OTHER_LABEL})`;
 
-// Optional glue between a label and its date: punctuation and/or a small set of
-// prepositions (English + Arabic "من" / "اعتبارًا من").
-const CONNECTOR = String.raw`\s*(?::|[-–—])?\s*(?:on|as\s+of|from|of|اعتبارًا\s+من|اعتبارا\s+من|من)?\s*`;
+// Optional glue between a label and its date: punctuation (including the CJK
+// fullwidth colon, which is what "最后更新：" actually uses) and/or a small set of
+// prepositions across the supported languages.
+const CONNECTOR = String.raw`\s*(?:[:：]|[-–—])?\s*(?:on|as\s+of|from|of|el|de|desde|du|le|am|vom|ab|dal|op|den|od|dnia|tarihi|itibarıyla|itibariyla|с|від|από|เมื่อ|اعتبارًا\s+من|اعتبارا\s+من|من|از)?\s*`;
 
 const LABELED_DATE = new RegExp(`${LABEL}${CONNECTOR}(${DATE_ALT})`, "gi");
 const BARE_DATE = new RegExp(DATE_ALT, "gi");
@@ -128,22 +233,30 @@ function parseDateToken(token: string): string | null {
   let m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(t);
   if (m) return buildDate(+m[1], +m[2], +m[3]);
 
-  // Month name D, YYYY  (comma + ordinal suffix optional)
-  m = new RegExp(`^(${MONTH_ALT})\\s+(\\d{1,2})(?:st|nd|rd|th)?,?\\s+(\\d{4})$`, "i").exec(t);
+  // CJK 2026年8月28日 / 2026년 8월 28일 (day optional → treat as the 1st)
+  m = /^(\d{4})\s*[年년]\s*(\d{1,2})\s*[月월](?:\s*(\d{1,2})\s*[日일])?$/.exec(t);
+  if (m) return buildDate(+m[1], +m[2], m[3] ? +m[3] : 1);
+
+  // Year-first with dots or slashes: 2026.08.28
+  m = /^(\d{4})[/.](\d{1,2})[/.](\d{1,2})$/.exec(t);
+  if (m) return buildDate(+m[1], +m[2], +m[3]);
+
+  // Month name D, YYYY  (comma, ordinal suffix, trailing dot, "de" all optional)
+  m = new RegExp(`^(${MONTH_ALT})\\s+(\\d{1,2})${DAY_END},?\\s+${OF}(\\d{4})$`, "i").exec(t);
   if (m) {
     const mo = monthFromName(m[1]);
     return mo ? buildDate(+m[3], mo, +m[2]) : null;
   }
 
-  // D Month name YYYY
-  m = new RegExp(`^(\\d{1,2})(?:st|nd|rd|th)?\\s+(${MONTH_ALT})\\s+(\\d{4})$`, "i").exec(t);
+  // D Month name YYYY — "1 January 2025", "15. Januar 2025", "15 de enero de 2025"
+  m = new RegExp(`^(\\d{1,2})${DAY_END}\\s+${OF}(${MONTH_ALT})\\s+${OF}(\\d{4})$`, "i").exec(t);
   if (m) {
     const mo = monthFromName(m[2]);
     return mo ? buildDate(+m[3], mo, +m[1]) : null;
   }
 
   // Month name YYYY (no day) → treat as the 1st
-  m = new RegExp(`^(${MONTH_ALT})\\s+(\\d{4})$`, "i").exec(t);
+  m = new RegExp(`^(${MONTH_ALT})\\s+${OF}(\\d{4})$`, "i").exec(t);
   if (m) {
     const mo = monthFromName(m[1]);
     return mo ? buildDate(+m[2], mo, 1) : null;

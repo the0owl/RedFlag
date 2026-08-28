@@ -146,7 +146,6 @@ export function Scanner() {
 
   async function analyze() {
     if (!canSubmit) return;
-    const effectiveUrl = tosUrl.trim() || url.trim();
     const manual = tosText.trim();
 
     /** Keep the loader on screen for at least MIN_LOADING_MS. */
@@ -175,8 +174,12 @@ export function Scanner() {
       const res = await fetch("/api/analyze", {
         method: "POST",
         headers: { "content-type": "application/json" },
+        // `tos_url` is sent as its own field, not folded into `url`: it tells the
+        // server the user is asserting this page *is* the policy, so discovery
+        // fetches it directly instead of trying to re-find it from the homepage.
         body: JSON.stringify({
-          url: effectiveUrl || undefined,
+          url: url.trim() || undefined,
+          tos_url: tosUrl.trim() || undefined,
           manual_text: manual || undefined,
           language: locale,
         }),

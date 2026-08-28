@@ -2,6 +2,7 @@ import * as cheerio from "cheerio";
 import { fetchLinks, searchWeb, type PageLink } from "./extract";
 import { pickLegalUrl, type AiConfig } from "./ai";
 import { KNOWN_LEGAL_URLS } from "./known-sites";
+import { hasLegalCue, safeDecode, scoreLegalCues } from "./lexicon";
 
 const USER_AGENT =
   "Mozilla/5.0 (compatible; RedFlagAI/1.0; +https://redflag.ai/bot)";
@@ -9,42 +10,14 @@ const USER_AGENT =
 const PROBE_TIMEOUT_MS = 8000;
 const STATIC_TIMEOUT_MS = 12000;
 
-// Link cues in English and Arabic for terms / privacy / legal documents.
-const KEYWORDS = [
-  "terms of service",
-  "terms and conditions",
-  "terms & conditions",
-  "terms of use",
-  "terms",
-  "tos",
-  "privacy policy",
-  "privacy",
-  "legal",
-  "eula",
-  "user agreement",
-  "agreement",
-  "cookie policy",
-  "cookies",
-  "conditions",
-  // Arabic
-  "شروط الخدمة",
-  "الشروط والأحكام",
-  "الشروط",
-  "شروط",
-  "الأحكام",
-  "سياسة الخصوصية",
-  "الخصوصية",
-  "خصوصية",
-  "قانوني",
-  "اتفاقية",
-  "سياسة ملفات تعريف الارتباط",
-];
-
 // Well-known locations to probe directly before falling back to link scraping.
 // Ordered cheapest-guess-first; every one is fetched in parallel, so this list
 // stays bounded. Shapes are drawn from real sites (/t/terms is YouTube's,
-// /legal/terms-of-service is TikTok's).
+// /legal/terms-of-service is TikTok's). Non-English slugs are included because
+// localized sites rarely mirror the English paths: hosting.com.tr publishes at
+// /sozlesmeler/gizlilik, a German host at /datenschutz, a French one at /cgu.
 const COMMON_PATHS = [
+  // English
   "/terms",
   "/terms-of-service",
   "/terms-of-use",
@@ -64,6 +37,61 @@ const COMMON_PATHS = [
   "/legal/privacy-policy",
   "/policies",
   "/cookie-policy",
+  // Turkish
+  "/gizlilik",
+  "/gizlilik-politikasi",
+  "/kullanim-kosullari",
+  "/sozlesmeler",
+  "/sozlesmeler/gizlilik",
+  "/kvkk",
+  // German
+  "/datenschutz",
+  "/datenschutzerklaerung",
+  "/agb",
+  "/nutzungsbedingungen",
+  "/impressum",
+  // French
+  "/cgu",
+  "/cgv",
+  "/mentions-legales",
+  "/politique-de-confidentialite",
+  "/confidentialite",
+  // Spanish / Portuguese
+  "/terminos",
+  "/terminos-y-condiciones",
+  "/aviso-legal",
+  "/politica-de-privacidad",
+  "/privacidad",
+  "/termos",
+  "/termos-de-uso",
+  "/politica-de-privacidade",
+  "/privacidade",
+  // Italian / Dutch / Nordic
+  "/termini",
+  "/termini-e-condizioni",
+  "/voorwaarden",
+  "/algemene-voorwaarden",
+  "/privacybeleid",
+  "/villkor",
+  "/integritetspolicy",
+  "/personvern",
+  "/kayttoehdot",
+  "/tietosuoja",
+  // Slavic / other European
+  "/regulamin",
+  "/polityka-prywatnosci",
+  "/podminky",
+  "/usloviya",
+  "/politika-konfidencialnosti",
+  "/termeni-si-conditii",
+  "/adatvedelem",
+  // Asian
+  "/syarat-dan-ketentuan",
+  "/kebijakan-privasi",
+  "/dieu-khoan",
+  "/chinh-sach-bao-mat",
+  "/terms-of-service-jp",
+  "/privacy-policy-ja",
 ];
 
 export type DiscoveryRung =
@@ -100,21 +128,20 @@ export function normalizeUrl(input: string): string | null {
 
 /** True when a URL path itself already points at a legal document. */
 export function looksLikeLegalDoc(url: string): boolean {
-  return /(terms|tos|privacy|legal|eula|policy|policies|agreement|conditions|cookie|شروط|الأحكام|خصوصي|قانوني|اتفاقية|سياسة)/i.test(
-    url,
-  );
+  return hasLegalCue(url);
 }
 
 /**
- * Path segment of a URL, without query string or hash. Falls back to stripping
- * `?`/`#` by hand when the URL won't parse.
+ * Path segment of a URL, without query string or hash, percent-decoded so
+ * non-Latin slugs survive. `new URL().pathname` re-encodes them, which is how
+ * /شروط-الخدمة and /gizlilik-politikası used to slip past the cue check.
  */
 function pathOf(url: string): string {
   try {
     const u = new URL(url);
-    return u.pathname;
+    return safeDecode(u.pathname);
   } catch {
-    return url.split(/[?#]/)[0];
+    return safeDecode(url.split(/[?#]/)[0]);
   }
 }
 
@@ -177,17 +204,13 @@ export function lookupKnownLegalUrl(url: string): string | null {
   return (domain && KNOWN_LEGAL_URLS[domain]) || null;
 }
 
-/** Keyword score for a candidate's combined anchor-text + URL haystack. */
+/**
+ * Keyword score for a candidate's combined anchor-text + URL haystack.
+ * Delegates to the shared multilingual lexicon so link scoring and page-body
+ * validation can never disagree about what counts as a legal cue.
+ */
 export function scoreCandidate(haystack: string): number {
-  let score = 0;
-  for (const kw of KEYWORDS) {
-    if (haystack.includes(kw)) score += 1;
-  }
-  // Terms is the product's primary target, so it edges out privacy on ties.
-  if (/terms|شروط|الأحكام/i.test(haystack)) score += 4;
-  if (/privacy|خصوصي/i.test(haystack)) score += 3;
-  if (/legal|قانوني/i.test(haystack)) score += 1;
-  return score;
+  return scoreLegalCues(haystack);
 }
 
 /**
@@ -199,13 +222,7 @@ export function rankCandidates(candidates: PageLink[]): string[] {
   const scored = new Map<string, number>();
   for (const { url, text } of candidates) {
     if (!/^https?:\/\//i.test(url)) continue;
-    let decoded = url;
-    try {
-      decoded = decodeURIComponent(url);
-    } catch {
-      // keep raw url if it isn't valid percent-encoding
-    }
-    const haystack = `${(text || "").toLowerCase().replace(/\s+/g, " ").trim()} ${decoded.toLowerCase()}`;
+    const haystack = `${(text || "").replace(/\s+/g, " ").trim()} ${safeDecode(url)}`;
     const score = scoreCandidate(haystack);
     if (score > 0) scored.set(url, Math.max(scored.get(url) ?? 0, score));
   }
@@ -217,31 +234,45 @@ export function rankCandidates(candidates: PageLink[]): string[] {
 
 // --- ladder rungs ------------------------------------------------------------
 
-// Rung 3: GET each well-known path in parallel; keep 200s whose final URL still
-// looks like a legal doc *by path* and isn't an error page. Judging the path
-// (not the whole URL) is what rejects soft-404s like /404?fromUrl=/terms, which
-// return HTTP 200 and smuggle the keyword through the query string.
+// How many paths to probe at once. COMMON_PATHS grew past 80 entries once
+// localized slugs were added, and firing all of them simultaneously is both slow
+// for us and indistinguishable from a scan from the site's side. Batching keeps
+// concurrency civil, and the early exit means the overwhelmingly common case
+// (an English-slugged site) still costs a single batch.
+const PROBE_BATCH_SIZE = 12;
+
+// Rung 3: GET well-known paths in bounded parallel batches; keep 200s whose
+// final URL still looks like a legal doc *by path* and isn't an error page.
+// Judging the path (not the whole URL) is what rejects soft-404s like
+// /404?fromUrl=/terms, which return HTTP 200 and smuggle the keyword through the
+// query string. Stops at the first batch that yields anything.
 async function probeCommonPaths(origin: string): Promise<PageLink[]> {
-  const results = await Promise.all(
-    COMMON_PATHS.map(async (path): Promise<PageLink | null> => {
-      const url = `${origin}${path}`;
-      try {
-        const res = await fetch(url, {
-          headers: { "user-agent": USER_AGENT, accept: "text/html" },
-          redirect: "follow",
-          signal: AbortSignal.timeout(PROBE_TIMEOUT_MS),
-        });
-        const finalUrl = res.url || url;
-        // We only need status + final URL, not the body.
-        res.body?.cancel().catch(() => {});
-        if (!res.ok || !looksLikeLegalTarget(finalUrl)) return null;
-        return { url: finalUrl, text: path };
-      } catch {
-        return null;
-      }
-    }),
-  );
-  return results.filter((r): r is PageLink => r !== null);
+  const probe = async (path: string): Promise<PageLink | null> => {
+    const url = `${origin}${path}`;
+    try {
+      const res = await fetch(url, {
+        headers: { "user-agent": USER_AGENT, accept: "text/html" },
+        redirect: "follow",
+        signal: AbortSignal.timeout(PROBE_TIMEOUT_MS),
+      });
+      const finalUrl = res.url || url;
+      // We only need status + final URL, not the body.
+      res.body?.cancel().catch(() => {});
+      if (!res.ok || !looksLikeLegalTarget(finalUrl)) return null;
+      return { url: finalUrl, text: path };
+    } catch {
+      return null;
+    }
+  };
+
+  for (let i = 0; i < COMMON_PATHS.length; i += PROBE_BATCH_SIZE) {
+    const batch = COMMON_PATHS.slice(i, i + PROBE_BATCH_SIZE);
+    const hits = (await Promise.all(batch.map(probe))).filter(
+      (r): r is PageLink => r !== null,
+    );
+    if (hits.length) return hits;
+  }
+  return [];
 }
 
 // Rung 4: cheap static fetch + Cheerio over the raw HTML (no JS rendering).
@@ -292,6 +323,19 @@ export interface DiscoverOptions {
    * the file.
    */
   lookupRegistry?: (domain: string) => Promise<string | null>;
+  /**
+   * True when the caller states the input URL *is* the legal document — i.e. the
+   * user pasted it into the manual "Terms/Privacy URL" field rather than typing a
+   * site into the search bar.
+   *
+   * Without this, an explicit paste is only honoured when its path happens to
+   * carry a cue the lexicon recognizes, so a localized URL like
+   * hosting.com.tr/sozlesmeler/gizlilik was silently discarded and re-discovered
+   * from the homepage. A deliberate paste should be tried first regardless of how
+   * the site spells its slugs; content validation in the engine is what catches a
+   * genuinely wrong URL.
+   */
+  trustInput?: boolean;
 }
 
 /**
@@ -318,7 +362,8 @@ async function resolveCuratedUrl(
 
 /**
  * Resolve loose input to the best legal-document URL via a layered ladder:
- *   1. Direct        — input already points at a legal doc (error pages rejected).
+ *   1. Direct        — input already points at a legal doc (error pages rejected),
+ *        or `opts.trustInput` says the caller pasted the document URL itself.
  *   2. Known site    — curated ToS URL for this domain: the admin registry
  *        (opts.lookupRegistry) first, then ./known-sites. The only rung that can
  *        resolve un-guessable URLs like reddit.com ->
@@ -347,7 +392,9 @@ export async function discoverLegalDoc(
 
   // Rung 1 — direct. An explicitly pasted legal URL wins, but we keep the
   // curated URL (if any) as a backup candidate in case that page is dead.
-  if (looksLikeLegalTarget(normalized)) {
+  // `trustInput` lets the manual URL field bypass the cue check entirely, so a
+  // localized slug we don't recognize is still tried first.
+  if (opts.trustInput === true || looksLikeLegalTarget(normalized)) {
     const candidates = [normalized];
     if (known && known !== normalized) candidates.push(known);
     return { canonicalUrl: normalized, rung: "direct", candidates };

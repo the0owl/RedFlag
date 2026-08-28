@@ -20,6 +20,14 @@ export interface AnalyzeRequest {
    * a fresh AI consensus. Defaults to true.
    */
   allowFreshAnalysis?: boolean;
+  /**
+   * True when `url` came from the manual "Terms/Privacy URL" field, i.e. the user
+   * is asserting it *is* the document. Discovery then tries it first instead of
+   * requiring its path to carry a legal cue the lexicon recognizes — the
+   * difference between scanning hosting.com.tr/sozlesmeler/gizlilik and rejecting
+   * it as "not a legal URL".
+   */
+  urlIsLegalDoc?: boolean;
 }
 
 export interface AnalyzeOutcome {
@@ -127,6 +135,7 @@ export async function runAnalysis(
     // through the registry / known-site / common-path rungs anyway.
     ai: allowFresh ? ai : null,
     lookupRegistry: lookupRegistryTosUrl,
+    trustInput: req.urlIsLegalDoc === true,
   });
   if (!discovery) {
     console.error("[engine] no legal doc found for:", normalized);
@@ -184,7 +193,13 @@ export async function runAnalysis(
   // scans this domain resolves the ToS URL from the database (rung 2) instead
   // of re-running the probe / scrape / LLM ladder. Runs after content
   // validation, so only a URL we actually read a legal document from is stored.
-  await recordDiscoveredTosUrl(normalized, canonicalUrl);
+  //
+  // Skipped for a hand-pasted URL: the user may well have given us a cookie or
+  // privacy sub-page, and one person's manual entry shouldn't become the whole
+  // domain's canonical ToS for everyone else.
+  if (req.urlIsLegalDoc !== true) {
+    await recordDiscoveredTosUrl(normalized, canonicalUrl);
+  }
 
   // Shared cache: reuse a prior scan for this canonical URL + language when the
   // document's version signals show it hasn't changed since that scan.

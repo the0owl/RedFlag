@@ -8,11 +8,24 @@
  * policy. Analyzing those produces a confident, useless verdict — exactly the
  * "this is a 404 page" summaries users were seeing.
  *
+ * The clause and error vocabularies live in ./lexicon and cover every language
+ * the scanner supports, so a Turkish or Japanese policy validates on its own
+ * wording instead of needing English boilerplate to sneak through.
+ *
  * Pure and dependency-free so it can be unit-tested without network access.
  */
 
+import { fold, BODY_LEGAL_SIGNALS, BODY_ERROR_CUES } from "./lexicon";
+
 /** Below this, there is not enough prose to be a real policy (Jina markdown). */
 const MIN_LEGAL_CHARS = 1200;
+
+/**
+ * Below this, a CJK document is too thin to be a real policy. Chinese, Japanese
+ * and Korean carry far more meaning per character than alphabetic scripts, so a
+ * complete policy can sit well under the 1200-char floor without being a stub.
+ */
+const MIN_LEGAL_CHARS_CJK = 400;
 
 /** Distinct legal markers required before we trust the text. */
 const MIN_SIGNALS = 3;
@@ -20,54 +33,19 @@ const MIN_SIGNALS = 3;
 /** Signals strong enough to override incidental error/consent wording. */
 const STRONG_SIGNALS = 6;
 
-// Clause-level cues that appear in real terms/privacy documents (EN + AR).
-// Matched as distinct *groups*, so repetition of one phrase can't inflate the
-// count — only genuine topical breadth does.
-const LEGAL_SIGNALS: RegExp[] = [
-  /terms of (service|use)|terms and conditions/i,
-  /user agreement|end[- ]user agreement|eula/i,
-  /privacy (policy|notice)/i,
-  /you agree|by (using|accessing)|acceptance of/i,
-  /governing law|jurisdiction|venue/i,
-  /arbitrat/i,
-  /class action|class[- ]wide/i,
-  /limitation of liability|limit(ed)? our liability|no liability/i,
-  /indemnif/i,
-  /warrant(y|ies)|as is/i,
-  /intellectual property|copyright|trademark/i,
-  /terminat(e|ion)|suspend your account/i,
-  /we reserve the right|at our (sole )?discretion/i,
-  /personal (data|information)|we collect/i,
-  /third part(y|ies)/i,
-  /subscription|auto[- ]?renew|automatically renew|billing/i,
-  /retention|retain your/i,
-  /license to (use|your)|you grant/i,
-  // Arabic
-  /الشروط|الأحكام/,
-  /الخصوصية|خصوصية/,
-  /المسؤولية/,
-  /التحكيم/,
-  /البيانات الشخصية|المعلومات الشخصية/,
-  /يحق لنا|نحتفظ بالحق/,
-  /توافق على|بموجب استخدامك/,
-];
+/** Fraction of CJK characters above which we apply the CJK length floor. */
+const CJK_RATIO = 0.2;
 
-// Cues that the page is an error screen, a bot wall, or a consent gate rather
-// than the document itself. Kept generic — matched against real observed pages.
-const ERROR_CUES: RegExp[] = [
-  /page not found|not found|page does(n't| not) exist/i,
-  /couldn'?t find|can'?t find this page|cannot find|we can'?t find/i,
-  /\b404\b|\b500\b/,
-  /couldn'?t load|could not load|failed to load|try refreshing/i,
-  /got tripped up|something went wrong|an error occurred/i,
-  /manage cookies|cookie consent|accept all cookies|before you continue/i,
-  /enable javascript|javascript is (disabled|required)/i,
-  /access denied|are you a (robot|human)|verify you are human|unusual traffic/i,
-  // Arabic
-  /الصفحة غير موجودة|لم نتمكن من العثور/,
-  /حدث خطأ|إعادة المحاولة/,
-  /إدارة ملفات تعريف الارتباط|قبول جميع/,
-];
+const CJK_CHARS =
+  /[぀-ヿ㐀-䶿一-鿿豈-﫿가-힯]/gu;
+
+/** True when the text is predominantly CJK and needs the shorter length floor. */
+function isCjkHeavy(text: string): boolean {
+  if (!text) return false;
+  const cjk = text.match(CJK_CHARS)?.length ?? 0;
+  return cjk / text.length >= CJK_RATIO;
+}
+
 
 export type LegalTextRejection = "too_short" | "error_page" | "not_legal";
 
@@ -96,13 +74,18 @@ function countMatches(patterns: RegExp[], text: string): number {
  * signals and 2 error cues, and Spotify's soft-500 has 0 signals. A page needs
  * enough length, enough topical breadth, and — if it shows error/consent
  * wording — enough strong legal content to prove that wording is incidental.
+ *
+ * Matching runs against folded text (lowercased, Latin diacritics stripped), so
+ * "Gizlilik Politikası" and "gizlilik politikasi" score identically.
  */
 export function looksLikeLegalText(text: string): LegalTextVerdict {
   const body = (text || "").trim();
-  const signals = countMatches(LEGAL_SIGNALS, body);
-  const errors = countMatches(ERROR_CUES, body);
+  const folded = fold(body);
+  const signals = countMatches(BODY_LEGAL_SIGNALS, folded);
+  const errors = countMatches(BODY_ERROR_CUES, folded);
 
-  if (body.length < MIN_LEGAL_CHARS) {
+  const minChars = isCjkHeavy(body) ? MIN_LEGAL_CHARS_CJK : MIN_LEGAL_CHARS;
+  if (body.length < minChars) {
     return { ok: false, reason: "too_short", signals, errors };
   }
   // Error/consent wording only disqualifies a page that isn't also densely

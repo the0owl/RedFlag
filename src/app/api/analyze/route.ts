@@ -11,6 +11,13 @@ export const dynamic = "force-dynamic";
 
 const bodySchema = z.object({
   url: z.string().optional(),
+  /**
+   * The manual "Terms/Privacy URL" field. Kept separate from `url` because it
+   * carries an assertion the search bar doesn't: this URL *is* the legal
+   * document. Discovery trusts it instead of demanding its path spell "terms" or
+   * "privacy" in a language we happen to recognize.
+   */
+  tos_url: z.string().optional(),
   manual_text: z.string().optional(),
   language: z.enum(["en", "ar"]).default("en"),
 });
@@ -50,8 +57,12 @@ export async function POST(req: Request) {
   const parsed = bodySchema.safeParse(json);
   if (!parsed.success) return fail("invalidUrl", 400);
 
-  const { url, manual_text, language } = parsed.data;
-  const hasUrl = Boolean(url && url.trim());
+  const { url, tos_url, manual_text, language } = parsed.data;
+  // A pasted document URL wins over the search-bar value, and tells the engine to
+  // trust it rather than re-discovering from the homepage.
+  const pastedDocUrl = tos_url?.trim() || "";
+  const effectiveUrl = pastedDocUrl || url?.trim() || "";
+  const hasUrl = Boolean(effectiveUrl);
   const hasText = Boolean(manual_text && manual_text.trim());
   if (!hasUrl && !hasText) return fail("invalidUrl", 400);
 
@@ -77,10 +88,11 @@ export async function POST(req: Request) {
             () => send({ type: "fallback" }),
             () =>
               runAnalysis({
-                url,
+                url: effectiveUrl || undefined,
                 manualText: manual_text,
                 language,
                 allowFreshAnalysis,
+                urlIsLegalDoc: Boolean(pastedDocUrl),
               }),
           );
         } catch (err) {
