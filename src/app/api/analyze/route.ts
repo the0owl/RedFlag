@@ -31,9 +31,11 @@ export async function POST(req: Request) {
   const hasText = Boolean(manual_text && manual_text.trim());
   if (!hasUrl && !hasText) return fail("invalidUrl", 400);
 
-  // Enforce credits up front for non-unlimited users.
+  // Out of credits is not a hard stop: the analysis still runs against the
+  // shared cache, and a site someone has already scanned is served for free.
+  // Only a cache miss (which would need a paid AI run) fails with noCredits.
   const unlimited = isUnlimited(session);
-  if (!unlimited && session.scan_credits <= 0) return fail("noCredits", 402);
+  const allowFreshAnalysis = unlimited || session.scan_credits > 0;
 
   let outcome;
   try {
@@ -41,10 +43,11 @@ export async function POST(req: Request) {
       url,
       manualText: manual_text,
       language,
+      allowFreshAnalysis,
     });
   } catch (err) {
     const code = err instanceof AnalyzeError ? err.code : "scanFailed";
-    return fail(code, 422);
+    return fail(code, code === "noCredits" ? 402 : 422);
   }
 
   const db = getDb();

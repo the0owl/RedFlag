@@ -13,6 +13,13 @@ export interface AnalyzeRequest {
   url?: string;
   manualText?: string;
   language: Locale;
+  /**
+   * False when the caller has no credits to spend. Discovery and the shared
+   * cache still run — a site someone already scanned costs nothing — but a
+   * cache miss or a changed document throws `noCredits` instead of paying for
+   * a fresh AI consensus. Defaults to true.
+   */
+  allowFreshAnalysis?: boolean;
 }
 
 export interface AnalyzeOutcome {
@@ -57,10 +64,13 @@ export async function runAnalysis(
 ): Promise<AnalyzeOutcome> {
   const manual = (req.manualText || "").trim();
   const rawUrl = (req.url || "").trim();
+  const allowFresh = req.allowFreshAnalysis !== false;
   const ai = await resolveAiConfig();
 
   // ---- Mock path -----------------------------------------------------------
   if (!ai) {
+    // Mock results are generated, never cached, so they can't be free.
+    if (!allowFresh) throw new AnalyzeError("noCredits");
     const seed = rawUrl || manual.slice(0, 120) || "example.com";
     const baseUrl = rawUrl ? prettyDomain(rawUrl) || rawUrl : "manual";
     const scannedUrl = rawUrl
@@ -81,6 +91,8 @@ export async function runAnalysis(
   // Pasted text is analyzed as-is. It isn't tied to a discoverable URL, so it
   // never reads or writes the shared cache (canonicalUrl stays null).
   if (manual.length >= MIN_MANUAL_CHARS) {
+    // Pasted text can never be a cache hit, so it always costs a credit.
+    if (!allowFresh) throw new AnalyzeError("noCredits");
     const scannedUrl = rawUrl ? normalizeUrl(rawUrl) || rawUrl : "Manual input";
     const baseUrl = rawUrl ? prettyDomain(rawUrl) || "manual" : "manual";
     const version = extractVersion(manual);
@@ -110,7 +122,10 @@ export async function runAnalysis(
   const baseUrl = prettyDomain(normalized) || normalized;
 
   const discovery = await discoverLegalDoc(normalized, {
-    ai,
+    // Without credits, discovery stays on the free rungs: the LLM picker and
+    // web-search cost tokens, and a site that's already in the cache resolves
+    // through the registry / known-site / common-path rungs anyway.
+    ai: allowFresh ? ai : null,
     lookupRegistry: lookupRegistryTosUrl,
   });
   if (!discovery) {
@@ -191,6 +206,7 @@ export async function runAnalysis(
   }
 
   // Cache miss or stale → fresh AI consensus.
+  if (!allowFresh) throw new AnalyzeError("noCredits");
   let result: AnalysisResult;
   try {
     result = await analyzeConsensus(ai, documentText, req.language);
