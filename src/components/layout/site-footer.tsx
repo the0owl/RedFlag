@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { LocaleToggle } from "@/components/layout/locale-toggle";
+import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { getServerI18n } from "@/lib/locale";
 import { LEGAL_DOC_PATHS, LEGAL_SERVICE_NAME, getLegalDocs } from "@/lib/legal";
 import { cn } from "@/lib/utils";
@@ -9,6 +10,12 @@ import { cn } from "@/lib/utils";
  * Site-wide footer. Its job is to make the legal documents reachable from every
  * page — a policy nobody can find is not published — and to give public pages a
  * language switch, since they have no user menu.
+ *
+ * The theme switch sits here too, and not only in the public header, because the
+ * header cannot fit both preference pills and both sign-up actions on a phone
+ * and the actions win. Themes do not follow the OS in this app
+ * (`enableSystem={false}`), so a visitor with no account needs some reachable
+ * way to leave the default dark, and the footer is on every public page.
  *
  * Link labels come from the documents themselves, so a retitled document cannot
  * end up with a stale label here.
@@ -55,7 +62,10 @@ export function SiteFooter({ className }: { className?: string }) {
           <p className="text-xs text-muted-foreground">
             © {year} {LEGAL_SERVICE_NAME}. {dict.legal.rights}
           </p>
-          <LocaleToggle locale={locale} />
+          <div className="flex flex-wrap items-center gap-2">
+            <LocaleToggle locale={locale} />
+            <ThemeToggle />
+          </div>
         </div>
       </div>
     </footer>
