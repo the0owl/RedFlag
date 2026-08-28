@@ -176,6 +176,8 @@ export const en = {
     noDocsFound:
       "Couldn't automatically find a Terms or Privacy page. Use Manual Input to paste a specific URL or the text.",
     invalidUrl: "That doesn't look like a valid website or URL.",
+    notLegalDoc:
+      "The page we reached isn't a Terms document, so there was nothing to score. Use Manual Input to paste the exact Terms URL or its text.",
     noCredits: "You're out of scan credits. Upgrade to Pro for unlimited scans.",
     scanFailed: "The scan failed. Please try again.",
     readerFailed:

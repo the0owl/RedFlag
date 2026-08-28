@@ -62,6 +62,20 @@ const MIN_MANUAL_CHARS = 80;
 const MAX_FETCH_ATTEMPTS = 3;
 
 /**
+ * True when an analysis carries no verdict: nothing found and nothing scored.
+ *
+ * Content validation catches obvious soft-404s, but a wrong guess like
+ * `site.com/terms` can still return a page that reads legal enough to pass and
+ * yet contains no terms — the model then answers honestly with 0/100, no
+ * findings, and a summary explaining this isn't the terms page. Rendering that
+ * as a result is worse than failing: a 0 score looks like a clean bill of
+ * health for a document we never actually read.
+ */
+function hasNoVerdict(result: AnalysisResult): boolean {
+  return result.findings.length === 0 && result.toxicity_score <= 0;
+}
+
+/**
  * Run a full analysis.
  * - Mock mode (no AI configured): canned, deterministic, offline result.
  * - Live mode: discover the legal doc, extract via Jina, detect its version,
@@ -111,6 +125,10 @@ export async function runAnalysis(
     } catch (err) {
       console.error("[engine] AI consensus failed (manual):", errMsg(err));
       throw new AnalyzeError("aiUnavailable");
+    }
+    if (hasNoVerdict(result)) {
+      console.error("[engine] empty verdict on manual text:", scannedUrl);
+      throw new AnalyzeError("notLegalDoc");
     }
 
     return {
@@ -189,18 +207,6 @@ export async function runAnalysis(
 
   const version = extractVersion(documentText);
 
-  // Warm the site registry with what discovery just proved: the next user who
-  // scans this domain resolves the ToS URL from the database (rung 2) instead
-  // of re-running the probe / scrape / LLM ladder. Runs after content
-  // validation, so only a URL we actually read a legal document from is stored.
-  //
-  // Skipped for a hand-pasted URL: the user may well have given us a cookie or
-  // privacy sub-page, and one person's manual entry shouldn't become the whole
-  // domain's canonical ToS for everyone else.
-  if (req.urlIsLegalDoc !== true) {
-    await recordDiscoveredTosUrl(normalized, canonicalUrl);
-  }
-
   // Shared cache: reuse a prior scan for this canonical URL + language when the
   // document's version signals show it hasn't changed since that scan.
   const db = getDb();
@@ -215,6 +221,11 @@ export async function runAnalysis(
       version,
     )
   ) {
+    if (hasNoVerdict(cached.findings_json)) {
+      console.error("[engine] cached analysis has no verdict:", canonicalUrl);
+      throw new AnalyzeError("notLegalDoc");
+    }
+    await rememberTosUrl(req, normalized, canonicalUrl);
     return {
       baseUrl,
       scannedUrl: canonicalUrl,
@@ -236,6 +247,15 @@ export async function runAnalysis(
     throw new AnalyzeError("aiUnavailable");
   }
 
+  // The model read the page and had nothing to say about it — treat that as
+  // "we never found the terms", not as a score of zero.
+  if (hasNoVerdict(result)) {
+    console.error("[engine] empty verdict, not the terms page:", canonicalUrl);
+    throw new AnalyzeError("notLegalDoc");
+  }
+
+  await rememberTosUrl(req, normalized, canonicalUrl);
+
   return {
     baseUrl,
     scannedUrl: canonicalUrl,
@@ -249,4 +269,26 @@ export async function runAnalysis(
 
 function errMsg(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
+}
+
+/**
+ * Warm the site registry with what discovery just proved: the next user who
+ * scans this domain resolves the ToS URL from the database (rung 2) instead of
+ * re-running the probe / scrape / LLM ladder.
+ *
+ * Called only once a real verdict exists, so a `/terms` guess that read as
+ * legal text but yielded nothing never becomes the domain's canonical ToS for
+ * everyone else.
+ *
+ * Skipped for a hand-pasted URL: the user may well have given us a cookie or
+ * privacy sub-page, and one person's manual entry shouldn't speak for the
+ * whole domain.
+ */
+async function rememberTosUrl(
+  req: AnalyzeRequest,
+  normalized: string,
+  canonicalUrl: string,
+): Promise<void> {
+  if (req.urlIsLegalDoc === true) return;
+  await recordDiscoveredTosUrl(normalized, canonicalUrl);
 }
