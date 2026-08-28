@@ -461,7 +461,6 @@ export const ar: Dictionary = {
       },
       pro: {
         name: "احترافي",
-        price: "9 $",
         note: "شهريًا",
         features: [
           "فحوصات غير محدودة",

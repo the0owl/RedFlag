@@ -9,6 +9,13 @@ import { runWithAiFallbackSignal } from "@/lib/analysis/fallback-signal";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+// A scan fetches a legal document, then waits on a model to read all of it, so
+// it routinely runs far past the 10s a serverless function gets by default.
+// Vercel caps this at 60s on Hobby and 300s on Pro; 300 asks for the Pro
+// ceiling and is clamped down automatically on a smaller plan rather than
+// failing the deploy.
+export const maxDuration = 300;
+
 const bodySchema = z.object({
   url: z.string().optional(),
   /**

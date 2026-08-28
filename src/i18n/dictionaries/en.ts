@@ -470,7 +470,6 @@ export const en = {
       },
       pro: {
         name: "Pro",
-        price: "$9",
         note: "Per month",
         features: [
           "Unlimited scans",

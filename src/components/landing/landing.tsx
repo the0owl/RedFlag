@@ -6,6 +6,7 @@ import { FindingCard } from "@/components/results/finding-card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { buildSampleAnalysis } from "@/lib/analysis/samples";
+import { PRO_PRICE_DISPLAY } from "@/lib/env";
 import { getServerI18n } from "@/lib/locale";
 import { riskLevelFromScore, type AnalysisResult } from "@/lib/types";
 import type { Dictionary } from "@/i18n/dictionaries/en";
@@ -221,11 +222,16 @@ function Bilingual({ t }: { t: T }) {
 }
 
 /* Pricing. Two plans, one hairline between them. The paid plan is marked by a
-   heavier border and a mono price, not by a coloured glow. */
+   heavier border and a mono price, not by a coloured glow.
+
+   The Pro price is read from `PRO_PRICE_DISPLAY`, the same constant the profile
+   plan card and the legal documents use, and is deliberately not a dictionary
+   string: a landing page that advertises one price while the terms of service
+   state another is a consumer-protection problem, not a typo. */
 function Pricing({ t }: { t: T }) {
   const plans = [
-    { plan: t.pricing.free, featured: false },
-    { plan: t.pricing.pro, featured: true },
+    { plan: t.pricing.free, price: t.pricing.free.price, featured: false },
+    { plan: t.pricing.pro, price: PRO_PRICE_DISPLAY, featured: true },
   ];
 
   return (
@@ -241,7 +247,7 @@ function Pricing({ t }: { t: T }) {
         </div>
 
         <div className="reveal mt-12 grid gap-6 sm:grid-cols-2 lg:max-w-3xl">
-          {plans.map(({ plan, featured }) => (
+          {plans.map(({ plan, price, featured }) => (
             <div
               key={plan.name}
               className={`rounded-lg border bg-card p-7 ${
@@ -253,7 +259,7 @@ function Pricing({ t }: { t: T }) {
               </p>
               <p className="mt-4 flex items-baseline gap-2">
                 <span className="font-mono text-4xl font-medium tabular-nums tracking-[-0.03em] text-foreground">
-                  {plan.price}
+                  {price}
                 </span>
                 <span className="text-xs text-muted-foreground">{plan.note}</span>
               </p>
