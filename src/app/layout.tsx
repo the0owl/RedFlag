@@ -15,13 +15,29 @@ const plexArabic = IBM_Plex_Sans_Arabic({
   display: "swap",
 });
 
+const TITLE = "ItsFlag AI · Read the fine print, instantly.";
+const DESCRIPTION =
+  "Analyze any Terms of Service or Privacy Policy to detect legal, financial, and privacy traps.";
+
+// The sibling `opengraph-image.tsx` supplies the image for every route that does
+// not declare its own, so `/scan/[id]` still previews with its own scan card.
 export const metadata: Metadata = {
-  title: "ItsFlag AI · Read the fine print, instantly.",
-  description:
-    "Analyze any Terms of Service or Privacy Policy to detect legal, financial, and privacy traps.",
+  title: TITLE,
+  description: DESCRIPTION,
   metadataBase: new URL(
     process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000",
   ),
+  openGraph: {
+    type: "website",
+    siteName: "ItsFlag AI",
+    title: TITLE,
+    description: DESCRIPTION,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: TITLE,
+    description: DESCRIPTION,
+  },
 };
 
 export default function RootLayout({
