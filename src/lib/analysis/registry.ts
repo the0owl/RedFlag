@@ -1,4 +1,6 @@
 import { getDb } from "@/lib/db";
+import { normalizeSiteEntry } from "@/lib/admin/site-entry";
+import { registrableDomain } from "./discovery";
 
 /**
  * Adapter between the admin site registry (a database table) and the discovery
@@ -14,4 +16,69 @@ export async function lookupRegistryTosUrl(
 ): Promise<string | null> {
   const entry = await getDb().findSiteEntryByDomain(domain);
   return entry?.tos_url?.trim() || null;
+}
+
+/**
+ * Display name for an auto-registered site: the domain's first label, title-
+ * cased ("acme.com" -> "Acme"). Same rule the curated seed rows use, so an
+ * auto-discovered row is indistinguishable in shape from a curated one. An
+ * admin can rename it afterwards; nothing here ever overwrites that.
+ */
+export function siteNameFromDomain(domain: string): string {
+  const label = domain.split(".")[0];
+  return label.charAt(0).toUpperCase() + label.slice(1);
+}
+
+/**
+ * Register the ToS URL a live scan just discovered, so the next user who scans
+ * this site resolves it from the registry (discovery rung 2) instead of paying
+ * for the probe / scrape / LLM-pick ladder again.
+ *
+ * Called only after the fetched document has *validated* as legal text — a
+ * merely reachable URL proves nothing, and a wrong row would poison every later
+ * scan of that domain.
+ *
+ * An existing non-empty `tos_url` is never overwritten: curated seed rows and
+ * admin corrections outrank a heuristic discovery. A registered site whose ToS
+ * URL is still null does get filled in, keeping the admin's name.
+ *
+ * Failures are logged and swallowed. This is a cache warm-up; a scan the user
+ * already paid for must not fail because a registry write did.
+ */
+export async function recordDiscoveredTosUrl(
+  siteUrl: string,
+  tosUrl: string,
+): Promise<void> {
+  try {
+    const domain = registrableDomain(siteUrl);
+    if (!domain) return;
+
+    // Reuse the admin form's normalizer so an auto row is byte-identical in
+    // shape to a hand-entered one (derived domain, tidied URLs).
+    const normalized = normalizeSiteEntry({
+      name: siteNameFromDomain(domain),
+      // The origin, not the scanned path: `site_url` identifies the site.
+      siteUrl: new URL(siteUrl).origin,
+      tosUrl,
+    });
+    if (!normalized.ok || !normalized.value.tos_url) return;
+
+    const db = getDb();
+    const existing = await db.findSiteEntryByDomain(domain);
+    if (existing?.tos_url?.trim()) return;
+
+    await db.upsertSiteEntry({
+      ...normalized.value,
+      // Preserve an admin-chosen name on a row that was registered without a
+      // ToS URL; only supply ours when the site is genuinely new.
+      name: existing?.name?.trim() || normalized.value.name,
+      site_url: existing?.site_url?.trim() || normalized.value.site_url,
+    });
+  } catch (err) {
+    console.error(
+      "[registry] failed to record discovered ToS url:",
+      siteUrl,
+      err instanceof Error ? err.message : String(err),
+    );
+  }
 }

@@ -3,7 +3,7 @@ import { prettyDomain } from "@/lib/utils";
 import { getDb } from "@/lib/db";
 import { buildSampleAnalysis } from "./samples";
 import { discoverLegalDoc, normalizeUrl } from "./discovery";
-import { lookupRegistryTosUrl } from "./registry";
+import { lookupRegistryTosUrl, recordDiscoveredTosUrl } from "./registry";
 import { fetchReadable } from "./extract";
 import { extractVersion, isUnchanged } from "./versioning";
 import { looksLikeLegalText } from "./validate";
@@ -179,6 +179,12 @@ export async function runAnalysis(
   }
 
   const version = extractVersion(documentText);
+
+  // Warm the site registry with what discovery just proved: the next user who
+  // scans this domain resolves the ToS URL from the database (rung 2) instead
+  // of re-running the probe / scrape / LLM ladder. Runs after content
+  // validation, so only a URL we actually read a legal document from is stored.
+  await recordDiscoveredTosUrl(normalized, canonicalUrl);
 
   // Shared cache: reuse a prior scan for this canonical URL + language when the
   // document's version signals show it hasn't changed since that scan.
