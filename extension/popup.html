@@ -2,7 +2,11 @@
 <html>
   <head><meta charset="utf-8" /><link rel="stylesheet" href="popup.css" /></head>
   <body>
-    <div id="app">RedFlag</div>
+    <header><strong>RedFlag</strong><span id="plan"></span></header>
+    <label class="row"><span>Auto scan</span>
+      <input type="checkbox" id="mode" /></label>
+    <button id="scan">Scan this site</button>
+    <section id="result"></section>
     <script type="module" src="popup.js"></script>
   </body>
 </html>

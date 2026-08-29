@@ -1,1 +1,10 @@
 body { width: 320px; font: 13px system-ui, sans-serif; margin: 0; padding: 12px; }
+header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.row { display: flex; justify-content: space-between; align-items: center; margin: 8px 0; }
+button { width: 100%; padding: 8px; border: 0; border-radius: 6px; background: #E11D48; color: #fff; cursor: pointer; }
+button:disabled { opacity: .5; cursor: default; }
+#result { margin-top: 10px; }
+.score { font-size: 24px; font-weight: 700; }
+.finding { border-top: 1px solid #eee; padding: 6px 0; }
+.sev-high { color: #E11D48; } .sev-medium { color: #D97706; } .sev-low { color: #16A34A; }
+a { color: #E11D48; }
