@@ -3,11 +3,13 @@ import { ArrowRight, Check } from "lucide-react";
 
 import { ScoreDial } from "@/components/results/score-dial";
 import { FindingCard } from "@/components/results/finding-card";
+import { BrandWall } from "@/components/landing/brand-wall";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { buildSampleAnalysis } from "@/lib/analysis/samples";
 import { PRO_PRICE_DISPLAY } from "@/lib/env";
 import { getServerI18n } from "@/lib/locale";
+import { getDictionary } from "@/i18n";
 import { riskLevelFromScore, type AnalysisResult } from "@/lib/types";
 import type { Dictionary } from "@/i18n/dictionaries/en";
 
@@ -29,13 +31,17 @@ export function Landing() {
   const { locale, dict } = getServerI18n();
   const t = dict.landing;
 
-  // A deliberately mid-range specimen: high enough to have findings worth
-  // reading, not so high that the product looks like it only ever cries wolf.
-  const sample = buildSampleAnalysis("example.com", locale);
+  // A fictional domain on purpose. The specimen has to score high enough to
+  // show findings with real quoted clauses — the product with its teeth out —
+  // but naming a real company would turn an illustrative sample into an
+  // unqualified public claim about that company's terms. `orbita.social`
+  // deterministically scores 68 (high) with five findings, the first quoted.
+  const sample = buildSampleAnalysis("orbita.social", locale);
 
   return (
     <>
       <Hero t={t} sample={sample} dict={dict} />
+      <BrandWall label={t.brandWall.label} />
       <Catch t={t} />
       <How t={t} />
       <Bilingual t={t} />
@@ -46,6 +52,18 @@ export function Landing() {
 }
 
 type T = Dictionary["landing"];
+
+// The sample builder picks findings pseudo-randomly, so `findings[0]` is not
+// necessarily the worst one. For a specimen the whole page is built around, we
+// lead with the most severe finding — which, in the template pool, is also the
+// one carrying a quoted clause, so the hero shows a real "receipt" rather than
+// an unquoted footnote under a high score.
+const SEVERITY_RANK: Record<string, number> = { high: 3, medium: 2, low: 1 };
+function mostSevere(findings: AnalysisResult["findings"]) {
+  return [...findings].sort(
+    (a, b) => SEVERITY_RANK[b.severity] - SEVERITY_RANK[a.severity],
+  )[0];
+}
 
 /* Hero. Asymmetric split: copy on the leading edge, the specimen on the
    trailing one. Never centered, and never a full-bleed dark mesh. */
@@ -62,6 +80,7 @@ function Hero({
   const headline = dict.results[
     level === "high" ? "riskHigh" : level === "medium" ? "riskMedium" : "riskLow"
   ];
+  const featured = mostSevere(sample.findings);
 
   return (
     <section className="relative overflow-hidden border-b border-border/60">
@@ -109,9 +128,9 @@ function Hero({
                   {sample.summary}
                 </p>
               </div>
-              {sample.findings[0] && (
+              {featured && (
                 <div className="border-t border-border p-4">
-                  <FindingCard finding={sample.findings[0]} dict={dict} />
+                  <FindingCard finding={featured} dict={dict} />
                 </div>
               )}
             </div>
@@ -197,25 +216,49 @@ function How({ t }: { t: T }) {
   );
 }
 
-/* Bilingual. Set the Arabic claim in Arabic type and the English claim in
-   English type, side by side, so the section demonstrates itself. */
+/* Bilingual. Rather than assert that the product is bilingual, show it: the
+   same finding, rendered from the same analysis in both dictionaries, English
+   set LTR and Arabic set RTL side by side. Each column carries its own `dir`
+   and `lang` so both scripts render correctly no matter which locale the rest
+   of the page is in — the section demonstrates its own claim. */
 function Bilingual({ t }: { t: T }) {
+  const enDict = getDictionary("en");
+  const arDict = getDictionary("ar");
+  const enFinding = mostSevere(buildSampleAnalysis("orbita.social", "en").findings);
+  const arFinding = mostSevere(buildSampleAnalysis("orbita.social", "ar").findings);
+
   return (
     <section className="border-b border-border/60">
       <div className="mx-auto max-w-6xl px-4 py-20 lg:py-24">
         <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
           {t.bilingual.eyebrow}
         </p>
-        <div className="mt-6 grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-20">
+        <div className="mt-6 max-w-2xl">
           <h2 className="text-3xl font-semibold leading-tight tracking-[-0.02em] text-foreground sm:text-4xl">
             {t.bilingual.title}
           </h2>
-          <div className="border-s border-border ps-6 lg:ps-10">
-            <p className="text-base leading-relaxed text-muted-foreground">
-              {t.bilingual.body}
-            </p>
-          </div>
+          <p className="mt-4 text-base leading-relaxed text-muted-foreground">
+            {t.bilingual.body}
+          </p>
         </div>
+
+        {/* The same red flag, from one analysis, in both scripts. */}
+        {enFinding && arFinding && (
+          <div className="reveal mt-12 grid gap-6 lg:grid-cols-2">
+            <div dir="ltr" lang="en">
+              <p className="mb-3 font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+                {enDict.nav.english}
+              </p>
+              <FindingCard finding={enFinding} dict={enDict} />
+            </div>
+            <div dir="rtl" lang="ar">
+              <p className="mb-3 font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+                {arDict.nav.arabic}
+              </p>
+              <FindingCard finding={arFinding} dict={arDict} />
+            </div>
+          </div>
+        )}
       </div>
     </section>
   );

@@ -404,6 +404,10 @@ export const en = {
       specimenLabel: "Example analysis",
       specimenNote: "Illustrative sample, not a live scan.",
     },
+    brandWall: {
+      label:
+        "You have already agreed to the terms of every one of these. That is the point.",
+    },
     catch: {
       title: "What the fine print hides",
       subtitle:

@@ -252,14 +252,15 @@ export function Scanner() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 pt-16 pb-24 sm:pt-24">
+    <section className="bg-grid relative border-b border-border/60">
+      <div className="mx-auto w-full max-w-3xl px-4 pt-16 pb-24 sm:pt-24">
       <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
         {dict.hero.badge}
       </p>
-      <h1 className="mt-4 text-3xl font-semibold tracking-[-0.02em] sm:text-4xl">
+      <h1 className="mt-4 text-3xl font-semibold leading-[1.1] tracking-[-0.02em] sm:text-4xl lg:text-5xl">
         {dict.hero.title}
       </h1>
-      <p className="mt-3 max-w-[56ch] text-muted-foreground">
+      <p className="mt-4 max-w-[56ch] text-base leading-relaxed text-muted-foreground sm:text-lg">
         {dict.hero.subtitle}
       </p>
 
@@ -268,20 +269,20 @@ export function Scanner() {
           e.preventDefault();
           analyze();
         }}
-        className="mt-8 w-full"
+        className="mt-9 w-full"
       >
-        <div className="flex items-center gap-2 rounded-md border border-input bg-card p-1.5 transition focus-within:ring-2 focus-within:ring-ring">
-          <Search className="ms-2 h-4 w-4 shrink-0 text-muted-foreground" />
+        <div className="flex items-center gap-2 rounded-lg border border-input bg-card p-2 transition focus-within:border-ring focus-within:ring-2 focus-within:ring-ring">
+          <Search className="ms-2.5 h-5 w-5 shrink-0 text-muted-foreground" />
           <input
             ref={inputRef}
             value={url}
             onChange={(e) => setUrl(e.target.value)}
             placeholder={dict.hero.placeholder}
             dir="ltr"
-            className="min-w-0 flex-1 bg-transparent px-1 font-mono text-sm outline-none placeholder:font-sans placeholder:text-muted-foreground"
+            className="min-w-0 flex-1 bg-transparent px-1 font-mono text-base outline-none placeholder:font-sans placeholder:text-muted-foreground"
             aria-label={dict.hero.placeholder}
           />
-          <Button type="submit" size="sm" disabled={!canSubmit}>
+          <Button type="submit" disabled={!canSubmit}>
             {dict.hero.analyze}
           </Button>
         </div>
@@ -291,7 +292,7 @@ export function Scanner() {
         <p className="mt-3 text-sm text-[hsl(var(--risk-high))]">{error}</p>
       )}
 
-      <div className="mt-4 flex flex-wrap items-center gap-2">
+      <div className="mt-5 flex flex-wrap items-center gap-2">
         <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
           {dict.hero.examplesLabel}
         </span>
@@ -353,6 +354,7 @@ export function Scanner() {
           </AccordionItem>
         </Accordion>
       </div>
-    </div>
+      </div>
+    </section>
   );
 }

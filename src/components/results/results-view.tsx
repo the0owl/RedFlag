@@ -160,8 +160,13 @@ export function ResultsView({
        * rather than by five identical boxes.
        */}
 
-      {/* 1. Hero: the score, the verdict, and what was scanned */}
-      <section className="rounded-lg border border-border bg-card">
+      {/* 1. Hero: the score, the verdict, and what was scanned. Severity rides
+          the leading edge as a 2px rule, the same cue the finding cards use, so
+          the whole report's risk level reads before a word of it. */}
+      <section
+        className="overflow-hidden rounded-lg border border-border border-s-2 bg-card"
+        style={{ borderInlineStartColor: `hsl(var(--risk-${level}))` }}
+      >
         <div className="flex flex-col items-center gap-6 p-6 text-center sm:flex-row sm:items-center sm:gap-8 sm:p-8 sm:text-start">
           <ScoreDial score={result.toxicity_score} className="shrink-0" />
           <div className="min-w-0">
