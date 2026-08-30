@@ -101,6 +101,38 @@ interface Slide {
 Facts are **inlined into the pack**, not referenced by id alone. A pack opened
 six months later still shows what the numbers meant when it was drafted.
 
+### 4.1 Storage — one studio, two environments
+
+The studio must work **on the deployed site and in a local browser**, so a pack
+cannot simply be a file: Vercel's filesystem is read-only at runtime. Packs go
+behind a `StudioStore` interface with two implementations, selected exactly the
+way `getDb()` picks its backend (`isSupabaseConfigured() && hasServiceRole()`):
+
+| | `SupabaseStudioStore` | `FileStudioStore` |
+| --- | --- | --- |
+| When | Supabase configured (deployed **and** local with real env) | mock-db mode / no service role |
+| Packs | `content_packs` table, `pack jsonb` | `content/packs/<slug>.json` |
+| Plates | `studio-assets` private storage bucket | `content/packs/<slug>/assets/*.png` |
+
+```ts
+interface StudioStore {
+  listPacks(): Promise<PackSummary[]>;
+  getPack(slug: string): Promise<ContentPack | null>;
+  savePack(pack: ContentPack): Promise<void>;
+  deletePack(slug: string): Promise<void>;
+  putAsset(slug: string, name: string, bytes: Uint8Array): Promise<string>;
+  readAsset(slug: string, name: string): Promise<{ bytes: Uint8Array; mime: string } | null>;
+}
+```
+
+Both stores expose plates through one app route,
+`/studio/asset/[slug]/[name]`, superadmin-gated, so the canvas loads a plate the
+same way in both environments and no signed-URL handling reaches the renderer.
+
+Because a local dev server with the real Supabase env selects the Supabase store,
+**packs drafted locally appear on the deployed studio and vice versa** — one
+library, two front doors. The CLI uses the same selection rule.
+
 ## 5. Grounding — enforced, not requested
 
 Prompt instructions alone do not stop a model writing "73% of apps". Three
@@ -167,7 +199,8 @@ A **second, independent provider** (a different service from the chat model, not
 just a different model on the same one), stored on the same single
 `admin_settings` row.
 
-`supabase/migrations/0007_image_provider.sql`:
+`supabase/migrations/0007_content_studio.sql` (image provider columns, plus the
+`content_packs` table and `studio-assets` bucket from §4.1):
 
 ```sql
 alter table public.admin_settings
@@ -401,7 +434,8 @@ The parts that can lie:
 
 1. Extract `requestChatJson` (no behaviour change) — verify the analyzer still passes.
 2. Migration 0007 + admin settings plumbing + the image provider card on `/admin`.
-3. Tokens, pack schema, facts, validator — with tests, before any UI.
+3. Tokens, pack schema, `StudioStore` (both backends), facts, validator — with
+   tests, before any UI.
 4. Renderer + templates, previewed through `/studio` as they land.
 5. Copy generation, then image generation.
 6. The Claude skill and the CLI last, once the pack format has stopped moving.
