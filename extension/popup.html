@@ -1,12 +1,39 @@
 <!doctype html>
-<html>
-  <head><meta charset="utf-8" /><link rel="stylesheet" href="popup.css" /></head>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="stylesheet" href="popup.css" />
+  </head>
   <body>
-    <header><strong>RedFlag</strong><span id="plan"></span></header>
-    <label class="row"><span>Auto scan</span>
-      <input type="checkbox" id="mode" /></label>
-    <button id="scan">Scan this site</button>
-    <section id="result"></section>
+    <header class="topbar">
+      <span class="brand">
+        <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            d="M7 3.5h11.2c.62 0 .96.72.57 1.2L14.9 9.4a1 1 0 0 0 0 1.25l3.87 4.7c.39.48.05 1.2-.57 1.2H7z"
+            fill="var(--brand)"
+          />
+          <rect x="4" y="2.5" width="2.6" height="19" rx="1.3" fill="currentColor" />
+        </svg>
+        <span class="brand-word">ItsFlag<span class="brand-ai">AI</span></span>
+      </span>
+      <span id="plan" class="plan"></span>
+    </header>
+
+    <!-- The report reads first: score, then the at-a-glance tally, then the
+         link out to the full scan. Controls sit below it. -->
+    <section id="result" class="result"></section>
+
+    <footer class="controls">
+      <button id="scan" class="btn-primary">Scan this site</button>
+      <label class="row">
+        <span class="row-label">Auto scan</span>
+        <span class="switch">
+          <input type="checkbox" id="mode" />
+          <span class="switch-track" aria-hidden="true"></span>
+        </span>
+      </label>
+    </footer>
+
     <script type="module" src="popup.js"></script>
   </body>
 </html>

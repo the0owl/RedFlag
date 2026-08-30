@@ -110,20 +110,24 @@ export async function signUpWithPassword(
   const invalid = validateSignUpInput({ username, email, password, confirm });
   if (invalid) return { error: invalid };
 
-  // Availability check needs the database, so it runs here rather than in the
+  // Availability checks need the database, so they run here rather than in the
   // pure validator — and before signUp, so a rejected submission never leaves
-  // a half-made auth user behind.
+  // a half-made auth user behind. Username first, matching the field order.
   const normalized = normalizeUsername(username)!; // validated non-null above
   if (await getDb().getUserByUsername(normalized)) {
     return { error: "usernameUnavailable" };
   }
+  // A closed account keeps its auth identity, so its address stays taken.
+  if (await getDb().getUserByEmail(email)) {
+    return { error: "emailInUse" };
+  }
 
   if (usingMockDb()) {
-    const db = getDb();
-    const existing = await db.getUserByEmail(email);
-    const user =
-      existing ??
-      (await db.ensureUser({ id: crypto.randomUUID(), email, username: normalized }));
+    const user = await getDb().ensureUser({
+      id: crypto.randomUUID(),
+      email,
+      username: normalized,
+    });
     setMockSession(user.id);
     redirect("/");
   }
@@ -138,6 +142,12 @@ export async function signUpWithPassword(
     },
   });
   if (error) return { error: mapAuthError(error) };
+  // Anti-enumeration: for an address that already has an account, Supabase
+  // reports success with a decoy user carrying no identities, and creates
+  // nothing. The check above misses those duplicates whose sign-up was never
+  // confirmed, since they have no `users` row yet — this catches them, so the
+  // form doesn't promise a confirmation mail that will never arrive.
+  if (data.user?.identities?.length === 0) return { error: "emailInUse" };
   if (!data.session) return { pendingConfirmation: true, email };
   redirect("/");
 }

@@ -84,7 +84,7 @@ describe("signUpWithPassword", () => {
     // "Confirm email" ON: account created, session withheld. This is the case
     // that used to redirect into a bounce.
     signUp.mockResolvedValue({
-      data: { user: { id: "u1" }, session: null },
+      data: { user: { id: "u1", identities: [{ id: "i1" }] }, session: null },
       error: null,
     });
 
@@ -122,6 +122,47 @@ describe("signUpWithPassword", () => {
       state: { error: "usernameUnavailable" },
     });
     expect(signUp).not.toHaveBeenCalled();
+  });
+
+  it("rejects an email that already has an account before calling Supabase", async () => {
+    getUserByEmail.mockResolvedValue({ id: "other", deleted_at: null });
+    expect(await run(signUpWithPassword, CREDENTIALS)).toEqual({
+      state: { error: "emailInUse" },
+    });
+    expect(signUp).not.toHaveBeenCalled();
+  });
+
+  it("treats a closed account's email as taken, since its auth identity remains", async () => {
+    getUserByEmail.mockResolvedValue({ id: "other", deleted_at: "2026-01-01T00:00:00Z" });
+    expect(await run(signUpWithPassword, CREDENTIALS)).toEqual({
+      state: { error: "emailInUse" },
+    });
+    expect(signUp).not.toHaveBeenCalled();
+  });
+
+  it("reports the username first when both it and the email are taken", async () => {
+    // Matches the on-screen field order, so the reported error is the topmost
+    // bad field rather than whichever lookup happened to run.
+    getUserByUsername.mockResolvedValue({ id: "other" });
+    getUserByEmail.mockResolvedValue({ id: "other" });
+    expect(await run(signUpWithPassword, CREDENTIALS)).toEqual({
+      state: { error: "usernameUnavailable" },
+    });
+  });
+
+  it("reads an empty identities array as an already-registered email", async () => {
+    // Anti-enumeration: for a duplicate address Supabase returns success with a
+    // decoy user and no identities. Without this the form would claim a
+    // confirmation mail was sent for an account that was never created.
+    signUp.mockResolvedValue({
+      data: { user: { id: "u1", identities: [] }, session: null },
+      error: null,
+    });
+
+    expect(await run(signUpWithPassword, CREDENTIALS)).toEqual({
+      state: { error: "emailInUse" },
+    });
+    expect(redirect).not.toHaveBeenCalled();
   });
 
   it("passes the username to Supabase as metadata", async () => {
