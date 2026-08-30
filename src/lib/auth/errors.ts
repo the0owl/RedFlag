@@ -24,6 +24,8 @@ export type AuthErrorCode =
   | "emailRateLimited"
   | "emailSendFailed"
   | "emailNotConfirmed"
+  | "resetUnavailable"
+  | "resetExpired"
   | "unknownError";
 
 /**
@@ -67,6 +69,26 @@ export function validateSignInInput(
   password: string,
 ): AuthErrorCode | null {
   if (!identifier.trim() || !password) return "invalidCredentials";
+  return null;
+}
+
+/** A reset request only needs a plausible address; the mailer decides the rest. */
+export function validateResetInput(email: string): AuthErrorCode | null {
+  if (!looksLikeEmail(email.trim())) return "invalidEmail";
+  return null;
+}
+
+/**
+ * Setting a password from a recovery link. Unlike a change from the profile
+ * there is no current password to compare against — possession of the mailed
+ * link is the proof — so only length and confirmation are checkable here.
+ */
+export function validateNewPassword(input: {
+  password: string;
+  confirm: string;
+}): AuthErrorCode | null {
+  if (input.password.length < PASSWORD_MIN_LENGTH) return "passwordTooShort";
+  if (input.password !== input.confirm) return "passwordMismatch";
   return null;
 }
 

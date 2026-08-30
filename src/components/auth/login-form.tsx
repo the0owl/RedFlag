@@ -47,7 +47,14 @@ export function LoginForm({ supabaseEnabled }: { supabaseEnabled: boolean }) {
   const t = dict.auth;
   const searchParams = useSearchParams();
   const redirectTo = searchParams.get("redirect") || "/";
-  const oauthError = searchParams.get("error") === "oauth";
+  // Failures that happened on another route and redirected back here.
+  const urlError = searchParams.get("error");
+  const urlErrorText =
+    urlError === "oauth"
+      ? t.oauthError
+      : urlError === "resetExpired"
+        ? t.resetExpired
+        : null;
 
   const [method, setMethod] = useState<"password" | "otp">("password");
   const [googlePending, startGoogle] = useTransition();
@@ -77,25 +84,23 @@ export function LoginForm({ supabaseEnabled }: { supabaseEnabled: boolean }) {
 
   return (
     <div className="space-y-6">
-      {supabaseEnabled && (
-        <>
-          <Button
-            type="button"
-            variant="outline"
-            className="w-full"
-            onClick={signInWithGoogle}
-            disabled={googlePending}
-          >
-            {googlePending ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <GoogleMark />
-            )}
-            {t.continueWithGoogle}
-          </Button>
+      {urlErrorText && <AuthError message={urlErrorText} />}
 
-          {oauthError && <AuthError message={t.oauthError} />}
-        </>
+      {supabaseEnabled && (
+        <Button
+          type="button"
+          variant="outline"
+          className="w-full"
+          onClick={signInWithGoogle}
+          disabled={googlePending}
+        >
+          {googlePending ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <GoogleMark />
+          )}
+          {t.continueWithGoogle}
+        </Button>
       )}
 
       {supabaseEnabled && anyEmailMethod && (

@@ -6,10 +6,12 @@ import { getDb, usingMockDb } from "@/lib/db";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { APP_URL } from "@/lib/env";
 import { normalizeUsername } from "@/lib/account/username";
-import { MOCK_SESSION_COOKIE } from "./session";
+import { MOCK_SESSION_COOKIE, getSession } from "./session";
 import { normalizeOtpCode } from "./otp";
 import {
   mapAuthError,
+  validateNewPassword,
+  validateResetInput,
   validateSignInInput,
   validateSignUpInput,
 } from "./errors";
@@ -22,7 +24,9 @@ export interface AuthState {
    * navigating, because there is nothing to navigate to yet.
    */
   pendingConfirmation?: boolean;
-  /** Address the confirmation mail went to, echoed back in that notice. */
+  /** A password-recovery link is out; the form shows a sent notice. */
+  resetSent?: boolean;
+  /** Address the confirmation or recovery mail went to, echoed back in that notice. */
   email?: string;
 }
 
@@ -149,6 +153,63 @@ export async function signUpWithPassword(
   // form doesn't promise a confirmation mail that will never arrive.
   if (data.user?.identities?.length === 0) return { error: "emailInUse" };
   if (!data.session) return { pendingConfirmation: true, email };
+  redirect("/");
+}
+
+/**
+ * Mail a password-recovery link. It lands on /auth/callback, which exchanges
+ * its code for a session and then continues to /reset-password.
+ *
+ * The reply is the same whether or not the address has an account. Supabase
+ * reports success either way, and our own `users` table has no row for a
+ * sign-up that was never confirmed — so a "no such account" notice would be
+ * wrong for real users, not just unhelpful to probing ones.
+ */
+export async function requestPasswordReset(
+  _prev: AuthState,
+  formData: FormData,
+): Promise<AuthState> {
+  const email = String(formData.get("email") || "").trim();
+  const invalid = validateResetInput(email);
+  if (invalid) return { error: invalid };
+
+  // Mock mode has no mailer, so there is no link to follow.
+  if (usingMockDb()) return { error: "resetUnavailable" };
+
+  const supabase = createSupabaseServerClient();
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: `${APP_URL}/auth/callback?next=/reset-password`,
+  });
+  if (error) return { error: mapAuthError(error) };
+  return { resetSent: true, email };
+}
+
+/**
+ * Set a new password on the session the recovery link created.
+ *
+ * No current password is asked for — the mailed link is the proof — so the
+ * other sessions are signed out once the change lands: a reset prompted by a
+ * compromise has to evict whoever prompted it.
+ */
+export async function resetPassword(
+  _prev: AuthState,
+  formData: FormData,
+): Promise<AuthState> {
+  const password = String(formData.get("password") || "");
+  const confirm = String(formData.get("confirm") || "");
+  const invalid = validateNewPassword({ password, confirm });
+  if (invalid) return { error: invalid };
+
+  if (usingMockDb()) return { error: "resetUnavailable" };
+
+  // No session means the link expired or was already spent. Say so, rather
+  // than letting updateUser fail with its own untranslated message.
+  if (!(await getSession())) return { error: "resetExpired" };
+
+  const supabase = createSupabaseServerClient();
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) return { error: mapAuthError(error) };
+  await supabase.auth.signOut({ scope: "others" });
   redirect("/");
 }
 

@@ -10,29 +10,8 @@ const RISK = {
   high: { label: "High risk", verdict: "Serious red flags detected. Proceed with caution." },
 };
 const SEV_LABEL = { low: "Low", medium: "Medium", high: "High" };
-const SEV_RANK = { low: 0, medium: 1, high: 2 };
 // Tally chips read worst-first, as on the site.
 const CHIP_ORDER = ["high", "medium", "low"];
-
-// Mirrors dict.categories on the site. Unknown keys (older scans that stored
-// free text) fall through to the raw value, same as categoryLabel() does.
-const CATEGORY = {
-  "data-sharing": "Data sharing",
-  tracking: "Tracking & cookies",
-  "content-license": "Content license",
-  arbitration: "Arbitration & disputes",
-  "class-action-waiver": "Class-action waiver",
-  billing: "Billing & payments",
-  "terms-changes": "Terms changes",
-  "data-retention": "Data retention",
-  liability: "Liability & warranties",
-  other: "Other",
-};
-
-// The glance list is a summary, not the report: the top few flags by severity,
-// with the rest behind "show more". The list also scrolls internally, so an
-// unusually long title can never push the CTA off screen.
-const MAX_ROWS = 4;
 
 function riskLevel(score) {
   if (score >= 67) return "high";
@@ -126,8 +105,9 @@ function heroHtml(result, level) {
 }
 
 /**
- * 2. At a glance: a severity tally plus one ruled line per red flag, worst
- * first. A table of contents for the full report, not a stack of cards.
+ * 2. At a glance: the severity tally on its own. The per-flag titles that used
+ * to sit here wrapped badly at popup width and read as noise; the full list
+ * belongs in the report on the website.
  */
 function glanceHtml(findings) {
   const counts = { low: 0, medium: 0, high: 0 };
@@ -142,35 +122,19 @@ function glanceHtml(findings) {
     })
     .join("");
 
-  const rows = [...findings]
-    .sort((a, b) => (SEV_RANK[b.severity] ?? 0) - (SEV_RANK[a.severity] ?? 0))
-    .slice(0, MAX_ROWS)
-    .map((f) => `
-      <li>
-        <span class="label">${esc(CATEGORY[f.category] || f.category || "Other")} ·
-          <span style="color:hsl(var(--risk-${f.severity}))">${SEV_LABEL[f.severity] || esc(f.severity)}</span>
-        </span>
-        <p class="glance-title">${esc(f.title)}</p>
-      </li>`)
-    .join("");
-
   return `
     <div class="glance-head">
       <span class="label">At a glance</span>
       <span class="tally">${tally}</span>
-    </div>
-    <div class="glance-scroll"><ul class="glance">${rows}</ul></div>`;
+    </div>`;
 }
 
 /** 3. The way out to the full scan on the website. */
-function showMoreHtml(result, hidden) {
+function showMoreHtml(result) {
   const url = result.scanId ? `${BASE_URL}/scan/${result.scanId}` : BASE_URL;
-  const label = hidden > 0
-    ? `Show ${hidden} more · read full scan`
-    : "Read the full scan";
   return `
     <a class="btn-outline show-more" href="${url}" target="_blank" rel="noopener">
-      ${label}
+      Show the full scan
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg>
     </a>`;
 }
@@ -195,10 +159,7 @@ function renderResult(result) {
     : `<div class="glance-head"><span class="label">At a glance</span></div>
        <div class="empty">No red flags found.</div>`;
 
-  el.innerHTML =
-    heroHtml(result, level) +
-    glance +
-    showMoreHtml(result, Math.max(0, findings.length - MAX_ROWS));
+  el.innerHTML = heroHtml(result, level) + glance + showMoreHtml(result);
 }
 
 async function refresh() {

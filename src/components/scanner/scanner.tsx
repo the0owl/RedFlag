@@ -15,6 +15,8 @@ import {
   AccordionContent,
 } from "@/components/ui/accordion";
 import { LoadingState } from "./loading-state";
+import { QuickTargets } from "./quick-targets";
+import { RecentScans, type RecentScan } from "./recent-scans";
 import { ResultsView } from "@/components/results/results-view";
 import { BackButton } from "@/components/layout/back-button";
 import type { AnalysisResult } from "@/lib/types";
@@ -79,7 +81,12 @@ async function readNdjson(
   flush("\n");
 }
 
-export function Scanner() {
+export function Scanner({
+  recentScans = [],
+}: {
+  /** Fetched on the server by the page so the strip needs no client request. */
+  recentScans?: RecentScan[];
+}) {
   const { dict, locale } = useI18n();
   const router = useRouter();
 
@@ -251,9 +258,22 @@ export function Scanner() {
     );
   }
 
+  /**
+   * Load a domain into the search box without submitting. A stray tap on the
+   * target grid must never spend a credit, so this mirrors the example chips:
+   * fill, scroll the control into view, focus.
+   */
+  function pickTarget(domain: string) {
+    setUrl(domain);
+    setError(null);
+    inputRef.current?.scrollIntoView({ block: "center", behavior: "smooth" });
+    inputRef.current?.focus();
+  }
+
   return (
-    <section className="bg-grid relative border-b border-border/60">
-      <div className="mx-auto w-full max-w-3xl px-4 pt-16 pb-24 sm:pt-24">
+    <>
+      <section className="bg-grid relative border-b border-border/60">
+        <div className="mx-auto w-full max-w-3xl px-4 pb-16 pt-16 sm:pt-24">
       <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
         {dict.hero.badge}
       </p>
@@ -355,6 +375,21 @@ export function Scanner() {
         </Accordion>
       </div>
       </div>
-    </section>
+      </section>
+
+      <QuickTargets
+        label={dict.hero.quickLabel}
+        title={dict.hero.quickTitle}
+        note={dict.hero.quickNote}
+        onPick={pickTarget}
+      />
+
+      <RecentScans
+        items={recentScans}
+        title={dict.hero.recentTitle}
+        allLabel={dict.hero.recentAll}
+        flagsLabel={dict.hero.recentFlags}
+      />
+    </>
   );
 }

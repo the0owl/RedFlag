@@ -10,19 +10,32 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  * silently broken.
  */
 
-const { redirect, signUp, signInWithPassword: signIn } = vi.hoisted(() => ({
-  redirect: vi.fn((to: string) => {
-    throw Object.assign(new Error(`REDIRECT ${to}`), { redirectTo: to });
-  }),
-  signUp: vi.fn(),
-  signInWithPassword: vi.fn(),
-}));
+const { redirect, signUp, signInWithPassword: signIn, resetPasswordForEmail, updateUser, signOut } =
+  vi.hoisted(() => ({
+    redirect: vi.fn((to: string) => {
+      throw Object.assign(new Error(`REDIRECT ${to}`), { redirectTo: to });
+    }),
+    signUp: vi.fn(),
+    signInWithPassword: vi.fn(),
+    resetPasswordForEmail: vi.fn(),
+    updateUser: vi.fn(),
+    signOut: vi.fn(),
+  }));
 
 vi.mock("next/navigation", () => ({ redirect }));
 vi.mock("next/headers", () => ({ cookies: () => ({ set: vi.fn(), delete: vi.fn() }) }));
-vi.mock("./session", () => ({ MOCK_SESSION_COOKIE: "rf_mock_session" }));
+const { getSession } = vi.hoisted(() => ({ getSession: vi.fn() }));
+vi.mock("./session", () => ({ MOCK_SESSION_COOKIE: "rf_mock_session", getSession }));
 vi.mock("@/lib/supabase/server", () => ({
-  createSupabaseServerClient: () => ({ auth: { signUp, signInWithPassword: signIn } }),
+  createSupabaseServerClient: () => ({
+    auth: {
+      signUp,
+      signInWithPassword: signIn,
+      resetPasswordForEmail,
+      updateUser,
+      signOut,
+    },
+  }),
 }));
 const { getUserByUsername, getUserByEmail } = vi.hoisted(() => ({
   getUserByUsername: vi.fn(),
@@ -34,7 +47,8 @@ vi.mock("@/lib/db", () => ({
   getDb: () => ({ getUserByUsername, getUserByEmail }),
 }));
 
-const { signUpWithPassword, signInWithPassword } = await import("./actions");
+const { signUpWithPassword, signInWithPassword, requestPasswordReset, resetPassword } =
+  await import("./actions");
 
 function form(fields: Record<string, string>): FormData {
   const fd = new FormData();
@@ -68,6 +82,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   getUserByUsername.mockResolvedValue(null); // username free by default
   getUserByEmail.mockResolvedValue(null); // no matching (or closed) account by default
+  getSession.mockResolvedValue({ id: "u1", email: "new@example.com" }); // recovery session live
 });
 
 describe("signUpWithPassword", () => {
@@ -181,6 +196,97 @@ describe("signUpWithPassword", () => {
   it("clears back to a blank form on the restart intent", async () => {
     expect(await run(signUpWithPassword, { intent: "restart" })).toEqual({ state: {} });
     expect(signUp).not.toHaveBeenCalled();
+  });
+});
+
+describe("requestPasswordReset", () => {
+  it("mails a recovery link pointing at the reset page", async () => {
+    resetPasswordForEmail.mockResolvedValue({ error: null });
+
+    expect(await run(requestPasswordReset, { email: "sara@b.co" })).toEqual({
+      state: { resetSent: true, email: "sara@b.co" },
+    });
+    expect(resetPasswordForEmail).toHaveBeenCalledWith("sara@b.co", {
+      redirectTo: expect.stringContaining("/auth/callback?next=/reset-password"),
+    });
+  });
+
+  it("reports the same result for an address with no account", async () => {
+    // Deliberate: Supabase reports success either way, and our users table has
+    // no row for an unconfirmed sign-up, so a "no such account" notice would be
+    // wrong for real users.
+    getUserByEmail.mockResolvedValue(null);
+    resetPasswordForEmail.mockResolvedValue({ error: null });
+
+    expect(await run(requestPasswordReset, { email: "ghost@b.co" })).toEqual({
+      state: { resetSent: true, email: "ghost@b.co" },
+    });
+  });
+
+  it("rejects a malformed address without mailing anything", async () => {
+    expect(await run(requestPasswordReset, { email: "nobody" })).toEqual({
+      state: { error: "invalidEmail" },
+    });
+    expect(resetPasswordForEmail).not.toHaveBeenCalled();
+  });
+
+  it("localizes a Supabase failure", async () => {
+    resetPasswordForEmail.mockResolvedValue({
+      error: { code: "over_email_send_rate_limit", message: "email rate limit exceeded" },
+    });
+
+    expect(await run(requestPasswordReset, { email: "sara@b.co" })).toEqual({
+      state: { error: "emailRateLimited" },
+    });
+  });
+});
+
+describe("resetPassword", () => {
+  it("saves the new password and evicts the other sessions", async () => {
+    updateUser.mockResolvedValue({ error: null });
+    signOut.mockResolvedValue({ error: null });
+
+    expect(
+      await run(resetPassword, { password: "hunter22", confirm: "hunter22" }),
+    ).toEqual({ redirectTo: "/" });
+    expect(updateUser).toHaveBeenCalledWith({ password: "hunter22" });
+    // A reset prompted by a compromise has to log out whoever prompted it.
+    expect(signOut).toHaveBeenCalledWith({ scope: "others" });
+  });
+
+  it("rejects a short password without calling Supabase", async () => {
+    expect(await run(resetPassword, { password: "abc12", confirm: "abc12" })).toEqual({
+      state: { error: "passwordTooShort" },
+    });
+    expect(updateUser).not.toHaveBeenCalled();
+  });
+
+  it("rejects a mismatched confirmation without calling Supabase", async () => {
+    expect(await run(resetPassword, { password: "hunter22", confirm: "hunter23" })).toEqual({
+      state: { error: "passwordMismatch" },
+    });
+    expect(updateUser).not.toHaveBeenCalled();
+  });
+
+  it("reports an expired link when the recovery session is gone", async () => {
+    getSession.mockResolvedValue(null);
+
+    expect(
+      await run(resetPassword, { password: "hunter22", confirm: "hunter22" }),
+    ).toEqual({ state: { error: "resetExpired" } });
+    expect(updateUser).not.toHaveBeenCalled();
+  });
+
+  it("localizes a Supabase failure instead of redirecting", async () => {
+    updateUser.mockResolvedValue({
+      error: { code: "weak_password", message: "Password is too weak" },
+    });
+
+    expect(
+      await run(resetPassword, { password: "hunter22", confirm: "hunter22" }),
+    ).toEqual({ state: { error: "passwordTooShort" } });
+    expect(redirect).not.toHaveBeenCalled();
+    expect(signOut).not.toHaveBeenCalled();
   });
 });
 

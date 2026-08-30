@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   PASSWORD_MIN_LENGTH,
   mapAuthError,
+  validateNewPassword,
+  validateResetInput,
   validateSignInInput,
   validateSignUpInput,
 } from "./errors";
@@ -60,6 +62,39 @@ describe("validateSignUpInput", () => {
     expect(
       validateSignUpInput({ username: "sara_a", email: "bad", password: "x", confirm: "y" }),
     ).toBe("invalidEmail");
+  });
+});
+
+describe("validateResetInput", () => {
+  it("accepts a plausible address — Supabase decides whether it has an account", () => {
+    expect(validateResetInput("a@b.co")).toBeNull();
+    expect(validateResetInput("  a@b.co  ")).toBeNull();
+  });
+
+  it.each(["", "   ", "nobody", "@b.co", "a@"])("rejects the address %o", (email) => {
+    expect(validateResetInput(email)).toBe("invalidEmail");
+  });
+});
+
+describe("validateNewPassword", () => {
+  it("accepts a long enough, confirmed password", () => {
+    const pw = "x".repeat(PASSWORD_MIN_LENGTH);
+    expect(validateNewPassword({ password: pw, confirm: pw })).toBeNull();
+  });
+
+  it("reports a short password as short", () => {
+    const pw = "x".repeat(PASSWORD_MIN_LENGTH - 1);
+    expect(validateNewPassword({ password: pw, confirm: pw })).toBe("passwordTooShort");
+  });
+
+  it("reports mismatched confirmation", () => {
+    expect(validateNewPassword({ password: "hunter22", confirm: "hunter23" })).toBe(
+      "passwordMismatch",
+    );
+  });
+
+  it("checks length before confirmation", () => {
+    expect(validateNewPassword({ password: "x", confirm: "y" })).toBe("passwordTooShort");
   });
 });
 

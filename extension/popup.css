@@ -40,23 +40,8 @@
 
 * { box-sizing: border-box; }
 
-/* The popup sizes itself to the document; keep the page itself from ever
-   producing a second scrollbar outside the flag list. */
-html { overflow: hidden; }
-
 body {
   width: 400px;
-  /*
-   * Chrome caps a popup at 600px tall. Rather than let a long flag list push
-   * the "read the full scan" link below the fold, the body is a flex column
-   * with a ceiling and the flag list is the only scrolling region — so the
-   * score, the CTA and the controls are always on screen. Short states (no
-   * scan yet, signed out) still shrink to their content, because this is a
-   * max-height rather than a height.
-   */
-  max-height: 596px;
-  display: flex;
-  flex-direction: column;
   margin: 0;
   padding: 14px;
   font: 13px/1.5 system-ui, -apple-system, sans-serif;
@@ -77,7 +62,6 @@ body {
 /* Topbar --------------------------------------------------------------- */
 .topbar {
   display: flex;
-  flex-shrink: 0;
   align-items: center;
   justify-content: space-between;
   margin-bottom: 12px;
@@ -105,7 +89,6 @@ body {
 
 /* Controls, below the report ------------------------------------------- */
 .controls {
-  flex-shrink: 0;
   margin-top: 14px;
   border-top: 1px solid hsl(var(--border));
   padding-top: 12px;
@@ -178,16 +161,6 @@ body {
 .btn-outline svg { width: 14px; height: 14px; }
 
 /* Result --------------------------------------------------------------- */
-/* The report is the flexible middle: hero and CTA are fixed, the flag list
-   absorbs the overflow. */
-.result {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-height: 0;
-  overflow: hidden;
-}
-
 .empty {
   padding: 20px 12px;
   text-align: center;
@@ -199,7 +172,6 @@ body {
 
 /* 1. Score hero: dial + verdict, severity on the leading edge. */
 .hero {
-  flex-shrink: 0;
   overflow: hidden;
   border: 1px solid hsl(var(--border));
   border-inline-start-width: 2px;
@@ -267,15 +239,14 @@ body {
 .hero-src a:hover { text-decoration: underline; }
 .hero-date { flex-shrink: 0; }
 
-/* 2. At a glance: severity tally + one ruled line per risk. */
+/* 2. At a glance: the severity tally. */
 .glance-head {
   display: flex;
-  flex-shrink: 0;
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
   gap: 8px;
-  margin: 16px 0 10px;
+  margin: 16px 0 12px;
 }
 .tally { display: flex; flex-wrap: wrap; gap: 5px; }
 .pill {
@@ -290,34 +261,7 @@ body {
 }
 .pill-n { font-family: var(--mono); }
 
-/* Only this region scrolls, so the CTA below it never leaves the viewport. */
-.glance-scroll {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-.glance-scroll::-webkit-scrollbar { width: 6px; }
-.glance-scroll::-webkit-scrollbar-thumb {
-  border-radius: 999px;
-  background: hsl(var(--border));
-}
-
-.glance {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  border-top: 1px solid hsl(var(--border));
-}
-.glance li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 2px 8px;
-  padding: 8px 0;
-  border-bottom: 1px solid hsl(var(--border));
-}
-.glance-title { margin: 0; min-width: 0; flex: 1; font-size: 13px; line-height: 1.35; }
-
-/* 3. Link out to the full report. */
-.show-more { flex-shrink: 0; margin-top: 12px; }
+/* 3. Link out to the full report. Margins collapse against .glance-head's
+   bottom margin in the normal case, and space the "no red flags" note in the
+   clean-result case. */
+.show-more { margin-top: 12px; }

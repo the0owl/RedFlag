@@ -1,9 +1,10 @@
 import Link from "next/link";
-import { ArrowRight, Check } from "lucide-react";
+import { ArrowRight, Check, Plus } from "lucide-react";
 
 import { ScoreDial } from "@/components/results/score-dial";
 import { FindingCard } from "@/components/results/finding-card";
 import { BrandWall } from "@/components/landing/brand-wall";
+import { FinePrintTexture } from "@/components/landing/fine-print";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { buildSampleAnalysis } from "@/lib/analysis/samples";
@@ -43,9 +44,12 @@ export function Landing() {
       <Hero t={t} sample={sample} dict={dict} />
       <BrandWall label={t.brandWall.label} />
       <Catch t={t} />
+      <Stakes t={t} />
       <How t={t} />
+      <Breather t={t} />
       <Bilingual t={t} />
       <Pricing t={t} />
+      <Faq t={t} />
       <Closing t={t} />
     </>
   );
@@ -326,6 +330,93 @@ function Pricing({ t }: { t: T }) {
               </Button>
             </div>
           ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* Stakes. The page's only full-bleed section: a centred statement standing on
+   the fine-print texture, which is the argument the copy is making rather than a
+   decoration next to it. Every other section is left-aligned on a solid ground,
+   so this one carries the whole page's change of tempo on its own. */
+function Stakes({ t }: { t: T }) {
+  return (
+    <section className="relative overflow-hidden border-b border-border/60">
+      <FinePrintTexture />
+      <div className="relative mx-auto max-w-6xl px-4 py-24 lg:py-32">
+        <div className="mx-auto max-w-3xl text-center">
+          <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
+            {t.stakes.eyebrow}
+          </p>
+          <h2 className="mt-5 text-3xl font-semibold leading-[1.08] tracking-[-0.03em] text-foreground sm:text-4xl lg:text-5xl">
+            {t.stakes.title}
+          </h2>
+          <p className="mx-auto mt-6 max-w-[54ch] text-base leading-relaxed text-muted-foreground sm:text-lg">
+            {t.stakes.body}
+          </p>
+          {/* Inline underlined link, not a third pill: the page already has two
+              filled CTAs and a third would flatten the hierarchy between them. */}
+          <p className="mt-8">
+            <Link
+              href="/login"
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-foreground underline decoration-border underline-offset-4 transition-colors hover:decoration-foreground"
+            >
+              {t.stakes.cta}
+              <ArrowRight className="size-4 rtl:rotate-180" />
+            </Link>
+          </p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* Breather. One sentence, no CTA, deliberately almost empty. It exists to put
+   air between two of the densest sections on the page and to let the argument
+   land once without a component attached to it. */
+function Breather({ t }: { t: T }) {
+  return (
+    <section className="border-b border-border/60 bg-secondary/40">
+      <div className="mx-auto max-w-4xl px-4 py-20 lg:py-28">
+        <p className="text-balance text-center text-2xl font-medium leading-[1.25] tracking-[-0.02em] text-foreground sm:text-3xl lg:text-4xl">
+          {t.breather.line}
+        </p>
+      </div>
+    </section>
+  );
+}
+
+/* FAQ. Native `<details>` rather than the Radix accordion the scanner uses: this
+   is a server component, the questions must be in the HTML for crawlers, and
+   disclosure is the one interaction the platform already does correctly. No
+   client bundle is added to the public front door for five toggles. */
+function Faq({ t }: { t: T }) {
+  return (
+    <section className="border-b border-border/60">
+      <div className="mx-auto max-w-6xl px-4 py-20 lg:py-24">
+        <div className="grid gap-10 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)] lg:gap-20">
+          <h2 className="text-3xl font-semibold tracking-[-0.02em] text-foreground sm:text-4xl">
+            {t.faq.title}
+          </h2>
+          <div className="reveal divide-y divide-border border-t border-border">
+            {t.faq.items.map((item) => (
+              <details key={item.q} className="group">
+                {/* Padding lives on the summary, not the details, so the whole
+                    row is the tap target rather than just the text line. */}
+                <summary className="flex cursor-pointer list-none items-start justify-between gap-6 rounded py-5 text-base font-medium tracking-[-0.01em] text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+                  {item.q}
+                  <Plus
+                    className="mt-0.5 size-4 shrink-0 text-muted-foreground transition-transform duration-200 group-open:rotate-45"
+                    aria-hidden="true"
+                  />
+                </summary>
+                <p className="-mt-1 max-w-[68ch] pb-6 text-sm leading-relaxed text-muted-foreground">
+                  {item.a}
+                </p>
+              </details>
+            ))}
+          </div>
         </div>
       </div>
     </section>

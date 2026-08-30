@@ -100,6 +100,24 @@ export const en = {
       "Choose a username of 3 to 30 characters, using only letters, numbers and underscores.",
     usernameUnavailable: "That username isn't available. Try another.",
     passwordMismatch: "Those passwords don't match.",
+    // Forgotten-password recovery
+    forgotPassword: "Forgot password?",
+    resetTitle: "Reset your password",
+    resetDescription:
+      "Enter the email on your account and we'll send a link to set a new password.",
+    sendResetLink: "Send reset link",
+    resetLinkSent:
+      "If an account exists for {email}, we've sent a link to set a new password. The link expires in an hour.",
+    backToSignIn: "Back to sign in",
+    resetUnavailable: "Password reset isn't available in demo mode.",
+    resetExpired:
+      "That reset link has expired or was already used. Request a new one.",
+    newPasswordTitle: "Set a new password",
+    newPasswordDescription:
+      "Choose a new password. This signs out your other devices.",
+    newPasswordLabel: "New password",
+    confirmNewPasswordLabel: "Confirm new password",
+    saveNewPassword: "Save new password",
   },
   hero: {
     badge: "Detect legal, financial & privacy traps",
@@ -116,6 +134,13 @@ export const en = {
     tosTextLabel: "Or paste the policy text",
     tosTextPlaceholder: "Paste Terms of Service or Privacy Policy text here…",
     examplesLabel: "Try an example",
+    quickLabel: "Start here",
+    quickTitle: "Documents you have already accepted",
+    quickNote: "Tap one to load it into the box above.",
+    recentTitle: "Your recent scans",
+    recentAll: "All history",
+    recentFlags: "flags",
+    recentEmpty: "Nothing scanned yet. Your reports will collect here.",
   },
   loadingSteps: {
     connecting: "Connecting to servers…",
@@ -483,6 +508,40 @@ export const en = {
         ],
         cta: "Go Pro",
       },
+    },
+    stakes: {
+      eyebrow: "The document nobody finishes",
+      title: "Eleven thousand words. Ninety seconds of attention.",
+      body: "A Terms of Service runs longer than a novella and is written to be skimmed past. The clauses that cost you the most are never the ones near the top.",
+      cta: "Read one properly",
+    },
+    breather: {
+      line: "You already agreed. You just never read it.",
+    },
+    faq: {
+      title: "Questions",
+      items: [
+        {
+          q: "Is this legal advice?",
+          a: "No. ItsFlag is an analysis tool, not a law firm. It tells you what a document says and how unusual its clauses are. It does not tell you what to do about it.",
+        },
+        {
+          q: "Where does the score come from?",
+          a: "Each clause is checked against known patterns of consumer harm — data resale, forced arbitration, unilateral changes, liability caps — and weighted by severity into a single 0 to 100 figure. Every point is traceable to a quoted clause.",
+        },
+        {
+          q: "What if the document cannot be found automatically?",
+          a: "Paste the exact URL of the policy, or the full text itself. Discovery is a convenience, not a requirement.",
+        },
+        {
+          q: "Do you store the documents you read?",
+          a: "Scans are stored against your account so you can reopen them, compare them, and share a score card. You can delete your account and its scans at any time from your profile.",
+        },
+        {
+          q: "Does Arabic get the same analysis as English?",
+          a: "Yes. Findings and summaries are produced in the language you pick, with full right-to-left layout, from the same analysis of the same source text.",
+        },
+      ],
     },
     closing: {
       title: "Find out what you already agreed to.",
