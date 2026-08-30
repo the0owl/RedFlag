@@ -52,7 +52,7 @@ export default async function HistoryPage() {
           <div className="hidden items-center gap-4 border-b border-border pb-2 font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground sm:flex">
             <span className="min-w-0 flex-1">{dict.history.document}</span>
             <span className="w-32">{dict.history.date}</span>
-            <span className="w-24 text-end">{dict.history.score}</span>
+            <span className="w-36 text-end">{dict.history.score}</span>
             <span className="w-4" aria-hidden="true" />
           </div>
 
@@ -76,7 +76,10 @@ export default async function HistoryPage() {
                   <p className="hidden w-32 font-mono text-xs text-muted-foreground sm:block">
                     {formatDate(scan.created_at, locale)}
                   </p>
-                  <div className="flex w-24 items-center justify-end gap-3">
+                  {/* w-36, not w-24: the score and its severity pill share this
+                      cell, and "Medium" at a three-digit score needs 122px. A
+                      tighter column pushed the number left into the date. */}
+                  <div className="flex w-36 items-center justify-end gap-3">
                     <span
                       className="font-mono text-2xl font-semibold tabular-nums leading-none"
                       style={{ color: `hsl(var(--risk-${level}))` }}

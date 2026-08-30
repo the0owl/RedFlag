@@ -6,7 +6,6 @@ import { getServerI18n } from "@/lib/locale";
 import { Logo } from "@/components/brand/logo";
 import { LoginForm } from "@/components/auth/login-form";
 import { SiteFooter } from "@/components/layout/site-footer";
-import { ThemeToggle } from "@/components/layout/theme-toggle";
 
 export default async function LoginPage() {
   // Already signed in? Skip the form.
@@ -49,10 +48,6 @@ export default async function LoginPage() {
               <p className="mt-6 border-t border-border pt-4 text-xs leading-6 text-muted-foreground">
                 {dict.legal.consent}
               </p>
-            </div>
-
-            <div className="mt-6 flex justify-center lg:justify-start">
-              <ThemeToggle />
             </div>
           </section>
         </div>
