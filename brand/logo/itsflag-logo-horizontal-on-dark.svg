@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 176 48" width="176" height="48" role="img" aria-label="ItsFlag AI">
+  <title>ItsFlag AI — horizontal lockup (dark grounds)</title>
+  <g transform="translate(6 6) scale(1.125)">
+    <path d="M9.4 5H26l-4.01 6.58q-.99 1.62 0 3.24L26 21.4H9.4Z" fill="#EA5358"/>
+    <rect x="6" y="3" width="3.4" height="26" rx="1.7" fill="#F3F5F6"/>
+  </g>
+  <text x="44" y="32" font-family="Geist, 'Geist Sans', Inter, 'Helvetica Neue', Arial, sans-serif"
+        font-size="24" font-weight="600" letter-spacing="-0.55" fill="#F3F5F6">ItsFlag</text>
+  <text x="141" y="31" font-family="'Geist Mono', 'JetBrains Mono', ui-monospace, Consolas, monospace"
+        font-size="12" font-weight="500" letter-spacing="1.1" fill="#9CA3B0">AI</text>
+</svg>

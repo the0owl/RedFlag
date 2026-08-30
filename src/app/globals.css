@@ -116,9 +116,11 @@
     @apply bg-background text-foreground antialiased;
   }
 
-  /* Logical properties keep spacing correct under RTL */
+  /* Logical properties keep spacing correct under RTL. `start` rather than
+     `right`: in an RTL context they resolve to the same edge, and the logical
+     keyword cannot be wrong if the rule is ever widened. */
   [dir="rtl"] {
-    text-align: right;
+    text-align: start;
   }
 
   /* Tabular figures wherever a number is compared to another number. */
@@ -128,6 +130,31 @@
 }
 
 @layer utilities {
+  /*
+   * Severity label — "Low" / "Medium" / "High" on a chip.
+   *
+   * The brand rule is that anything a reader compares to another value takes
+   * the mono face, and a severity is compared by definition. But `--font-mono`
+   * is Geist Mono in both locales, and Geist Mono has no Arabic coverage: set
+   * "مرتفع" in it and the glyphs fall through to whatever monospace the OS
+   * happens to have, which is a different typeface on every machine. So the
+   * mono treatment applies to the Latin cut only and RTL keeps the Arabic sans.
+   * The digits beside the label are unaffected — those stay mono everywhere,
+   * because digits are exactly what Geist Mono is carried for.
+   */
+  .severity-label {
+    font-family: var(--font-mono), ui-monospace, SFMono-Regular, Menlo,
+      Consolas, monospace;
+    font-feature-settings: "tnum" 1, "ss01" 1;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  [dir="rtl"] .severity-label {
+    font-family: inherit;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
   .animate-fade-in {
     animation: fade-in 0.5s ease-out both;
   }

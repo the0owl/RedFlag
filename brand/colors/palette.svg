@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 660" width="960" height="660" role="img" aria-label="ItsFlag AI colour system">
+  <title>ItsFlag AI — colour system</title>
+  <style>
+    .h  { font-family: Geist, Inter, 'Helvetica Neue', Arial, sans-serif; font-weight: 600; }
+    .b  { font-family: Geist, Inter, 'Helvetica Neue', Arial, sans-serif; }
+    .m  { font-family: 'Geist Mono', ui-monospace, Consolas, monospace; letter-spacing: .06em; }
+  </style>
+
+  <rect width="960" height="660" fill="#FCFCFD"/>
+
+  <text class="h" x="48" y="44" font-size="15" fill="#171A21" letter-spacing="-0.2">Colour system</text>
+  <text class="m" x="912" y="44" text-anchor="end" font-size="10" fill="#616875">02 / COLOUR</text>
+  <text class="b" x="48" y="66" font-size="12" fill="#616875">One chroma, one meaning. Red is the flag — brand mark and high finding, nothing else.</text>
+
+  <!-- ── Core ─────────────────────────────────────────────── -->
+  <text class="m" x="48" y="100" font-size="10" fill="#616875">CORE</text>
+
+  <g>
+    <rect x="48" y="112" width="272" height="168" rx="10" fill="#C32228"/>
+    <text class="h" x="68" y="248" font-size="14" fill="#FFFFFF">Flag Red</text>
+    <text class="m" x="68" y="268" font-size="11" fill="#FFFFFF" opacity=".85">#C32228 · 358 70% 45%</text>
+    <text class="m" x="300" y="136" text-anchor="end" font-size="10" fill="#FFFFFF" opacity=".7">BRAND / HIGH</text>
+  </g>
+  <g>
+    <rect x="344" y="112" width="272" height="168" rx="10" fill="#171A21"/>
+    <text class="h" x="364" y="248" font-size="14" fill="#FCFCFD">Ink</text>
+    <text class="m" x="364" y="268" font-size="11" fill="#FCFCFD" opacity=".8">#171A21 · 220 18% 11%</text>
+    <text class="m" x="596" y="136" text-anchor="end" font-size="10" fill="#FCFCFD" opacity=".6">TEXT / ACTION</text>
+  </g>
+  <g>
+    <rect x="640" y="112" width="272" height="168" rx="10" fill="#FCFCFD" stroke="#DFE2E7"/>
+    <text class="h" x="660" y="248" font-size="14" fill="#171A21">Paper</text>
+    <text class="m" x="660" y="268" font-size="11" fill="#616875">#FCFCFD · 210 20% 99%</text>
+    <text class="m" x="892" y="136" text-anchor="end" font-size="10" fill="#616875">GROUND</text>
+  </g>
+
+  <!-- ── Severity ─────────────────────────────────────────── -->
+  <text class="m" x="48" y="322" font-size="10" fill="#616875">SEVERITY — TOXICITY SCORE 0–100</text>
+
+  <g>
+    <rect x="48" y="334" width="272" height="96" rx="10" fill="#207967"/>
+    <text class="h" x="68" y="372" font-size="13" fill="#FFFFFF">Verified Teal</text>
+    <text class="m" x="68" y="392" font-size="11" fill="#FFFFFF" opacity=".85">0–33 · LOW</text>
+    <text class="m" x="68" y="412" font-size="10" fill="#FFFFFF" opacity=".7">#207967 → #38B296 dark</text>
+  </g>
+  <g>
+    <rect x="344" y="334" width="272" height="96" rx="10" fill="#BA6108"/>
+    <text class="h" x="364" y="372" font-size="13" fill="#FFFFFF">Signal Amber</text>
+    <text class="m" x="364" y="392" font-size="11" fill="#FFFFFF" opacity=".85">34–66 · MEDIUM</text>
+    <text class="m" x="364" y="412" font-size="10" fill="#FFFFFF" opacity=".7">#BA6108 → #F69323 dark</text>
+  </g>
+  <g>
+    <rect x="640" y="334" width="272" height="96" rx="10" fill="#C32228"/>
+    <text class="h" x="660" y="372" font-size="13" fill="#FFFFFF">Flag Red</text>
+    <text class="m" x="660" y="392" font-size="11" fill="#FFFFFF" opacity=".85">67–100 · HIGH</text>
+    <text class="m" x="660" y="412" font-size="10" fill="#FFFFFF" opacity=".7">#C32228 → #EA5358 dark</text>
+  </g>
+
+  <!-- ── Neutrals, light ─────────────────────────────────── -->
+  <text class="m" x="48" y="472" font-size="10" fill="#616875">NEUTRALS — LIGHT</text>
+  <g>
+    <rect x="48"  y="484" width="164" height="44" rx="8" fill="#FFFFFF" stroke="#DFE2E7"/>
+    <rect x="224" y="484" width="164" height="44" rx="8" fill="#F0F2F4"/>
+    <rect x="400" y="484" width="164" height="44" rx="8" fill="#DFE2E7"/>
+    <rect x="576" y="484" width="164" height="44" rx="8" fill="#616875"/>
+    <rect x="752" y="484" width="160" height="44" rx="8" fill="#171A21"/>
+    <g class="m" font-size="9.5" fill="#616875">
+      <text x="48"  y="544">#FFFFFF card</text>
+      <text x="224" y="544">#F0F2F4 muted</text>
+      <text x="400" y="544">#DFE2E7 hairline</text>
+      <text x="576" y="544">#616875 subtext</text>
+      <text x="752" y="544">#171A21 ink</text>
+    </g>
+  </g>
+
+  <!-- ── Neutrals, dark ──────────────────────────────────── -->
+  <rect x="48" y="562" width="864" height="70" rx="10" fill="#0F1115"/>
+  <text class="m" x="64" y="586" font-size="10" fill="#9CA3B0">NEUTRALS — DARK</text>
+  <g>
+    <rect x="64"  y="596" width="150" height="22" rx="6" fill="#151719" stroke="#292C32"/>
+    <rect x="226" y="596" width="150" height="22" rx="6" fill="#222630"/>
+    <rect x="388" y="596" width="150" height="22" rx="6" fill="#292C32"/>
+    <rect x="550" y="596" width="150" height="22" rx="6" fill="#9CA3B0"/>
+    <rect x="712" y="596" width="184" height="22" rx="6" fill="#F3F5F6"/>
+  </g>
+  <g class="m" font-size="9" fill="#9CA3B0">
+    <text x="64"  y="628">#151719</text>
+    <text x="226" y="628">#222630</text>
+    <text x="388" y="628">#292C32</text>
+    <text x="550" y="628">#9CA3B0</text>
+    <text x="712" y="628">#F3F5F6</text>
+  </g>
+</svg>

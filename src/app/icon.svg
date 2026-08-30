@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" role="img" aria-label="ItsFlag">
+  <title>ItsFlag favicon — small-size cut: shallower swallowtail, heavier staff</title>
+  <!-- Transcribed from brand/logo/favicon.svg. Below 20px the notch closes up
+       and the staff needs mass, so this is optically corrected, not a scaled
+       copy of the primary mark. Do not replace it with itsflag-mark.svg. -->
+  <path d="M9.8 5H26.5l-3.4 6.5q-.8 1.5 0 3l3.4 6.5H9.8Z" fill="#C32228"/>
+  <rect x="5.5" y="3" width="4.3" height="26" rx="2.15" fill="#171A21"/>
+</svg>

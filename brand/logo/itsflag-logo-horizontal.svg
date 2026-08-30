@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 176 48" width="176" height="48" role="img" aria-label="ItsFlag AI">
+  <title>ItsFlag AI — horizontal lockup (light grounds)</title>
+  <!-- Mark: 36px cap-equivalent. Clear space = the staff width (3.4 units) on all sides. -->
+  <g transform="translate(6 6) scale(1.125)">
+    <path d="M9.4 5H26l-4.01 6.58q-.99 1.62 0 3.24L26 21.4H9.4Z" fill="#C32228"/>
+    <rect x="6" y="3" width="3.4" height="26" rx="1.7" fill="#171A21"/>
+  </g>
+  <!-- Wordmark stays Latin in every locale, including Arabic RTL layouts. -->
+  <text x="44" y="32" font-family="Geist, 'Geist Sans', Inter, 'Helvetica Neue', Arial, sans-serif"
+        font-size="24" font-weight="600" letter-spacing="-0.55" fill="#171A21">ItsFlag</text>
+  <text x="141" y="31" font-family="'Geist Mono', 'JetBrains Mono', ui-monospace, Consolas, monospace"
+        font-size="12" font-weight="500" letter-spacing="1.1" fill="#616875">AI</text>
+</svg>

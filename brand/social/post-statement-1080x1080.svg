@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1080" width="1080" height="1080" role="img" aria-label="ItsFlag AI statement post">
+  <title>ItsFlag AI — statement post (1080 × 1080, paper cut)</title>
+  <!--
+    TEMPLATE: statement / clause-quote post. The paper cut, so a feed alternates
+    light and dark instead of reading as one dark block.
+    EDIT: [KICKER], [STATEMENT] (max 4 lines, one word in Flag Red), [SOURCE].
+    RULE: exactly one red word per card. Two reds and neither means anything.
+  -->
+  <style>
+    .h { font-family: Geist, Inter, 'Helvetica Neue', Arial, sans-serif; font-weight: 600; }
+    .b { font-family: Geist, Inter, 'Helvetica Neue', Arial, sans-serif; }
+    .m { font-family: 'Geist Mono', ui-monospace, Consolas, monospace; letter-spacing: .1em; }
+  </style>
+
+  <rect width="1080" height="1080" fill="#FCFCFD"/>
+
+  <!-- Lockup -->
+  <g transform="translate(80 76)">
+    <g transform="scale(1.15)">
+      <path d="M9.4 5H26l-4.01 6.58q-.99 1.62 0 3.24L26 21.4H9.4Z" fill="#C32228"/>
+      <rect x="6" y="3" width="3.4" height="26" rx="1.7" fill="#171A21"/>
+    </g>
+    <text class="h" x="44" y="28" font-size="24" letter-spacing="-0.5" fill="#171A21">ItsFlag</text>
+    <text class="m" x="141" y="27" font-size="11" fill="#616875">AI</text>
+  </g>
+  <text class="m" x="1000" y="104" text-anchor="end" font-size="13" fill="#616875">01 / CLAUSE WATCH</text>
+
+  <path d="M80 148H1000" stroke="#DFE2E7" stroke-width="1"/>
+
+  <!-- [KICKER] -->
+  <text class="m" x="80" y="292" font-size="16" fill="#C32228">BURIED IN SECTION 14</text>
+
+  <!-- [STATEMENT] — 56px, 4 lines max, one word red -->
+  <g class="h" font-size="62" letter-spacing="-2" fill="#171A21">
+    <text x="80" y="404">They can change</text>
+    <text x="80" y="480">the terms at any</text>
+    <text x="80" y="556">time, without</text>
+    <text x="80" y="632" fill="#C32228">telling you.</text>
+  </g>
+
+  <!-- [SOURCE] -->
+  <text class="b" x="80" y="716" font-size="24" fill="#616875">Found in 61% of the top 500 sites we scanned.</text>
+
+  <!-- Quiet flag detail, bottom-right -->
+  <g transform="translate(806 780) scale(6)" opacity="0.10">
+    <path d="M9.4 5H26l-4.01 6.58q-.99 1.62 0 3.24L26 21.4H9.4Z" fill="#C32228"/>
+    <rect x="6" y="3" width="3.4" height="26" rx="1.7" fill="#171A21"/>
+  </g>
+
+  <path d="M80 964H1000" stroke="#DFE2E7" stroke-width="1"/>
+  <text class="m" x="80" y="1010" font-size="16" fill="#171A21">ITSFLAG.COM</text>
+  <text class="m" x="1000" y="1010" text-anchor="end" font-size="16" fill="#616875">READ THE FINE PRINT</text>
+</svg>

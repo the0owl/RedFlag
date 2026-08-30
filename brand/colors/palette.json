@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json.schemastore.org/base.json",
+  "name": "ItsFlag AI",
+  "system": "Evidence",
+  "version": "1.0.0",
+  "principle": "One chroma, one meaning. Red is the flag — it is the brand mark AND the high-severity finding, and it is used for nothing else. That is why the primary button is ink, not red: an action must never read as a warning.",
+  "core": {
+    "flag-red": {
+      "hex": "#C32228",
+      "hsl": "358 70% 45%",
+      "rgb": "195 34 40",
+      "role": "Brand mark + high risk (score 67–100). Never a button, never a link, never decoration.",
+      "onWhite": "5.9:1 (AA text, AAA large)",
+      "whiteOn": "5.9:1 (AA)"
+    },
+    "ink": {
+      "hex": "#171A21",
+      "hsl": "220 18% 11%",
+      "rgb": "23 26 33",
+      "role": "Text, staff of the mark, primary buttons. Cool near-black, never #000."
+    },
+    "paper": {
+      "hex": "#FCFCFD",
+      "hsl": "210 20% 99%",
+      "rgb": "252 252 253",
+      "role": "Page ground. Cool near-white, never #FFF (cards are #FFF, so they lift)."
+    }
+  },
+  "severity": {
+    "comment": "Toxicity score 0–100. Bands are fixed in src/lib/types.ts and must match anywhere the scale is drawn.",
+    "low": {
+      "band": "0–33",
+      "label": "Verified Teal",
+      "light": { "hex": "#207967", "hsl": "168 58% 30%" },
+      "dark": { "hex": "#38B296", "hsl": "166 52% 46%" }
+    },
+    "medium": {
+      "band": "34–66",
+      "label": "Signal Amber",
+      "light": { "hex": "#BA6108", "hsl": "30 92% 38%" },
+      "dark": { "hex": "#F69323", "hsl": "32 92% 55%" }
+    },
+    "high": {
+      "band": "67–100",
+      "label": "Flag Red",
+      "light": { "hex": "#C32228", "hsl": "358 70% 45%" },
+      "dark": { "hex": "#EA5358", "hsl": "358 78% 62%" }
+    }
+  },
+  "light": {
+    "background": { "hex": "#FCFCFD", "hsl": "210 20% 99%" },
+    "foreground": { "hex": "#171A21", "hsl": "220 18% 11%" },
+    "card": { "hex": "#FFFFFF", "hsl": "0 0% 100%" },
+    "muted": { "hex": "#F0F2F4", "hsl": "215 16% 95%" },
+    "muted-foreground": { "hex": "#616875", "hsl": "220 9% 42%" },
+    "border": { "hex": "#DFE2E7", "hsl": "220 13% 89%" },
+    "input": { "hex": "#D7DBE2", "hsl": "220 13% 86%" },
+    "brand": { "hex": "#C32228", "hsl": "358 70% 45%" },
+    "brand-foreground": { "hex": "#FFFFFF", "hsl": "0 0% 100%" }
+  },
+  "dark": {
+    "background": { "hex": "#0F1115", "hsl": "220 16% 7%" },
+    "foreground": { "hex": "#F3F5F6", "hsl": "210 16% 96%" },
+    "card": { "hex": "#151719", "hsl": "220 15% 9.5%" },
+    "muted": { "hex": "#222630", "hsl": "220 12% 15%" },
+    "muted-foreground": { "hex": "#9CA3B0", "hsl": "218 11% 65%" },
+    "border": { "hex": "#292C32", "hsl": "220 10% 18%" },
+    "input": { "hex": "#323740", "hsl": "220 10% 22%" },
+    "brand": { "hex": "#EA5358", "hsl": "358 78% 62%" },
+    "brand-foreground": { "hex": "#171A21", "hsl": "220 18% 11%" }
+  },
+  "rules": [
+    "Never introduce a fourth chroma. Teal, amber and red are the whole vocabulary.",
+    "Red is load-bearing: if something red is not the brand or a high finding, remove the red.",
+    "No gradients on the mark. Flat fills only.",
+    "Every severity colour is darkened past stock Tailwind so white text on a filled chip clears WCAG AA.",
+    "Source of truth is src/app/globals.css. This file mirrors it — if they disagree, globals.css wins."
+  ]
+}

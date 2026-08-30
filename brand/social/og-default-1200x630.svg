@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" role="img" aria-label="ItsFlag AI — Read the fine print, instantly.">
+  <title>ItsFlag AI — Open Graph / link preview (1200 × 630)</title>
+  <!--
+    TEMPLATE: default link preview. Used for og:image and twitter:image.
+    EDIT: [HEADLINE] two lines max, [SUBLINE] one line. Nothing else moves.
+  -->
+  <style>
+    .h { font-family: Geist, Inter, 'Helvetica Neue', Arial, sans-serif; font-weight: 600; }
+    .b { font-family: Geist, Inter, 'Helvetica Neue', Arial, sans-serif; }
+    .m { font-family: 'Geist Mono', ui-monospace, Consolas, monospace; letter-spacing: .1em; }
+  </style>
+  <defs>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0V40M0 40H40" fill="none" stroke="#F3F5F6" stroke-width="1" opacity="0.045"/>
+    </pattern>
+    <linearGradient id="fade" x1="1" y1="0" x2="0" y2="0">
+      <stop offset="0" stop-color="#C32228" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#C32228" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1200" height="630" fill="#0F1115"/>
+  <rect width="1200" height="630" fill="url(#grid)"/>
+
+  <!-- Oversized pennant bleeding off the right edge: brand at atmosphere scale -->
+  <g opacity="0.9">
+    <path d="M980 150H1330l-84.6 139q-20.9 34.2 0 68.4L1330 496H980Z" fill="url(#fade)"/>
+    <rect x="908" y="108" width="26" height="430" rx="13" fill="#F3F5F6" opacity="0.12"/>
+  </g>
+
+  <!-- Lockup -->
+  <g transform="translate(72 64)">
+    <g transform="scale(1.1)">
+      <path d="M9.4 5H26l-4.01 6.58q-.99 1.62 0 3.24L26 21.4H9.4Z" fill="#EA5358"/>
+      <rect x="6" y="3" width="3.4" height="26" rx="1.7" fill="#F3F5F6"/>
+    </g>
+    <text class="h" x="42" y="27" font-size="23" letter-spacing="-0.5" fill="#F3F5F6">ItsFlag</text>
+    <text class="m" x="135" y="26" font-size="11" fill="#9CA3B0">AI</text>
+  </g>
+
+  <!-- [HEADLINE] -->
+  <text class="h" x="72" y="322" font-size="66" letter-spacing="-2.2" fill="#F3F5F6">Read the fine print,</text>
+  <text class="h" x="72" y="392" font-size="66" letter-spacing="-2.2" fill="#EA5358">instantly.</text>
+
+  <!-- [SUBLINE] -->
+  <text class="b" x="72" y="446" font-size="21" fill="#9CA3B0">Terms &amp; privacy policies, scored 0–100 in plain language.</text>
+
+  <!-- Footer rail -->
+  <path d="M72 528H1128" stroke="#292C32" stroke-width="1"/>
+  <text class="m" x="72" y="562" font-size="13" fill="#F3F5F6">ITSFLAG.COM</text>
+  <text class="m" x="1128" y="562" text-anchor="end" font-size="13" fill="#9CA3B0">EN / العربية</text>
+</svg>

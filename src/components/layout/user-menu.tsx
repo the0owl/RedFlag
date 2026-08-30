@@ -134,8 +134,11 @@ export function UserMenu({
         </DropdownMenuItem>
 
         <DropdownMenuSeparator />
+        {/* Not red. Red is the flag: the mark and a high-severity finding, and
+            nothing else. Signing out is neither a warning nor a finding, and a
+            red menu item here would spend the one colour the product uses to
+            mean "this clause is dangerous" on a routine action. */}
         <DropdownMenuItem
-          className="text-[hsl(var(--risk-high))] focus:text-[hsl(var(--risk-high))]"
           onSelect={() => startTransition(() => void signOut())}
         >
           <LogOut />

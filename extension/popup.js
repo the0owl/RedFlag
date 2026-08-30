@@ -139,6 +139,41 @@ function showMoreHtml(result) {
     </a>`;
 }
 
+/**
+ * Signed-out view: a condensed version of the landing page pitch, so someone
+ * who just installed the extension knows what it does before being asked to
+ * sign in. Same claims as the site, three lines instead of five sections.
+ */
+function introHtml() {
+  const steps = [
+    "Finds the Terms of Service of the site you're on, and reads every clause.",
+    "Scores it 0 to 100, with each red flag quoted from the source text.",
+    "Warns you before you agree, on the pages that ask you to sign up.",
+  ];
+  return `
+    <section class="intro">
+      <p class="label">Terms of service analysis</p>
+      <h1 class="intro-title">Nobody reads the terms. We do.</h1>
+      <ol class="steps">
+        ${steps.map((s, i) => `
+          <li>
+            <span class="steps-n">${String(i + 1).padStart(2, "0")}</span>
+            <p class="steps-text">${s}</p>
+          </li>`).join("")}
+      </ol>
+    </section>
+    <a class="btn-primary btn-link" href="${BASE_URL}/login" target="_blank" rel="noopener">
+      Create a free account
+    </a>
+    <a class="btn-outline sign-in" href="${BASE_URL}/login" target="_blank" rel="noopener">
+      I already have an account
+    </a>
+    <p class="note">
+      Free to start, no card required. The extension uses your itsflag.com
+      session — sign in there, then reopen this popup.
+    </p>`;
+}
+
 function renderResult(result) {
   const el = $("result");
   if (!result) {
@@ -166,11 +201,14 @@ async function refresh() {
   const view = await send({ type: "get-view" });
   const { mode, plan, result } = view || {};
   if (!plan) {
-    $("plan").innerHTML = `<a href="${BASE_URL}/login" target="_blank">Sign in</a>`;
-    $("scan").disabled = true;
-    $("result").innerHTML = `<div class="empty">Sign in at itsflag.com to scan.</div>`;
+    // Nothing to scan with yet, so the pitch replaces both the report and the
+    // scan controls rather than sitting above a dead button.
+    $("plan").textContent = "";
+    $("controls").hidden = true;
+    $("result").innerHTML = introHtml();
     return;
   }
+  $("controls").hidden = false;
   $("plan").textContent = plan.isPro ? "Pro" : `Free · ${plan.creditsLeft ?? 0} left`;
   $("mode").checked = mode === "auto";
   renderResult(result);

@@ -265,3 +265,53 @@ body {
    bottom margin in the normal case, and space the "no red flags" note in the
    clean-result case. */
 .show-more { margin-top: 12px; }
+
+/* Signed-out intro ------------------------------------------------------ */
+/* The landing hero sits on paper, not in a card, so this does too: eyebrow,
+   headline, then the three claims as a ruled sheet. */
+.intro-title {
+  margin: 6px 0 0;
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+.steps {
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid hsl(var(--border));
+}
+.steps li {
+  display: flex;
+  gap: 10px;
+  border-bottom: 1px solid hsl(var(--border));
+  padding: 9px 0;
+}
+/* Fixed narrow gutter: the numeral never shares the wrap with the sentence. */
+.steps-n {
+  flex-shrink: 0;
+  padding-top: 1px;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  color: hsl(var(--muted-foreground));
+}
+.steps-text { margin: 0; min-width: 0; font-size: 12.5px; line-height: 1.45; }
+
+/* The primary CTA is a link here rather than a button, so it needs the
+   layout .btn-outline already declares for itself. */
+.btn-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 14px;
+  text-decoration: none;
+}
+.sign-in { margin-top: 8px; }
+.note {
+  margin: 10px 0 0;
+  font-size: 11px;
+  line-height: 1.5;
+  color: hsl(var(--muted-foreground));
+}

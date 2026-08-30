@@ -11,11 +11,13 @@ const badgeVariants = cva(
         secondary: "border-transparent bg-secondary text-secondary-foreground",
         outline: "border-border text-foreground",
         // Tinted fill plus a same-hue hairline, so severity survives at small
-        // sizes without relying on colour alone against the card ground.
-        low: "border-[hsl(var(--risk-low)/0.28)] bg-[hsl(var(--risk-low)/0.10)] text-[hsl(var(--risk-low))]",
+        // sizes without relying on colour alone against the card ground. The
+        // `severity-label` utility carries the mono treatment the brand rule
+        // asks of a compared value — see globals.css for why it is Latin-only.
+        low: "severity-label border-[hsl(var(--risk-low)/0.28)] bg-[hsl(var(--risk-low)/0.10)] text-[hsl(var(--risk-low))]",
         medium:
-          "border-[hsl(var(--risk-medium)/0.3)] bg-[hsl(var(--risk-medium)/0.12)] text-[hsl(var(--risk-medium))]",
-        high: "border-[hsl(var(--risk-high)/0.28)] bg-[hsl(var(--risk-high)/0.10)] text-[hsl(var(--risk-high))]",
+          "severity-label border-[hsl(var(--risk-medium)/0.3)] bg-[hsl(var(--risk-medium)/0.12)] text-[hsl(var(--risk-medium))]",
+        high: "severity-label border-[hsl(var(--risk-high)/0.28)] bg-[hsl(var(--risk-high)/0.10)] text-[hsl(var(--risk-high))]",
       },
     },
     defaultVariants: { variant: "default" },

@@ -16,10 +16,17 @@ export function prettyDomain(input: string): string {
   }
 }
 
-/** Format an ISO timestamp for display in the given locale. */
+/**
+ * Format an ISO timestamp for display in the given locale.
+ *
+ * Arabic uses the `-u-nu-latn` numbering extension, not plain `ar`: the brand
+ * rule is Western digits in both locales, and `Intl` would otherwise render
+ * Arabic-Indic digits (٢٠٢٦) for the day and year. Month names stay Arabic —
+ * those are words, and words are translated. Only the numbers are pinned.
+ */
 export function formatDate(iso: string, locale: string = "en"): string {
   try {
-    return new Intl.DateTimeFormat(locale === "ar" ? "ar" : "en-US", {
+    return new Intl.DateTimeFormat(locale === "ar" ? "ar-u-nu-latn" : "en-US", {
       year: "numeric",
       month: "short",
       day: "numeric",

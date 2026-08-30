@@ -2,16 +2,25 @@
 
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
-import { Languages } from "lucide-react";
 
 import { useI18n } from "@/components/providers/i18n-provider";
 import { setLocale } from "@/lib/locale-actions";
 import type { Locale } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-const OPTIONS: { value: Locale; key: "english" | "arabic" }[] = [
-  { value: "en", key: "english" },
-  { value: "ar", key: "arabic" },
+/**
+ * The visible label is the ISO code, not the language name. Two reasons: it is
+ * the same two characters in either dictionary, so the control never changes
+ * width when the page flips language and never has to render Arabic script
+ * inside an English header; and at header scale "English / العربية" was wide
+ * enough to push the sign-in actions around on small screens.
+ *
+ * The full language name still reaches assistive tech through `aria-label`, so
+ * nothing is lost — a screen reader announces "English", not "E N".
+ */
+const OPTIONS: { value: Locale; code: string; key: "english" | "arabic" }[] = [
+  { value: "en", code: "EN", key: "english" },
+  { value: "ar", code: "AR", key: "arabic" },
 ];
 
 /**
@@ -43,17 +52,13 @@ export function LocaleToggle({
   return (
     <div
       className={cn(
-        "inline-flex items-center gap-0.5 rounded-full border border-border bg-card p-0.5",
+        "inline-flex h-7 items-center rounded-md border border-border bg-card p-0.5",
         className,
       )}
       role="group"
       aria-label={dict.nav.language}
     >
-      <Languages
-        className="ms-2 me-1 h-3.5 w-3.5 text-muted-foreground"
-        aria-hidden="true"
-      />
-      {OPTIONS.map(({ value, key }) => {
+      {OPTIONS.map(({ value, code, key }) => {
         const active = value === locale;
         return (
           <button
@@ -62,15 +67,16 @@ export function LocaleToggle({
             onClick={() => choose(value)}
             disabled={pending}
             aria-pressed={active}
-            lang={value}
+            aria-label={dict.nav[key]}
+            title={dict.nav[key]}
             className={cn(
-              "rounded-full px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background disabled:opacity-60",
+              "inline-flex h-6 items-center justify-center rounded px-2 font-mono text-[11px] font-medium uppercase tracking-[0.08em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background disabled:opacity-60",
               active
-                ? "bg-primary text-primary-foreground"
+                ? "bg-secondary text-foreground"
                 : "text-muted-foreground hover:text-foreground",
             )}
           >
-            {dict.nav[key]}
+            {code}
           </button>
         );
       })}

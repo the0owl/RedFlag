@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 128" width="180" height="128" role="img" aria-label="ItsFlag AI">
+  <title>ItsFlag AI — stacked lockup (avatars, app splash, print covers)</title>
+  <g transform="translate(66 8) scale(1.5)">
+    <path d="M9.4 5H26l-4.01 6.58q-.99 1.62 0 3.24L26 21.4H9.4Z" fill="#C32228"/>
+    <rect x="6" y="3" width="3.4" height="26" rx="1.7" fill="#171A21"/>
+  </g>
+  <text x="90" y="90" text-anchor="middle" font-family="Geist, 'Geist Sans', Inter, 'Helvetica Neue', Arial, sans-serif"
+        font-size="26" font-weight="600" letter-spacing="-0.6" fill="#171A21">ItsFlag</text>
+  <text x="90" y="112" text-anchor="middle" font-family="'Geist Mono', 'JetBrains Mono', ui-monospace, Consolas, monospace"
+        font-size="11" font-weight="500" letter-spacing="3.4" fill="#616875">AI</text>
+</svg>

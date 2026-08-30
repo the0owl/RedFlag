@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1920" width="1080" height="1920" role="img" aria-label="ItsFlag AI story">
+  <title>ItsFlag AI — story / reel cover (1080 × 1920)</title>
+  <!--
+    TEMPLATE: story. Everything lives between y=260 and y=1660 — the bands
+    outside that are covered by the platform's own UI.
+    EDIT: [HEADLINE] 2 lines, [DOMAIN] inside the mock input, [CTA].
+  -->
+  <style>
+    .h { font-family: Geist, Inter, 'Helvetica Neue', Arial, sans-serif; font-weight: 600; }
+    .b { font-family: Geist, Inter, 'Helvetica Neue', Arial, sans-serif; }
+    .m { font-family: 'Geist Mono', ui-monospace, Consolas, monospace; letter-spacing: .1em; }
+  </style>
+  <defs>
+    <pattern id="grid" width="45" height="45" patternUnits="userSpaceOnUse">
+      <path d="M45 0V45M0 45H45" fill="none" stroke="#F3F5F6" stroke-width="1" opacity="0.04"/>
+    </pattern>
+  </defs>
+
+  <rect width="1080" height="1920" fill="#0F1115"/>
+  <rect width="1080" height="1920" fill="url(#grid)"/>
+
+  <!-- Safe-area guides: delete before export -->
+  <g stroke="#EA5358" stroke-width="1" stroke-dasharray="8 10" opacity="0.18">
+    <path d="M0 260H1080M0 1660H1080"/>
+  </g>
+
+  <!-- Lockup -->
+  <g transform="translate(84 320)">
+    <g transform="scale(1.3)">
+      <path d="M9.4 5H26l-4.01 6.58q-.99 1.62 0 3.24L26 21.4H9.4Z" fill="#EA5358"/>
+      <rect x="6" y="3" width="3.4" height="26" rx="1.7" fill="#F3F5F6"/>
+    </g>
+    <text class="h" x="50" y="31" font-size="27" letter-spacing="-0.6" fill="#F3F5F6">ItsFlag</text>
+    <text class="m" x="158" y="30" font-size="12" fill="#9CA3B0">AI</text>
+  </g>
+
+  <!-- [HEADLINE] -->
+  <text class="h" x="84" y="560" font-size="76" letter-spacing="-2.6" fill="#F3F5F6">Nobody reads</text>
+  <text class="h" x="84" y="648" font-size="76" letter-spacing="-2.6" fill="#F3F5F6">the terms.</text>
+  <text class="h" x="84" y="736" font-size="76" letter-spacing="-2.6" fill="#EA5358">We do.</text>
+
+  <!-- Product surface: browser chrome + scan input -->
+  <g transform="translate(84 872)">
+    <rect width="912" height="360" rx="14" fill="#151719" stroke="#292C32"/>
+    <!-- chrome -->
+    <path d="M0 62H912" stroke="#292C32" stroke-width="1"/>
+    <circle cx="34" cy="31" r="6" fill="#292C32"/>
+    <circle cx="58" cy="31" r="6" fill="#292C32"/>
+    <circle cx="82" cy="31" r="6" fill="#292C32"/>
+    <rect x="112" y="18" width="290" height="26" rx="13" fill="#0F1115"/>
+    <text class="m" x="130" y="36" font-size="12" fill="#616875">itsflag.com</text>
+    <!-- input -->
+    <text class="m" x="40" y="132" font-size="13" fill="#9CA3B0">SCAN A SITE</text>
+    <rect x="40" y="152" width="620" height="72" rx="8" fill="#0F1115" stroke="#323740"/>
+    <!-- [DOMAIN] -->
+    <text class="m" x="66" y="196" font-size="24" fill="#F3F5F6">tiktok.com</text>
+    <rect x="684" y="152" width="188" height="72" rx="8" fill="#F3F5F6"/>
+    <text class="h" x="778" y="197" text-anchor="middle" font-size="22" fill="#171A21">Scan</text>
+    <!-- severity legend -->
+    <g class="m" font-size="12" fill="#9CA3B0">
+      <circle cx="46" cy="284" r="7" fill="#38B296"/><text x="64" y="289">0–33 LOW</text>
+      <circle cx="236" cy="284" r="7" fill="#F69323"/><text x="254" y="289">34–66 MEDIUM</text>
+      <circle cx="470" cy="284" r="7" fill="#EA5358"/><text x="488" y="289">67–100 HIGH</text>
+    </g>
+  </g>
+
+  <!-- [CTA] -->
+  <g transform="translate(84 1330)">
+    <rect width="912" height="96" rx="12" fill="#EA5358"/>
+    <text class="h" x="456" y="60" text-anchor="middle" font-size="30" fill="#171A21">Scan any site free</text>
+  </g>
+
+  <text class="m" x="84" y="1520" font-size="18" fill="#F3F5F6">ITSFLAG.COM</text>
+  <text class="m" x="996" y="1520" text-anchor="end" font-size="18" fill="#9CA3B0">EN / العربية</text>
+</svg>

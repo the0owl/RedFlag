@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 440" width="760" height="440" role="img" aria-label="ItsFlag mark construction">
+  <title>ItsFlag — mark construction and clear space</title>
+  <defs>
+    <pattern id="fine" width="10" height="10" patternUnits="userSpaceOnUse">
+      <path d="M10 0V10M0 10H10" fill="none" stroke="#DFE2E7" stroke-width="1"/>
+    </pattern>
+    <pattern id="coarse" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0V40M0 40H40" fill="none" stroke="#C9CFD8" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <rect width="760" height="440" fill="#FCFCFD"/>
+
+  <!-- 32 × 32 construction grid at 10× -->
+  <g transform="translate(48 56)">
+    <rect width="320" height="320" fill="url(#fine)"/>
+    <rect width="320" height="320" fill="url(#coarse)"/>
+    <rect width="320" height="320" fill="none" stroke="#171A21" stroke-width="1"/>
+
+    <!-- Clear-space frame: one staff width (3.4u) outside the artwork bounds -->
+    <rect x="26" y="-4" width="234" height="288" fill="none" stroke="#C32228"
+          stroke-width="1" stroke-dasharray="4 4" opacity="0.55"/>
+
+    <!-- Centre lines -->
+    <path d="M0 132H320M0 152H320" stroke="#616875" stroke-width="1" stroke-dasharray="2 4" opacity="0.5"/>
+
+    <!-- The mark at 10× -->
+    <g transform="scale(10)">
+      <path d="M9.4 5H26l-4.01 6.58q-.99 1.62 0 3.24L26 21.4H9.4Z" fill="#C32228"/>
+      <rect x="6" y="3" width="3.4" height="26" rx="1.7" fill="#171A21"/>
+    </g>
+
+    <!-- Measure: staff -->
+    <path d="M60 300H94" stroke="#171A21" stroke-width="1"/>
+    <path d="M60 296v8M94 296v8" stroke="#171A21" stroke-width="1"/>
+    <text x="77" y="318" text-anchor="middle" font-family="'Geist Mono', ui-monospace, monospace" font-size="10" fill="#616875">3.4u</text>
+
+    <!-- Measure: pennant depth -->
+    <path d="M94 34H260" stroke="#171A21" stroke-width="1"/>
+    <path d="M94 30v8M260 30v8" stroke="#171A21" stroke-width="1"/>
+    <text x="177" y="26" text-anchor="middle" font-family="'Geist Mono', ui-monospace, monospace" font-size="10" fill="#616875">16.6u</text>
+
+    <!-- Swallowtail callout -->
+    <path d="M212 142h44" stroke="#C32228" stroke-width="1"/>
+    <circle cx="212" cy="132" r="3" fill="none" stroke="#C32228" stroke-width="1"/>
+  </g>
+
+  <!-- Notes -->
+  <g font-family="Geist, Inter, 'Helvetica Neue', Arial, sans-serif" fill="#171A21">
+    <text x="48" y="34" font-size="13" font-weight="600" letter-spacing="-0.2">Mark construction</text>
+    <text x="712" y="34" text-anchor="end" font-family="'Geist Mono', ui-monospace, monospace"
+          font-size="10" letter-spacing="1" fill="#616875">01 / GEOMETRY</text>
+
+    <g transform="translate(420 96)">
+      <text y="0" font-size="12" font-weight="600">Grid</text>
+      <text y="20" font-size="12" fill="#616875">32 × 32 units. Every edge lands on a</text>
+      <text y="38" font-size="12" fill="#616875">whole or half unit. Nothing is optical</text>
+      <text y="56" font-size="12" fill="#616875">except the 16px cut.</text>
+
+      <text y="98" font-size="12" font-weight="600">Staff</text>
+      <text y="118" font-size="12" fill="#616875">3.4u wide, 26u tall, fully rounded caps</text>
+      <text y="136" font-size="12" fill="#616875">(r = 1.7u). Ink, never red.</text>
+
+      <text y="178" font-size="12" font-weight="600">Pennant</text>
+      <text y="198" font-size="12" fill="#616875">16.6u × 16.4u, swallowtail cut 5u deep</text>
+      <text y="216" font-size="12" fill="#616875">with a softened apex. Flag Red only.</text>
+
+      <text y="258" font-size="12" font-weight="600">Clear space</text>
+      <text y="278" font-size="12" fill="#616875">One staff width (3.4u) on all four sides.</text>
+      <text y="296" font-size="12" fill="#616875">Dashed red frame above is the minimum.</text>
+    </g>
+  </g>
+
+  <text x="48" y="416" font-family="'Geist Mono', ui-monospace, monospace" font-size="10"
+        letter-spacing="1" fill="#616875">ITSFLAG AI — BRAND KIT</text>
+  <text x="712" y="416" text-anchor="end" font-family="'Geist Mono', ui-monospace, monospace"
+        font-size="10" letter-spacing="1" fill="#616875">ITSFLAG.COM</text>
+</svg>

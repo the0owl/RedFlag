@@ -1,0 +1,232 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1560 1140" width="1560" height="1140" role="img" aria-label="ItsFlag AI brand board">
+  <title>ItsFlag AI — brand system overview board</title>
+  <style>
+    .h  { font-family: Geist, Inter, 'Helvetica Neue', Arial, sans-serif; font-weight: 600; }
+    .b  { font-family: Geist, Inter, 'Helvetica Neue', Arial, sans-serif; }
+    .m  { font-family: 'Geist Mono', ui-monospace, Consolas, monospace; letter-spacing: .1em; }
+    .ar { font-family: 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, sans-serif; }
+    .cap{ font-family: 'Geist Mono', ui-monospace, Consolas, monospace; letter-spacing: .12em; font-size: 9.5px; }
+  </style>
+  <defs>
+    <pattern id="bgrid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0V40M0 40H40" fill="none" stroke="#F3F5F6" stroke-width="1" opacity="0.05"/>
+    </pattern>
+    <pattern id="pgrid" width="20" height="20" patternUnits="userSpaceOnUse">
+      <path d="M20 0V20M0 20H20" fill="none" stroke="#171A21" stroke-width="1" opacity="0.07"/>
+    </pattern>
+    <clipPath id="p1"><rect x="40" y="40" width="480" height="340" rx="12"/></clipPath>
+  </defs>
+
+  <rect width="1560" height="1140" fill="#0B0D10"/>
+
+  <!-- ══ 1 · LOGO COVER ═══════════════════════════════════ -->
+  <g clip-path="url(#p1)">
+    <rect x="40" y="40" width="480" height="340" fill="#171A21"/>
+    <rect x="40" y="40" width="480" height="340" fill="url(#bgrid)"/>
+    <g transform="translate(150 120) scale(6)">
+      <path d="M9.4 5H26l-4.01 6.58q-.99 1.62 0 3.24L26 21.4H9.4Z" fill="#EA5358"/>
+      <rect x="6" y="3" width="3.4" height="26" rx="1.7" fill="#F3F5F6"/>
+    </g>
+  </g>
+  <text class="h" x="280" y="330" text-anchor="middle" font-size="30" letter-spacing="-0.8" fill="#F3F5F6">ItsFlag<tspan class="m" font-size="13" dx="12" fill="#9CA3B0">AI</tspan></text>
+  <text class="cap" x="56" y="66" fill="#9CA3B0">01 — PRIMARY MARK</text>
+
+  <!-- ══ 2 · CONSTRUCTION ════════════════════════════════ -->
+  <rect x="540" y="40" width="480" height="340" rx="12" fill="#FCFCFD"/>
+  <g transform="translate(600 74)">
+    <rect width="240" height="240" fill="url(#pgrid)"/>
+    <rect width="240" height="240" fill="none" stroke="#DFE2E7"/>
+    <rect x="19.5" y="-3" width="175.5" height="216" fill="none" stroke="#C32228"
+          stroke-width="1" stroke-dasharray="3 4" opacity="0.5"/>
+    <g transform="scale(7.5)">
+      <path d="M9.4 5H26l-4.01 6.58q-.99 1.62 0 3.24L26 21.4H9.4Z" fill="#C32228"/>
+      <rect x="6" y="3" width="3.4" height="26" rx="1.7" fill="#171A21"/>
+    </g>
+  </g>
+  <g transform="translate(872 100)">
+    <text class="m" y="0" font-size="10" fill="#616875">32 × 32 GRID</text>
+    <text class="b" y="26" font-size="11.5" fill="#171A21">Staff 3.4u, fully rounded.</text>
+    <text class="b" y="46" font-size="11.5" fill="#171A21">Pennant 16.6u, swallowtail</text>
+    <text class="b" y="66" font-size="11.5" fill="#171A21">cut 5u with a soft apex.</text>
+    <text class="m" y="106" font-size="10" fill="#616875">CLEAR SPACE</text>
+    <text class="b" y="132" font-size="11.5" fill="#171A21">One staff width, all sides.</text>
+    <text class="m" y="172" font-size="10" fill="#616875">MINIMUM</text>
+    <text class="b" y="198" font-size="11.5" fill="#171A21">16 px — redrawn cut, not</text>
+    <text class="b" y="218" font-size="11.5" fill="#171A21">a scaled master.</text>
+  </g>
+  <text class="cap" x="556" y="66" fill="#616875">02 — CONSTRUCTION</text>
+
+  <!-- ══ 3 · DIGITAL APPLICATION ═════════════════════════ -->
+  <rect x="1040" y="40" width="480" height="340" rx="12" fill="#0F1115" stroke="#292C32"/>
+  <text class="cap" x="1056" y="66" fill="#9CA3B0">03 — PRODUCT SURFACE</text>
+  <g transform="translate(1072 92)">
+    <rect width="416" height="256" rx="10" fill="#151719" stroke="#292C32"/>
+    <path d="M0 40H416" stroke="#292C32"/>
+    <circle cx="20" cy="20" r="4" fill="#292C32"/>
+    <circle cx="36" cy="20" r="4" fill="#292C32"/>
+    <circle cx="52" cy="20" r="4" fill="#292C32"/>
+    <rect x="72" y="10" width="180" height="20" rx="10" fill="#0F1115"/>
+    <text class="m" x="84" y="24" font-size="9" fill="#616875">itsflag.com</text>
+    <text class="m" x="24" y="76" font-size="9.5" fill="#9CA3B0">SCAN A SITE</text>
+    <rect x="24" y="88" width="270" height="42" rx="8" fill="#0F1115" stroke="#323740"/>
+    <text class="m" x="40" y="114" font-size="13" fill="#F3F5F6">tiktok.com</text>
+    <rect x="304" y="88" width="88" height="42" rx="8" fill="#F3F5F6"/>
+    <text class="h" x="348" y="115" text-anchor="middle" font-size="13" fill="#171A21">Scan</text>
+    <path d="M24 158H392" stroke="#292C32"/>
+    <text class="m" x="24" y="186" font-size="9.5" fill="#9CA3B0">FINDINGS</text>
+    <g class="b" font-size="11" fill="#F3F5F6">
+      <rect x="24" y="198" width="6" height="6" rx="3" fill="#EA5358"/>
+      <text x="42" y="205">Unilateral changes to terms</text>
+      <rect x="24" y="222" width="6" height="6" rx="3" fill="#F69323"/>
+      <text x="42" y="229">Data shared with third parties</text>
+      <rect x="24" y="246" width="6" height="6" rx="3" fill="#38B296"/>
+      <text x="42" y="253">Deletion request honoured</text>
+    </g>
+  </g>
+  <!-- ══ 4 · BRAND ESSENCE ═══════════════════════════════ -->
+  <rect x="40" y="400" width="480" height="340" rx="12" fill="#C32228"/>
+  <text class="cap" x="56" y="426" fill="#FFFFFF" opacity="0.7">04 — ESSENCE</text>
+  <text class="h" x="56" y="556" font-size="44" letter-spacing="-1.6" fill="#FFFFFF">Read the</text>
+  <text class="h" x="56" y="604" font-size="44" letter-spacing="-1.6" fill="#FFFFFF">fine print.</text>
+  <text class="b" x="56" y="652" font-size="14" fill="#FFFFFF" opacity="0.8">Nobody else does.</text>
+  <text class="ar" x="504" y="716" font-size="17" fill="#FFFFFF" opacity="0.8" direction="rtl" text-anchor="start">اقرأ الشروط الصغيرة</text>
+
+  <!-- ══ 5 · COLOUR SYSTEM ═══════════════════════════════ -->
+  <rect x="540" y="400" width="480" height="340" rx="12" fill="#FCFCFD"/>
+  <text class="cap" x="556" y="426" fill="#616875">05 — COLOUR</text>
+  <g transform="translate(572 446)">
+    <rect width="416" height="86" rx="8" fill="#C32228"/>
+    <text class="h" x="16" y="52" font-size="15" fill="#FFFFFF">Flag Red</text>
+    <text class="m" x="400" y="52" text-anchor="end" font-size="10" fill="#FFFFFF" opacity="0.85">#C32228</text>
+    <text class="m" x="16" y="26" font-size="9" fill="#FFFFFF" opacity="0.7">BRAND = HIGH RISK</text>
+
+    <rect y="98" width="202" height="60" rx="8" fill="#171A21"/>
+    <text class="h" x="16" y="128" font-size="13" fill="#FCFCFD">Ink</text>
+    <text class="m" x="16" y="146" font-size="9" fill="#FCFCFD" opacity="0.7">#171A21</text>
+    <rect x="214" y="98" width="202" height="60" rx="8" fill="#FFFFFF" stroke="#DFE2E7"/>
+    <text class="h" x="230" y="128" font-size="13" fill="#171A21">Paper</text>
+    <text class="m" x="230" y="146" font-size="9" fill="#616875">#FCFCFD</text>
+
+    <text class="m" y="188" font-size="9.5" fill="#616875">SEVERITY — TOXICITY 0–100</text>
+    <rect y="200" width="133" height="56" rx="8" fill="#207967"/>
+    <text class="m" x="14" y="224" font-size="9.5" fill="#FFFFFF">0–33 LOW</text>
+    <text class="m" x="14" y="242" font-size="9" fill="#FFFFFF" opacity="0.75">#207967</text>
+    <rect x="141" y="200" width="133" height="56" rx="8" fill="#BA6108"/>
+    <text class="m" x="155" y="224" font-size="9.5" fill="#FFFFFF">34–66 MED</text>
+    <text class="m" x="155" y="242" font-size="9" fill="#FFFFFF" opacity="0.75">#BA6108</text>
+    <rect x="282" y="200" width="134" height="56" rx="8" fill="#C32228"/>
+    <text class="m" x="296" y="224" font-size="9.5" fill="#FFFFFF">67–100 HIGH</text>
+    <text class="m" x="296" y="242" font-size="9" fill="#FFFFFF" opacity="0.75">#C32228</text>
+  </g>
+
+  <!-- ══ 6 · TYPOGRAPHY ══════════════════════════════════ -->
+  <rect x="1040" y="400" width="480" height="340" rx="12" fill="#FCFCFD"/>
+  <text class="cap" x="1056" y="426" fill="#616875">06 — TYPE</text>
+  <g transform="translate(1072 0)">
+    <text class="h" y="510" font-size="46" letter-spacing="-1.7" fill="#171A21">Aa</text>
+    <text class="m" x="96" y="484" font-size="9.5" fill="#616875">GEIST SANS · 400/500/600</text>
+    <text class="b" x="96" y="510" font-size="13" fill="#171A21">Headlines, prose, buttons</text>
+    <path d="M0 534H416" stroke="#DFE2E7"/>
+    <text class="ar" y="592" font-size="42" fill="#171A21">ا ب</text>
+    <text class="m" x="96" y="566" font-size="9.5" fill="#616875">IBM PLEX SANS ARABIC</text>
+    <text class="b" x="96" y="592" font-size="13" fill="#171A21">Full RTL, same scale</text>
+    <path d="M0 616H416" stroke="#DFE2E7"/>
+    <text class="m" y="676" font-size="40" font-weight="500" letter-spacing="-1" fill="#171A21">82</text>
+    <text class="m" x="96" y="650" font-size="9.5" fill="#616875">GEIST MONO · TABULAR</text>
+    <text class="b" x="96" y="676" font-size="13" fill="#171A21">Scores, domains, labels</text>
+    <text class="b" x="96" y="700" font-size="11" fill="#616875">Anything compared to another value.</text>
+  </g>
+  <!-- ══ 7 · PHYSICAL APPLICATION ════════════════════════ -->
+  <rect x="40" y="760" width="480" height="340" rx="12" fill="#F0F2F4"/>
+  <text class="cap" x="56" y="786" fill="#616875">07 — PRINT / DOSSIER</text>
+  <!-- Card, ink -->
+  <g transform="translate(72 812)">
+    <rect width="256" height="150" rx="8" fill="#171A21"/>
+    <g transform="translate(20 22) scale(1.1)">
+      <path d="M9.4 5H26l-4.01 6.58q-.99 1.62 0 3.24L26 21.4H9.4Z" fill="#EA5358"/>
+      <rect x="6" y="3" width="3.4" height="26" rx="1.7" fill="#F3F5F6"/>
+    </g>
+    <text class="h" x="62" y="45" font-size="17" letter-spacing="-0.4" fill="#F3F5F6">ItsFlag<tspan class="m" font-size="8" dx="8" fill="#9CA3B0">AI</tspan></text>
+    <text class="m" x="20" y="122" font-size="9" fill="#9CA3B0">ITSFLAG.COM</text>
+    <text class="m" x="236" y="122" text-anchor="end" font-size="9" fill="#9CA3B0">EN / AR</text>
+  </g>
+  <!-- Card, paper -->
+  <g transform="translate(96 900)">
+    <rect width="256" height="150" rx="8" fill="#FFFFFF" stroke="#DFE2E7"/>
+    <text class="m" x="20" y="36" font-size="9" fill="#616875">CASE FILE</text>
+    <text class="m" x="20" y="66" font-size="17" letter-spacing="-0.4" fill="#171A21">tiktok.com</text>
+    <path d="M20 84H236" stroke="#DFE2E7"/>
+    <text class="m" x="20" y="112" font-size="9" fill="#616875">TOXICITY</text>
+    <text class="m" x="20" y="136" font-size="22" font-weight="500" fill="#C32228">82<tspan font-size="10" dx="4" fill="#616875">/100</tspan></text>
+  </g>
+  <!-- Stamp -->
+  <g transform="translate(372 946) rotate(-9)" opacity="0.92">
+    <rect x="-58" y="-19" width="116" height="38" rx="4" fill="none" stroke="#C32228" stroke-width="2.5"/>
+    <text class="m" y="6" text-anchor="middle" font-size="14" font-weight="600" fill="#C32228">FLAGGED</text>
+  </g>
+
+  <!-- ══ 8 · DATA DIRECTION ══════════════════════════════ -->
+  <rect x="540" y="760" width="480" height="340" rx="12" fill="#0F1115" stroke="#292C32"/>
+  <rect x="540" y="760" width="480" height="340" rx="12" fill="url(#bgrid)"/>
+  <text class="cap" x="556" y="786" fill="#9CA3B0">08 — THE SCORE</text>
+  <g transform="translate(780 940)">
+    <circle r="92" fill="none" stroke="#222630" stroke-width="15"/>
+    <circle r="92" fill="none" stroke="#EA5358" stroke-width="15" stroke-linecap="round"
+            stroke-dasharray="474 578" transform="rotate(-90)"/>
+    <text class="m" y="16" text-anchor="middle" font-size="72" font-weight="500" letter-spacing="-3" fill="#F3F5F6">82</text>
+    <text class="m" y="46" text-anchor="middle" font-size="11" fill="#9CA3B0">/ 100</text>
+    <g transform="translate(0 128)">
+      <rect x="-70" y="-17" width="140" height="34" rx="17" fill="#EA5358"/>
+      <text class="m" y="5" text-anchor="middle" font-size="12" font-weight="600" fill="#171A21">HIGH RISK</text>
+    </g>
+  </g>
+
+  <!-- ══ 9 · SYSTEM DETAIL ═══════════════════════════════ -->
+  <rect x="1040" y="760" width="480" height="340" rx="12" fill="#0F1115" stroke="#292C32"/>
+  <text class="cap" x="1056" y="786" fill="#9CA3B0">09 — SYSTEM DETAIL</text>
+  <g transform="translate(1072 806)">
+    <!-- Severity chips -->
+    <text class="m" y="14" font-size="9.5" fill="#9CA3B0">CHIPS — FULL PILL, NEVER A BUTTON</text>
+    <g transform="translate(0 26)">
+      <rect width="86" height="28" rx="14" fill="#38B296"/>
+      <text class="m" x="43" y="19" text-anchor="middle" font-size="10" font-weight="600" fill="#0F1115">LOW</text>
+      <rect x="96" width="104" height="28" rx="14" fill="#F69323"/>
+      <text class="m" x="148" y="19" text-anchor="middle" font-size="10" font-weight="600" fill="#0F1115">MEDIUM</text>
+      <rect x="210" width="86" height="28" rx="14" fill="#EA5358"/>
+      <text class="m" x="253" y="19" text-anchor="middle" font-size="10" font-weight="600" fill="#0F1115">HIGH</text>
+      <rect x="306" width="110" height="28" rx="14" fill="none" stroke="#323740"/>
+      <text class="m" x="361" y="19" text-anchor="middle" font-size="10" fill="#9CA3B0">PRO</text>
+    </g>
+
+    <!-- Radii -->
+    <text class="m" y="102" font-size="9.5" fill="#9CA3B0">RADIUS — ONE SCALE, NO EXCEPTIONS</text>
+    <g transform="translate(0 114)">
+      <rect width="72" height="48" rx="8" fill="#151719" stroke="#292C32"/>
+      <text class="m" x="36" y="29" text-anchor="middle" font-size="9" fill="#9CA3B0">8 CTRL</text>
+      <rect x="84" width="72" height="48" rx="10" fill="#151719" stroke="#292C32"/>
+      <text class="m" x="120" y="29" text-anchor="middle" font-size="9" fill="#9CA3B0">10 CARD</text>
+      <rect x="168" width="96" height="48" rx="24" fill="#151719" stroke="#292C32"/>
+      <text class="m" x="216" y="29" text-anchor="middle" font-size="9" fill="#9CA3B0">PILL CHIP</text>
+    </g>
+
+    <!-- Extension popup fragment -->
+    <text class="m" y="212" font-size="9.5" fill="#9CA3B0">EXTENSION — 16 / 48 / 128</text>
+    <g transform="translate(0 224)">
+      <rect width="16" height="16" rx="4" fill="#171A21"/>
+      <path d="M9.5 4.5h4.6l-1.1 1.8q-.3.5 0 1l1.1 1.8H9.5z" fill="#EA5358"/>
+      <rect x="7.6" y="3.6" width="1.5" height="8.8" rx=".75" fill="#F3F5F6"/>
+      <rect x="28" width="48" height="48" rx="11" fill="#171A21"/>
+      <g transform="translate(28 0) scale(1.5)">
+        <path d="M19 13.5h13.8l-3.3 5.4q-.9 1.5 0 3l3.3 5.4H19z" fill="#EA5358"/>
+        <rect x="13.3" y="10.8" width="4.4" height="26.4" rx="2.2" fill="#F3F5F6"/>
+      </g>
+      <text class="m" x="92" y="20" font-size="10" fill="#F3F5F6">Ink tile, white staff.</text>
+      <text class="m" x="92" y="38" font-size="9.5" fill="#9CA3B0">Reads on any toolbar theme.</text>
+    </g>
+  </g>
+
+  <!-- Footer rail -->
+  <text class="m" x="40" y="1126" font-size="10" fill="#616875">ITSFLAG AI — BRAND SYSTEM v1.0 · "EVIDENCE"</text>
+  <text class="m" x="1520" y="1126" text-anchor="end" font-size="10" fill="#616875">ITSFLAG.COM</text>
+
+</svg>

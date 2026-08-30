@@ -29,7 +29,10 @@ export function formatInvoiceAmount(
   const zero = ZERO_DECIMAL.has(currency.toLowerCase());
   const value = zero ? minor : minor / 100;
   try {
-    return new Intl.NumberFormat(locale === "ar" ? "ar" : "en-US", {
+    // `-u-nu-latn`, not plain `ar`: a price is a number the reader compares
+    // against another price, and the brand rule is Western digits in both
+    // locales. The currency symbol and its placement still localize.
+    return new Intl.NumberFormat(locale === "ar" ? "ar-u-nu-latn" : "en-US", {
       style: "currency",
       currency: currency.toUpperCase(),
     }).format(value);

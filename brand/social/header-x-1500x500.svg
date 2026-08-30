@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 500" width="1500" height="500" role="img" aria-label="ItsFlag AI header">
+  <title>ItsFlag AI — X / Twitter header (1500 × 500)</title>
+  <!--
+    TEMPLATE: X header. The avatar covers roughly x 0–220 / y 300–500, so
+    nothing readable goes there. EDIT: [TAGLINE], [PROOF].
+  -->
+  <style>
+    .h { font-family: Geist, Inter, 'Helvetica Neue', Arial, sans-serif; font-weight: 600; }
+    .b { font-family: Geist, Inter, 'Helvetica Neue', Arial, sans-serif; }
+    .m { font-family: 'Geist Mono', ui-monospace, Consolas, monospace; letter-spacing: .1em; }
+  </style>
+  <defs>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0V40M0 40H40" fill="none" stroke="#F3F5F6" stroke-width="1" opacity="0.045"/>
+    </pattern>
+  </defs>
+
+  <rect width="1500" height="500" fill="#0F1115"/>
+  <rect width="1500" height="500" fill="url(#grid)"/>
+
+  <!-- Avatar keep-out, delete before export -->
+  <circle cx="112" cy="420" r="104" fill="none" stroke="#EA5358" stroke-width="1"
+          stroke-dasharray="6 8" opacity="0.16"/>
+
+  <!-- Mark, oversized and cropped by the top edge -->
+  <g transform="translate(210 -60) scale(11)" opacity="0.95">
+    <path d="M9.4 5H26l-4.01 6.58q-.99 1.62 0 3.24L26 21.4H9.4Z" fill="#EA5358"/>
+    <rect x="6" y="3" width="3.4" height="26" rx="1.7" fill="#F3F5F6"/>
+  </g>
+
+  <!-- Wordmark + [TAGLINE] -->
+  <g transform="translate(560 0)">
+    <text class="h" x="0" y="196" font-size="46" letter-spacing="-1.2" fill="#F3F5F6">ItsFlag<tspan class="m" font-size="20" dx="16" fill="#9CA3B0">AI</tspan></text>
+    <text class="h" x="0" y="266" font-size="40" letter-spacing="-1.2" fill="#F3F5F6">Read the fine print, <tspan fill="#EA5358">instantly.</tspan></text>
+    <!-- [PROOF] -->
+    <text class="b" x="0" y="318" font-size="20" fill="#9CA3B0">Terms &amp; privacy, scored 0–100 · plain language · EN / العربية</text>
+    <path d="M0 372H880" stroke="#292C32" stroke-width="1"/>
+    <text class="m" x="0" y="412" font-size="15" fill="#F3F5F6">ITSFLAG.COM</text>
+    <g class="m" font-size="13" fill="#9CA3B0">
+      <circle cx="330" cy="406" r="6" fill="#38B296"/><text x="346" y="411">LOW</text>
+      <circle cx="450" cy="406" r="6" fill="#F69323"/><text x="466" y="411">MEDIUM</text>
+      <circle cx="610" cy="406" r="6" fill="#EA5358"/><text x="626" y="411">HIGH</text>
+    </g>
+  </g>
+</svg>

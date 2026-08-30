@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 700" width="960" height="700" role="img" aria-label="ItsFlag AI typography">
+  <title>ItsFlag AI — typography</title>
+  <style>
+    .g  { font-family: Geist, 'Geist Sans', Inter, 'Helvetica Neue', Arial, sans-serif; }
+    .ar { font-family: 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, sans-serif; }
+    .m  { font-family: 'Geist Mono', ui-monospace, Consolas, monospace; }
+    .lbl{ font-family: 'Geist Mono', ui-monospace, Consolas, monospace; letter-spacing: .1em; font-size: 10px; fill: #616875; }
+  </style>
+
+  <rect width="960" height="700" fill="#FCFCFD"/>
+
+  <text class="g" x="48" y="44" font-size="15" font-weight="600" fill="#171A21" letter-spacing="-0.2">Typography</text>
+  <text class="lbl" x="912" y="44" text-anchor="end">03 / TYPE</text>
+
+  <!-- Latin -->
+  <text class="lbl" x="48" y="86">LATIN — GEIST SANS · 400 / 500 / 600</text>
+  <text class="g" x="48" y="152" font-size="52" font-weight="600" letter-spacing="-1.8" fill="#171A21">Read the fine print</text>
+  <text class="g" x="48" y="192" font-size="20" font-weight="400" fill="#616875">ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz</text>
+  <path d="M48 216H912" stroke="#DFE2E7"/>
+
+  <!-- Arabic -->
+  <text class="lbl" x="48" y="252">ARABIC — IBM PLEX SANS ARABIC · 300–700</text>
+  <text class="ar" x="912" y="316" font-size="46" font-weight="600" fill="#171A21" direction="rtl" text-anchor="start">اقرأ الشروط الصغيرة فورًا</text>
+  <text class="ar" x="912" y="352" font-size="19" fill="#616875" direction="rtl" text-anchor="start">أ ب ت ث ج ح خ د ذ ر ز س ش ص ض ط ظ ع غ ف ق ك ل م ن ه و ي</text>
+  <path d="M48 376H912" stroke="#DFE2E7"/>
+
+  <!-- Mono -->
+  <text class="lbl" x="48" y="412">MONO — GEIST MONO · TABULAR FIGURES, ss01</text>
+  <text class="m" x="48" y="470" font-size="42" font-weight="500" fill="#171A21" letter-spacing="-1">0123456789 · 82/100</text>
+  <text class="m" x="48" y="502" font-size="16" fill="#616875">tiktok.com · SECTION 14 · HIGH RISK</text>
+  <path d="M48 528H912" stroke="#DFE2E7"/>
+
+  <!-- Rules -->
+  <text class="lbl" x="48" y="562">RULES</text>
+  <g class="g" font-size="12.5" fill="#616875">
+    <text x="48" y="590"><tspan font-weight="600" fill="#171A21">Mono is not decoration.</tspan> Any value a reader compares to another value — scores,</text>
+    <text x="48" y="610">domains, severities, section labels, section numbers — is set in mono. Prose is never mono.</text>
+    <text x="48" y="638"><tspan font-weight="600" fill="#171A21">One sans token.</tspan> The app swaps <tspan class="m" font-size="11.5">--font-sans</tspan> between Geist and Plex Arabic by locale; mono</text>
+    <text x="48" y="658">stays Geist Mono in both, because it only ever renders digits, domains and codes.</text>
+    <text x="48" y="686"><tspan font-weight="600" fill="#171A21">Headlines</tspan> are 600 weight with negative tracking (−0.02em to −0.035em). Body is 400, tracking 0.</text>
+  </g>
+</svg>

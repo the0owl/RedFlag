@@ -1,0 +1,78 @@
+/*
+ * ItsFlag AI — brand palette, portable form.
+ *
+ * The app itself reads HSL triplets from src/app/globals.css (Tailwind needs the
+ * bare triplet so it can compose alpha). This file is the standalone hex version
+ * for anything outside the app: email templates, docs sites, Figma, slide decks,
+ * the Chrome extension's popup.css.
+ *
+ * One chroma, one meaning. Red is the flag: brand mark AND high-severity
+ * finding, nothing else. Primary actions are ink so no button reads as a warning.
+ */
+
+:root {
+  /* ---- Core ---- */
+  --if-flag-red: #c32228; /* brand + risk high */
+  --if-ink: #171a21; /* text, staff, primary action */
+  --if-paper: #fcfcfd; /* page ground */
+
+  /* ---- Light theme ---- */
+  --if-background: #fcfcfd;
+  --if-foreground: #171a21;
+  --if-card: #ffffff;
+  --if-muted: #f0f2f4;
+  --if-muted-foreground: #616875;
+  --if-border: #dfe2e7;
+  --if-input: #d7dbe2;
+  --if-brand: #c32228;
+  --if-brand-foreground: #ffffff;
+
+  /* ---- Severity scale (toxicity score 0–100) ---- */
+  --if-risk-low: #207967; /* 0–33   Verified Teal */
+  --if-risk-medium: #ba6108; /* 34–66  Signal Amber */
+  --if-risk-high: #c32228; /* 67–100 Flag Red */
+
+  /* ---- Geometry ---- */
+  --if-radius-control: 8px; /* buttons, inputs */
+  --if-radius-surface: 10px; /* cards, panels */
+  --if-radius-chip: 9999px; /* badges, severity pills */
+
+  /* ---- Type ---- */
+  --if-font-sans: Geist, "Geist Sans", Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --if-font-sans-ar: "IBM Plex Sans Arabic", "Segoe UI", Tahoma, sans-serif;
+  --if-font-mono: "Geist Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --if-background: #0f1115;
+    --if-foreground: #f3f5f6;
+    --if-card: #151719;
+    --if-muted: #222630;
+    --if-muted-foreground: #9ca3b0;
+    --if-border: #292c32;
+    --if-input: #323740;
+    --if-brand: #ea5358;
+    --if-brand-foreground: #171a21;
+
+    --if-risk-low: #38b296;
+    --if-risk-medium: #f69323;
+    --if-risk-high: #ea5358;
+  }
+}
+
+/* Explicit class, for apps that toggle theme instead of following the OS. */
+.if-dark {
+  --if-background: #0f1115;
+  --if-foreground: #f3f5f6;
+  --if-card: #151719;
+  --if-muted: #222630;
+  --if-muted-foreground: #9ca3b0;
+  --if-border: #292c32;
+  --if-input: #323740;
+  --if-brand: #ea5358;
+  --if-brand-foreground: #171a21;
+  --if-risk-low: #38b296;
+  --if-risk-medium: #f69323;
+  --if-risk-high: #ea5358;
+}

@@ -122,7 +122,7 @@ function Hero({
                 <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
                   {t.hero.specimenLabel}
                 </p>
-                <Badge variant={level} className="font-mono text-[10px]">
+                <Badge variant={level} className="text-[10px]">
                   {headline}
                 </Badge>
               </div>

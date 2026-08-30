@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000" role="img" aria-label="ItsFlag AI avatar">
+  <title>ItsFlag AI — profile avatar (1000 × 1000, safe under circular crop)</title>
+  <!--
+    TEMPLATE: avatar. Every platform crops this to a circle, so the mark is
+    sized to the inscribed circle, not the square. Ink ground, never red ground —
+    a fully red avatar makes the pennant disappear.
+  -->
+  <rect width="1000" height="1000" fill="#171A21"/>
+  <!-- Circular crop guide, delete before export -->
+  <circle cx="500" cy="500" r="500" fill="none" stroke="#EA5358" stroke-width="2"
+          stroke-dasharray="10 12" opacity="0.2"/>
+  <g transform="translate(180 180) scale(20)">
+    <path d="M9.4 5H26l-4.01 6.58q-.99 1.62 0 3.24L26 21.4H9.4Z" fill="#EA5358"/>
+    <rect x="6" y="3" width="3.4" height="26" rx="1.7" fill="#F3F5F6"/>
+  </g>
+</svg>
