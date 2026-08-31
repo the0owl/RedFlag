@@ -518,7 +518,9 @@ class MockDatabase implements Database {
     patch: ProRequestDecision,
   ): Promise<ProRequest | null> {
     const current = store().proRequests.get(id);
-    if (!current) return null;
+    // Pending-only, matching the Supabase update's `.eq("status", "pending")`:
+    // a stale admin page cannot decide the same request twice.
+    if (!current || current.status !== "pending") return null;
     const updated: ProRequest = {
       ...current,
       status: patch.status,

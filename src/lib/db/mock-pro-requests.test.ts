@@ -104,4 +104,20 @@ describe("mock pro requests", () => {
   it("returns null for a user who has never applied", async () => {
     expect(await db.getLatestProRequest("seed-superadmin")).toBeNull();
   });
+
+  it("refuses to decide a request twice", async () => {
+    const created = await db.createProRequest(input());
+    await db.decideProRequest(created.id, {
+      status: "accepted",
+      decided_by: "seed-superadmin",
+    });
+    // The second verdict finds no pending row. This is what stops a stale admin
+    // page from granting a second month.
+    expect(
+      await db.decideProRequest(created.id, {
+        status: "refused",
+        decided_by: "seed-superadmin",
+      }),
+    ).toBeNull();
+  });
 });

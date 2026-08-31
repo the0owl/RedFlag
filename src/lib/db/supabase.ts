@@ -1,7 +1,14 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { defaultsForEmail } from "@/lib/auth/roles";
-import type { AppUser, Scan, Locale, SiteEntry } from "@/lib/types";
+import type {
+  AppUser,
+  Scan,
+  Locale,
+  SiteEntry,
+  ProRequest,
+  ProRequestStatus,
+} from "@/lib/types";
 import type {
   Database,
   NewScanInput,
@@ -13,6 +20,8 @@ import type {
   SitePage,
   SitePageQuery,
   UpsertSummary,
+  ProRequestInput,
+  ProRequestDecision,
 } from "./index";
 
 const SETTINGS_ID = "default";
@@ -82,6 +91,27 @@ function rowToSiteEntry(row: any): SiteEntry {
     tos_url: row.tos_url ?? null,
     created_at: row.created_at,
     updated_at: row.updated_at,
+  };
+}
+
+function rowToProRequest(row: any): ProRequest {
+  return {
+    id: row.id,
+    user_id: row.user_id,
+    status: row.status,
+    full_name: row.full_name,
+    applicant_kind: row.applicant_kind,
+    profile_url: row.profile_url ?? null,
+    found_us_on: row.found_us_on,
+    audience_size: row.audience_size ?? null,
+    country: row.country ?? null,
+    intended_use: row.intended_use ?? null,
+    pitch: row.pitch ?? null,
+    created_at: row.created_at,
+    decided_at: row.decided_at ?? null,
+    decided_by: row.decided_by ?? null,
+    grant_starts_at: row.grant_starts_at ?? null,
+    grant_ends_at: row.grant_ends_at ?? null,
   };
 }
 
@@ -464,5 +494,82 @@ export class SupabaseDatabase implements Database {
 
     const updated = inputs.filter((i) => existing.has(i.domain)).length;
     return { added: inputs.length - updated, updated };
+  }
+
+  async createProRequest(input: ProRequestInput): Promise<ProRequest> {
+    const { data, error } = await this.client
+      .from("pro_requests")
+      .insert(input)
+      .select("*")
+      .single();
+    // Thrown as-is: the 23505 from pro_requests_one_pending is what
+    // submitProRequest turns into "alreadyPending", the same as setUsername
+    // does for a taken name.
+    if (error) throw error;
+    return rowToProRequest(data);
+  }
+
+  async getLatestProRequest(userId: string): Promise<ProRequest | null> {
+    const { data } = await this.client
+      .from("pro_requests")
+      .select("*")
+      .eq("user_id", userId)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    return data ? rowToProRequest(data) : null;
+  }
+
+  async getProRequestById(id: string): Promise<ProRequest | null> {
+    const { data } = await this.client
+      .from("pro_requests")
+      .select("*")
+      .eq("id", id)
+      .maybeSingle();
+    return data ? rowToProRequest(data) : null;
+  }
+
+  async listProRequests(status?: ProRequestStatus): Promise<ProRequest[]> {
+    let query = this.client
+      .from("pro_requests")
+      .select("*")
+      .order("created_at", { ascending: false });
+    if (status) query = query.eq("status", status);
+    const { data, error } = await query;
+    if (error) throw error;
+    return (data ?? []).map(rowToProRequest);
+  }
+
+  async countPendingProRequests(): Promise<number> {
+    const { count, error } = await this.client
+      .from("pro_requests")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "pending");
+    if (error) throw error;
+    return count ?? 0;
+  }
+
+  async decideProRequest(
+    id: string,
+    patch: ProRequestDecision,
+  ): Promise<ProRequest | null> {
+    const { data, error } = await this.client
+      .from("pro_requests")
+      .update({
+        status: patch.status,
+        decided_by: patch.decided_by,
+        decided_at: new Date().toISOString(),
+        grant_starts_at: patch.grant_starts_at ?? null,
+        grant_ends_at: patch.grant_ends_at ?? null,
+      })
+      .eq("id", id)
+      // Only a pending row may be decided, enforced here rather than only in the
+      // action: a stale admin page cannot re-grant, because the update matches
+      // no row and returns null.
+      .eq("status", "pending")
+      .select("*")
+      .maybeSingle();
+    if (error) throw error;
+    return data ? rowToProRequest(data) : null;
   }
 }
