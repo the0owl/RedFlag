@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Build a content-creation machine for the ItsFlag AI brand — a Claude skill, a superadmin-gated `/studio` UI, a headless CLI, nine social templates, grounded-only AI copy, and AI image plates from a provider configured through the UI.
+**Goal:** Build a content-creation machine for the ItsFlag AI brand — a Claude skill, a superadmin-gated `/studio` UI, a headless CLI, eleven social templates, grounded-only AI copy, and AI image plates from a provider configured through the UI.
 
 **Architecture:** A `ContentPack` JSON document is the single artifact. It is produced by the AI copy layer from a database-derived `FactPack`, persisted behind a `StudioStore` (Supabase table + storage bucket when configured, local files otherwise, so the studio works deployed **and** locally), and rendered by pure Canvas 2D `draw(ctx, spec, tokens)` functions that serve the live preview, the single export and the batch export alike. The Claude skill and the `/studio` page are two front doors onto the same pack library.
 
@@ -649,7 +649,7 @@ git commit -m "feat: UI-configured image provider, encrypted like the analysis p
 
 **Interfaces:**
 - Consumes: `riskLevelFromScore` from `src/lib/types.ts`.
-- Produces: `export type Cut = "dark" | "paper"`, `export interface CutTokens { bg: string; fg: string; muted: string; card: string; hairline: string; subtext: string; brand: string; low: string; medium: string; high: string }`, `export const CUTS: Record<Cut, CutTokens>`, `export const RADIUS: { control: number; surface: number }`, `export function bandColor(score: number, cut: Cut): string`, `export function fontSans(weight: number, px: number, locale: "en" | "ar"): string`, `export function fontMono(weight: number, px: number): string`.
+- Produces: `export type Cut = "dark" | "paper"`, `export interface CutTokens { bg: string; fg: string; muted: string; card: string; hairline: string; subtext: string; brand: string; low: string; medium: string; high: string }`, `export const CUTS: Record<Cut, CutTokens>`, `export const RADIUS: { control: number; surface: number }`, `export function bandColor(score: number, cut: Cut): string`, `export function fontSans(weight: number, px: number, locale: "en" | "ar"): string`, `export function fontMono(weight: number, px: number): string`, `export function headlineTracking(px: number): number`.
 
 - [ ] **Step 1: Write the failing test**
 
@@ -832,7 +832,7 @@ git commit -m "feat: studio render tokens, asserted against the brand palette"
 
 **Interfaces:**
 - Consumes: `zod` (already a dependency), `Cut` from `./render/tokens`.
-- Produces: `PLATFORMS`, `TEMPLATE_IDS`, `factSchema`, `slideSchema`, `contentItemSchema`, `contentPackSchema`, the inferred types `Fact`, `Slide`, `ContentItem`, `ContentPack`, `PackSummary`, plus `export function parsePack(input: unknown): ContentPack` and `export function slugify(brief: string, date: Date): string`.
+- Produces: `PLATFORMS`, `TEMPLATE_IDS`, `ACCENTS`, `factSchema`, `plateSchema`, `slideSchema`, `contentItemSchema`, `contentPackSchema`, the inferred types `Fact`, `Plate`, `Slide`, `ContentItem`, `ContentPack`, `PackSummary`, the union types `Platform` and `TemplateId`, plus `export function parsePack(input: unknown): ContentPack` and `export function slugify(brief: string, date: Date): string`.
 
 - [ ] **Step 1: Write the failing test**
 
