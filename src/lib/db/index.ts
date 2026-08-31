@@ -4,6 +4,8 @@ import type {
   AnalysisResult,
   Locale,
   SiteEntry,
+  ProRequest,
+  ProRequestStatus,
 } from "@/lib/types";
 import { isSupabaseConfigured, hasServiceRole } from "@/lib/env";
 import { getMockDb } from "./mock";
@@ -102,6 +104,34 @@ export interface SiteEntryCounts {
 }
 
 /**
+ * A Pro application on the way in. The answers arrive already validated and
+ * normalized by `validateProRequest`; `status`, `created_at` and the decision
+ * columns are the database's business.
+ */
+export interface ProRequestInput {
+  user_id: string;
+  full_name: string;
+  applicant_kind: string;
+  profile_url: string | null;
+  found_us_on: string;
+  audience_size: string | null;
+  country: string | null;
+  intended_use: string | null;
+  pitch: string | null;
+}
+
+/**
+ * The superadmin's verdict. The grant window is set only when accepting; a
+ * refusal carries status + decided_by and nothing else.
+ */
+export interface ProRequestDecision {
+  status: ProRequestStatus;
+  decided_by: string;
+  grant_starts_at?: string | null;
+  grant_ends_at?: string | null;
+}
+
+/**
  * Storage contract shared by the mock (in-memory) and Supabase backends.
  * All calls run server-side; authorization is enforced by the callers.
  */
@@ -165,6 +195,24 @@ export interface Database {
   deleteSiteEntry(id: string): Promise<void>;
   /** Bulk form of upsertSiteEntry, for CSV import. */
   upsertSiteEntries(inputs: SiteEntryInput[]): Promise<UpsertSummary>;
+
+  /**
+   * Insert an application. Throws with `code === "23505"` when the user already
+   * has a pending one — the partial unique index, not a read-then-write check,
+   * is what makes that true under a double-click.
+   */
+  createProRequest(input: ProRequestInput): Promise<ProRequest>;
+  /** The user's most recent application, whatever its status. Drives the plan card. */
+  getLatestProRequest(userId: string): Promise<ProRequest | null>;
+  getProRequestById(id: string): Promise<ProRequest | null>;
+  /** Newest first, like every other list method. Omit `status` for all rows. */
+  listProRequests(status?: ProRequestStatus): Promise<ProRequest[]>;
+  countPendingProRequests(): Promise<number>;
+  /** Record a verdict. Returns null if the id does not exist. */
+  decideProRequest(
+    id: string,
+    patch: ProRequestDecision,
+  ): Promise<ProRequest | null>;
 }
 
 let cached: Database | null = null;

@@ -1,4 +1,11 @@
-import type { AppUser, Scan, Locale, SiteEntry } from "@/lib/types";
+import type {
+  AppUser,
+  Scan,
+  Locale,
+  SiteEntry,
+  ProRequest,
+  ProRequestStatus,
+} from "@/lib/types";
 import type {
   Database,
   NewScanInput,
@@ -10,6 +17,8 @@ import type {
   SitePage,
   SitePageQuery,
   UpsertSummary,
+  ProRequestInput,
+  ProRequestDecision,
 } from "./index";
 import { defaultsForEmail, superadminEmail } from "@/lib/auth/roles";
 import { buildSampleAnalysis } from "@/lib/analysis/samples";
@@ -35,6 +44,8 @@ interface Store {
   settings: AdminSettingsRow | null;
   /** site_registry rows, keyed by id. */
   sites: Map<string, SiteEntry>;
+  /** pro_requests rows, keyed by id. */
+  proRequests: Map<string, ProRequest>;
 }
 
 // Persist across HMR reloads in dev by stashing on globalThis.
@@ -134,7 +145,31 @@ function seed(): Store {
     });
   }
 
-  return { users, scans, settings: null, sites: seedSites() };
+  // One pending application, so /admin/pro-requests has something to review on a
+  // fresh local run — the same reason users, scans and sites are seeded.
+  const proRequests = new Map<string, ProRequest>();
+  const janeRequest: ProRequest = {
+    id: crypto.randomUUID(),
+    user_id: jane.id,
+    status: "pending",
+    full_name: "Jane Doe",
+    applicant_kind: "blogger",
+    profile_url: "https://janereads.example.com",
+    found_us_on: "reddit",
+    audience_size: "1k_10k",
+    country: "Jordan",
+    intended_use: "content",
+    pitch:
+      "I review app terms for my newsletter and want to cite ItsFlag scores.",
+    created_at: daysAgo(3),
+    decided_at: null,
+    decided_by: null,
+    grant_starts_at: null,
+    grant_ends_at: null,
+  };
+  proRequests.set(janeRequest.id, janeRequest);
+
+  return { users, scans, settings: null, sites: seedSites(), proRequests };
 }
 
 /**
@@ -169,6 +204,18 @@ function store(): Store {
 
 function sortByCreatedDesc<T extends { created_at: string }>(rows: T[]): T[] {
   return [...rows].sort((a, b) => b.created_at.localeCompare(a.created_at));
+}
+
+/**
+ * Newest application first, breaking ties by insertion order.
+ *
+ * A re-application right after a refusal can land in the same millisecond, and
+ * `created_at` alone would then leave the stale row first. Map iteration is
+ * insertion-ordered, so reversing before the stable sort puts the later insert
+ * ahead of its twin.
+ */
+function newestProRequestFirst(rows: ProRequest[]): ProRequest[] {
+  return sortByCreatedDesc([...rows].reverse());
 }
 
 class MockDatabase implements Database {
@@ -415,6 +462,78 @@ class MockDatabase implements Database {
       else added += 1;
     }
     return { added, updated };
+  }
+
+  async createProRequest(input: ProRequestInput): Promise<ProRequest> {
+    const open = [...store().proRequests.values()].find(
+      (r) => r.user_id === input.user_id && r.status === "pending",
+    );
+    if (open) {
+      // Mirror Postgres: the partial unique index raises 23505, and the action
+      // under test translates that code. Same failure shape in both backends.
+      const err = new Error(
+        'duplicate key value violates unique constraint "pro_requests_one_pending"',
+      ) as Error & { code?: string };
+      err.code = "23505";
+      throw err;
+    }
+    const row: ProRequest = {
+      id: crypto.randomUUID(),
+      status: "pending",
+      created_at: new Date().toISOString(),
+      decided_at: null,
+      decided_by: null,
+      grant_starts_at: null,
+      grant_ends_at: null,
+      ...input,
+    };
+    store().proRequests.set(row.id, row);
+    return row;
+  }
+
+  async getLatestProRequest(userId: string): Promise<ProRequest | null> {
+    const mine = [...store().proRequests.values()].filter(
+      (r) => r.user_id === userId,
+    );
+    return newestProRequestFirst(mine)[0] ?? null;
+  }
+
+  async getProRequestById(id: string): Promise<ProRequest | null> {
+    return store().proRequests.get(id) ?? null;
+  }
+
+  async listProRequests(status?: ProRequestStatus): Promise<ProRequest[]> {
+    const all = [...store().proRequests.values()];
+    return newestProRequestFirst(
+      status ? all.filter((r) => r.status === status) : all,
+    );
+  }
+
+  async countPendingProRequests(): Promise<number> {
+    return (await this.listProRequests("pending")).length;
+  }
+
+  async decideProRequest(
+    id: string,
+    patch: ProRequestDecision,
+  ): Promise<ProRequest | null> {
+    const current = store().proRequests.get(id);
+    if (!current) return null;
+    const updated: ProRequest = {
+      ...current,
+      status: patch.status,
+      decided_by: patch.decided_by,
+      decided_at: new Date().toISOString(),
+      grant_starts_at: patch.grant_starts_at ?? null,
+      grant_ends_at: patch.grant_ends_at ?? null,
+    };
+    store().proRequests.set(id, updated);
+    return updated;
+  }
+
+  /** Mock-only test helper. Not on the Database contract: the app never deletes. */
+  async deleteProRequest(id: string): Promise<void> {
+    store().proRequests.delete(id);
   }
 }
 
