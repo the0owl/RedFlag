@@ -169,8 +169,10 @@ so the admin queue can distinguish "not answered" from "answered blank".
 the existing `ui/dialog`. The profile-URL field is rendered only when the
 selected role requires it, and its label names what is wanted ("Link to your
 account" for an influencer, "Link to your blog" for a blogger). Submit runs
-through `useActionState`, showing field errors in place and closing the dialog
-on success.
+through `useFormState` (React 18 / Next 14 — the app has no `useActionState`),
+showing field errors in place and closing the dialog on success. The four
+dropdowns are native `<select>` elements styled like the studio page's, since
+the project has no shadcn select component and this feature does not need one.
 
 **`src/lib/pro/actions.ts`** — `submitProRequest(prev, formData)`. Validates,
 re-checks the guards, inserts the row, `revalidatePath("/profile")`.
