@@ -199,7 +199,7 @@ function renderResult(result) {
 
 async function refresh() {
   const view = await send({ type: "get-view" });
-  const { mode, plan, result } = view || {};
+  const { mode, plan, result, site } = view || {};
   if (!plan) {
     // Nothing to scan with yet, so the pitch replaces both the report and the
     // scan controls rather than sitting above a dead button.
@@ -211,6 +211,13 @@ async function refresh() {
   $("controls").hidden = false;
   $("plan").textContent = plan.isPro ? "Pro" : `Free · ${plan.creditsLeft ?? 0} left`;
   $("mode").checked = mode === "auto";
+  // No site means a tab with nothing to read — a new tab, a chrome:// page, a
+  // local file. Saying "no scan yet" there would imply one is possible.
+  $("scan").disabled = !site;
+  if (!site) {
+    $("result").innerHTML = `<div class="empty">This page can't be scanned.</div>`;
+    return;
+  }
   renderResult(result);
 }
 

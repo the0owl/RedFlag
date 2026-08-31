@@ -14,6 +14,20 @@ function keyFor(url) {
   return KEY_PREFIX + domainOf(url);
 }
 
+/**
+ * True when two URLs name the same site, by the same rule the cache keys use —
+ * so `https://www.youtube.com/` and `https://youtube.com` are one site, and an
+ * unparseable or non-http URL matches nothing.
+ */
+export function sameSite(a, b) {
+  if (!a || !b) return false;
+  try {
+    return domainOf(a) === domainOf(b);
+  } catch {
+    return false;
+  }
+}
+
 export async function getCached(storage, url, now = Date.now()) {
   const key = keyFor(url);
   const got = await storage.get(key);

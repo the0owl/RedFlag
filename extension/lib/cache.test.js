@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { domainOf, getCached, putCached } from "./cache.js";
+import { domainOf, getCached, putCached, sameSite } from "./cache.js";
 
 function fakeStorage() {
   const data = {};
@@ -17,6 +17,23 @@ describe("domainOf", () => {
   });
   it("throws on non-http(s)", () => {
     expect(() => domainOf("chrome://extensions")).toThrow();
+  });
+});
+
+describe("sameSite", () => {
+  it("ignores www, case, and path", () => {
+    expect(sameSite("https://www.youtube.com/t/terms", "https://youtube.com")).toBe(true);
+    expect(sameSite("https://YouTube.com", "https://youtube.com/")).toBe(true);
+  });
+  it("separates different sites", () => {
+    expect(sameSite("https://youtube.com", "https://google.com")).toBe(false);
+    expect(sameSite("https://mail.google.com", "https://google.com")).toBe(false);
+  });
+  it("matches nothing when either side is missing or unscannable", () => {
+    expect(sameSite(null, "https://youtube.com")).toBe(false);
+    expect(sameSite("https://youtube.com", undefined)).toBe(false);
+    expect(sameSite("chrome://newtab", "chrome://newtab")).toBe(false);
+    expect(sameSite("not a url", "https://youtube.com")).toBe(false);
   });
 });
 

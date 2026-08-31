@@ -2,6 +2,7 @@
 import { getCached, putCached, domainOf } from "./lib/cache.js";
 import { scan, fetchMe } from "./lib/api.js";
 import { decideAction, getMode } from "./lib/state.js";
+import { viewFor } from "./lib/view.js";
 
 const storage = chrome.storage.local;
 let planCache = { plan: null, ts: 0 };
@@ -111,7 +112,9 @@ async function handleTab(tabId, rawUrl, trigger = "open") {
   if (!url) { await setBadge(tabId, null); return; }
   const [mode, plan] = await Promise.all([getMode(storage), getPlan()]);
   const cached = await getCached(storage, url);
-  if (cached) { await setBadge(tabId, cached.score); await storeView({ ok: true, ...cached, url }); }
+  // The badge is per-tab, so a cache hit only paints this tab. The popup reads
+  // the cache itself (see viewFor), so there is nothing to store here.
+  if (cached) await setBadge(tabId, cached.score);
   if (!plan) return; // logged out: badge/cached only, no prompts or scans
   const action = decideAction({ mode, isPro: plan.isPro, cached: !!cached });
   if (action === "scan") await runScan(tabId, url, trigger);
@@ -132,10 +135,12 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       await handleTab(sender.tab.id, sender.tab.url, "signup");
       sendResponse({ ok: true });
     } else if (msg.type === "get-view") {
-      const [mode, plan, view] = await Promise.all([
+      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+      const site = siteOrigin(tab?.url);
+      const [mode, plan, stored] = await Promise.all([
         getMode(storage), getPlan(), storage.get("currentView"),
       ]);
-      sendResponse({ mode, plan, result: view?.currentView ?? null });
+      sendResponse({ mode, plan, site, result: await viewFor(storage, site, stored?.currentView) });
     } else if (msg.type === "set-mode") {
       const { setMode } = await import("./lib/state.js");
       await setMode(storage, msg.mode);
