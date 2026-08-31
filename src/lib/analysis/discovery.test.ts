@@ -26,6 +26,15 @@ describe("normalizeUrl", () => {
   it("rejects hostnames without a dot", () => {
     expect(normalizeUrl("localhost")).toBeNull();
   });
+  it("strips credentials, which read as one host and resolve to another", () => {
+    // `https://itsflag.com@evil.com/` looks like our own site to a human but
+    // fetches evil.com, and nothing downstream — registry key, cache key, scan
+    // record — wants credentials in it.
+    expect(normalizeUrl("https://itsflag.com@evil.com/terms")).toBe(
+      "https://evil.com/terms",
+    );
+    expect(normalizeUrl("https://user:pw@example.com/")).toBe("https://example.com/");
+  });
   it("rejects empty input", () => {
     expect(normalizeUrl("   ")).toBeNull();
   });
@@ -294,12 +303,32 @@ describe("registrableDomain", () => {
     ["https://www.tiktok.com", "tiktok.com"],
     ["https://policies.google.com/terms", "google.com"],
     ["https://explore.zoom.us/en/terms", "zoom.us"],
+    // A multi-label public suffix: the last two labels are the *suffix*, so
+    // "co.uk" is not a domain and bbc.co.uk must not share a registry key with
+    // every other .co.uk site.
+    ["https://www.bbc.co.uk/terms", "bbc.co.uk"],
+    ["https://shop.bbc.co.uk/legal", "bbc.co.uk"],
+    ["https://www.gov.au/terms", "www.gov.au"],
+    // Private suffixes count too: two GitHub Pages sites are separate parties.
+    ["https://someone.github.io/tos", "someone.github.io"],
   ])("%s -> %s", (url, expected) => {
     expect(registrableDomain(url)).toBe(expected);
   });
 
-  it("returns null for unparseable input", () => {
-    expect(registrableDomain("not a url")).toBeNull();
+  it.each([
+    ["a bare public suffix", "https://co.uk/terms"],
+    ["an IPv4 literal", "http://93.184.216.34/terms"],
+    ["unparseable input", "not a url"],
+  ])("returns null for %s", (_label, url) => {
+    // Null is the safe answer: callers use this as a registry key, and a key of
+    // "co.uk" would be one shared row for unrelated sites.
+    expect(registrableDomain(url)).toBeNull();
+  });
+
+  it("falls back to the last label for a suffix the list doesn't know", () => {
+    // Not a security property — an intranet name still gets a usable key. What
+    // stops the app connecting to such a host is the egress guard, not this.
+    expect(registrableDomain("http://internal.corp/terms")).toBe("internal.corp");
   });
 });
 

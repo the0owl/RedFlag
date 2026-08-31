@@ -7,6 +7,31 @@ import type { AppUser } from "@/lib/types";
 export const MOCK_SESSION_COOKIE = "itsflag_session";
 
 /**
+ * One-shot marker proving the current session was minted by a password-recovery
+ * link, set by /auth/callback and consumed by the resetPassword action.
+ *
+ * resetPassword sets a new password without asking for the old one — the mailed
+ * link is the proof — so it must be able to tell a recovery session from an
+ * ordinary long-lived login. Without this marker any session at all satisfied
+ * it, which is the gap changePassword explicitly closes for its own path
+ * (src/lib/account/actions.ts): a stolen cookie could set a password the owner
+ * doesn't know and then sign the owner out of everything.
+ *
+ * HttpOnly, so only our own callback can issue it.
+ */
+export const RECOVERY_COOKIE = "itsflag_recovery";
+
+/**
+ * Path the recovery marker is scoped to — the reset form and the server action
+ * it posts to are both this route, so no other page can present the cookie.
+ * A delete has to repeat the path or the browser keeps the original.
+ */
+export const RECOVERY_COOKIE_PATH = "/reset-password";
+
+/** How long a recovery link's session may be used to set a password. */
+export const RECOVERY_WINDOW_S = 15 * 60;
+
+/**
  * Resolve the current signed-in user, or null.
  * - Mock mode: reads the demo session cookie.
  * - Live mode: reads the Supabase auth user and ensures a `users` row.

@@ -20,6 +20,8 @@ vi.mock("next/navigation", () => ({ redirect }));
 vi.mock("next/headers", () => ({ cookies: () => ({ set: vi.fn(), delete: vi.fn() }) }));
 vi.mock("./session", () => ({
   MOCK_SESSION_COOKIE: "rf_mock_session",
+  RECOVERY_COOKIE: "rf_recovery",
+  RECOVERY_COOKIE_PATH: "/reset-password",
   getSession: vi.fn().mockResolvedValue({ id: "seed-demo", email: "demo@example.com" }),
 }));
 

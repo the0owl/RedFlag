@@ -1,8 +1,10 @@
 import * as cheerio from "cheerio";
+import { parse as parseHost } from "tldts";
 import { fetchLinks, searchWeb, type PageLink } from "./extract";
 import { pickLegalUrl, type AiConfig } from "./ai";
 import { KNOWN_LEGAL_URLS } from "./known-sites";
 import { hasLegalCue, safeDecode, scoreLegalCues } from "./lexicon";
+import { safeFetch } from "./net-guard";
 
 const USER_AGENT =
   "Mozilla/5.0 (compatible; ItsFlagAI/1.0; +https://itsflag.com/bot)";
@@ -120,6 +122,11 @@ export function normalizeUrl(input: string): string | null {
   try {
     const url = new URL(value);
     if (!url.hostname.includes(".")) return null;
+    // Drop any userinfo. `https://itsflag.com@evil.com/` reads as our own site
+    // to a human but resolves to evil.com, and nothing downstream — the registry
+    // key, the cache key, the scan record — wants credentials in it anyway.
+    url.username = "";
+    url.password = "";
     return url.toString();
   } catch {
     return null;
@@ -168,15 +175,26 @@ export function looksLikeLegalTarget(url: string): boolean {
 }
 
 /**
- * Naive registrable domain (eTLD+1): the last two labels of the host, `www.`
- * stripped. Multi-part TLDs like `co.uk` collapse to two labels — acceptable
- * because callers only ever use this to *narrow* results. Null if unparseable.
+ * Registrable domain (eTLD+1) via the Public Suffix List, `www.` stripped.
+ *
+ * This must be exact, not approximate, because it is the *key* of the shared
+ * `site_registry` table. The previous "last two labels" shortcut collapsed every
+ * multi-part suffix into a bucket shared by unrelated organizations —
+ * `bbc.co.uk` and `attacker.co.uk` both keyed `co.uk`, so the first site scanned
+ * under a suffix became the canonical ToS for every other site under it.
+ *
+ * `allowPrivateDomains` includes the PSL's private section, which is what keeps
+ * `evil.github.io` and `x.vercel.app` in their own buckets rather than letting
+ * one free subdomain claim `github.io` for everybody.
+ *
+ * Null when there is no registrable domain to speak of: an IP literal, an
+ * unknown or absent suffix, or a bare public suffix like `co.uk` itself.
  */
 export function registrableDomain(url: string): string | null {
   try {
-    const host = new URL(url).hostname.toLowerCase().replace(/^www\./, "");
-    const parts = host.split(".");
-    return parts.length <= 2 ? host : parts.slice(-2).join(".");
+    const { hostname } = new URL(url);
+    const parsed = parseHost(hostname, { allowPrivateDomains: true });
+    return parsed.domain?.toLowerCase() ?? null;
   } catch {
     return null;
   }
@@ -250,9 +268,11 @@ async function probeCommonPaths(origin: string): Promise<PageLink[]> {
   const probe = async (path: string): Promise<PageLink | null> => {
     const url = `${origin}${path}`;
     try {
-      const res = await fetch(url, {
+      // safeFetch, not fetch: this is one of only two places the app server
+      // opens a socket to a user-supplied host, so private and link-local
+      // destinations are refused here and after every redirect hop.
+      const res = await safeFetch(url, {
         headers: { "user-agent": USER_AGENT, accept: "text/html" },
-        redirect: "follow",
         signal: AbortSignal.timeout(PROBE_TIMEOUT_MS),
       });
       const finalUrl = res.url || url;
@@ -279,9 +299,8 @@ async function probeCommonPaths(origin: string): Promise<PageLink[]> {
 async function linksFromStaticHtml(baseUrl: string): Promise<PageLink[]> {
   let html: string;
   try {
-    const res = await fetch(baseUrl, {
+    const res = await safeFetch(baseUrl, {
       headers: { "user-agent": USER_AGENT, accept: "text/html" },
-      redirect: "follow",
       signal: AbortSignal.timeout(STATIC_TIMEOUT_MS),
     });
     if (!res.ok) return [];

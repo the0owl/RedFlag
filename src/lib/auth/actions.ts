@@ -6,7 +6,12 @@ import { getDb, usingMockDb } from "@/lib/db";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { APP_URL } from "@/lib/env";
 import { normalizeUsername } from "@/lib/account/username";
-import { MOCK_SESSION_COOKIE, getSession } from "./session";
+import {
+  MOCK_SESSION_COOKIE,
+  RECOVERY_COOKIE,
+  RECOVERY_COOKIE_PATH,
+  getSession,
+} from "./session";
 import { normalizeOtpCode } from "./otp";
 import {
   mapAuthError,
@@ -51,8 +56,17 @@ function setMockSession(uid: string) {
   cookies().set(MOCK_SESSION_COOKIE, uid, COOKIE_OPTS);
 }
 
-/** Dev-only quick sign-in used in mock mode. */
+/**
+ * Dev-only quick sign-in used in mock mode.
+ *
+ * `usingMockDb()` already gates this, but a server action is a callable HTTP
+ * endpoint regardless of whether any page renders its button, so a
+ * misconfigured production deploy that fell back to the mock database would
+ * expose one-click sign-in as `seed-superadmin`. The environment check makes
+ * that impossible to reach in a production build, independent of config.
+ */
 export async function mockSignInAs(kind: "user" | "admin"): Promise<void> {
+  if (process.env.NODE_ENV === "production") return;
   if (!usingMockDb()) return;
   setMockSession(kind === "admin" ? "seed-superadmin" : "seed-demo");
   redirect("/");
@@ -190,6 +204,15 @@ export async function requestPasswordReset(
  * No current password is asked for — the mailed link is the proof — so the
  * other sessions are signed out once the change lands: a reset prompted by a
  * compromise has to evict whoever prompted it.
+ *
+ * Which is why the link has to actually be the proof. `getSession()` alone is
+ * satisfied by *any* signed-in session, so on a borrowed or stolen cookie this
+ * action would set a password its owner doesn't know and then evict the owner
+ * from every other session — the exact hole changePassword closes by asking for
+ * the current password. The recovery marker is what distinguishes the two: only
+ * /auth/callback issues it, only on a code exchange bound for /reset-password,
+ * it's HttpOnly and path-scoped so no other page can present it, and it's
+ * cleared here so one link sets one password.
  */
 export async function resetPassword(
   _prev: AuthState,
@@ -202,6 +225,11 @@ export async function resetPassword(
 
   if (usingMockDb()) return { error: "resetUnavailable" };
 
+  const jar = cookies();
+  // Same reply as an expired link: from the user's side "this link no longer
+  // works" is the truth in both cases, and it tells a prober nothing.
+  if (!jar.get(RECOVERY_COOKIE)) return { error: "resetExpired" };
+
   // No session means the link expired or was already spent. Say so, rather
   // than letting updateUser fail with its own untranslated message.
   if (!(await getSession())) return { error: "resetExpired" };
@@ -209,6 +237,9 @@ export async function resetPassword(
   const supabase = createSupabaseServerClient();
   const { error } = await supabase.auth.updateUser({ password });
   if (error) return { error: mapAuthError(error) };
+  // Spend the marker only once the password actually changed, so a rejected
+  // password (too short for Supabase's own policy) leaves the link usable.
+  jar.delete({ name: RECOVERY_COOKIE, path: RECOVERY_COOKIE_PATH });
   await supabase.auth.signOut({ scope: "others" });
   redirect("/");
 }

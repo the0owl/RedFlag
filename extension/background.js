@@ -33,6 +33,29 @@ function isScannable(url) {
   return typeof url === "string" && /^https?:\/\//.test(url);
 }
 
+/**
+ * Reduce a tab URL to its origin before it leaves the browser.
+ *
+ * What we scan is a *site's* legal document, so the path and query are never
+ * needed — and sending them leaks. Auto-scan fires on every page load, so the
+ * full URL of anything the user opens was being POSTed to /api/analyze and, on
+ * the discovery ladder's last rung, handed to an external reader service that
+ * then fetched it. A magic-link or password-reset URL for some unrelated site
+ * (`/auth/confirm?token=…`) would be disclosed to two third parties and possibly
+ * consumed before the user's own click landed. The same applies to unguessable
+ * document share links. The origin carries none of that.
+ *
+ * Returns null for anything unparseable, which callers treat as not scannable.
+ */
+function siteOrigin(url) {
+  if (!isScannable(url)) return null;
+  try {
+    return new URL(url).origin;
+  } catch {
+    return null;
+  }
+}
+
 async function runScan(tabId, url, trigger) {
   try {
     const line = await scan({ url, language: "en" }, () => {});
@@ -82,8 +105,10 @@ chrome.notifications.onButtonClicked.addListener((id, btn) => {
   if (btn === 0) runScan(p.tabId, p.url, "manual");
 });
 
-async function handleTab(tabId, url, trigger = "open") {
-  if (!isScannable(url)) { await setBadge(tabId, null); return; }
+async function handleTab(tabId, rawUrl, trigger = "open") {
+  // Everything past this point works with the origin only — never the full URL.
+  const url = siteOrigin(rawUrl);
+  if (!url) { await setBadge(tabId, null); return; }
   const [mode, plan] = await Promise.all([getMode(storage), getPlan()]);
   const cached = await getCached(storage, url);
   if (cached) { await setBadge(tabId, cached.score); await storeView({ ok: true, ...cached, url }); }
@@ -117,7 +142,8 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       sendResponse({ ok: true });
     } else if (msg.type === "scan-now") {
       const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-      if (tab && isScannable(tab.url)) { await runScan(tab.id, tab.url, "manual"); sendResponse({ ok: true }); }
+      const url = tab && siteOrigin(tab.url);
+      if (url) { await runScan(tab.id, url, "manual"); sendResponse({ ok: true }); }
       else sendResponse({ ok: false, error: "unsupported tab" });
     }
   })();

@@ -82,6 +82,28 @@ describe("recordDiscoveredTosUrl", () => {
     expect(entry?.name).toBe("ACME Corporation");
   });
 
+  it("refuses to register a ToS hosted on a different registrable domain", async () => {
+    // site_registry is shared by every user and this path is driven by whoever
+    // scanned. Without the check, scanning a domain you control installs your
+    // document as the canonical ToS other people's scans get judged against.
+    const db = getMockDb();
+    await recordDiscoveredTosUrl(
+      "https://attacker-site.com/",
+      "https://someone-elses-host.net/fake-terms",
+    );
+    expect(await db.findSiteEntryByDomain("attacker-site.com")).toBeFalsy();
+  });
+
+  it("still allows a ToS on a subdomain of the same site", async () => {
+    await recordDiscoveredTosUrl(
+      "https://acme-tools.com/",
+      "https://legal.acme-tools.com/terms",
+    );
+    expect(await lookupRegistryTosUrl("acme-tools.com")).toBe(
+      "https://legal.acme-tools.com/terms",
+    );
+  });
+
   it("is a no-op for unusable input instead of writing a junk row", async () => {
     const db = getMockDb();
     const count = (await db.listSiteEntries()).length;

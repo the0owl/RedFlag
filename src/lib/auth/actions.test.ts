@@ -23,9 +23,20 @@ const { redirect, signUp, signInWithPassword: signIn, resetPasswordForEmail, upd
   }));
 
 vi.mock("next/navigation", () => ({ redirect }));
-vi.mock("next/headers", () => ({ cookies: () => ({ set: vi.fn(), delete: vi.fn() }) }));
+const { cookieGet, cookieDelete } = vi.hoisted(() => ({
+  cookieGet: vi.fn(),
+  cookieDelete: vi.fn(),
+}));
+vi.mock("next/headers", () => ({
+  cookies: () => ({ set: vi.fn(), get: cookieGet, delete: cookieDelete }),
+}));
 const { getSession } = vi.hoisted(() => ({ getSession: vi.fn() }));
-vi.mock("./session", () => ({ MOCK_SESSION_COOKIE: "rf_mock_session", getSession }));
+vi.mock("./session", () => ({
+  MOCK_SESSION_COOKIE: "rf_mock_session",
+  RECOVERY_COOKIE: "rf_recovery",
+  RECOVERY_COOKIE_PATH: "/reset-password",
+  getSession,
+}));
 vi.mock("@/lib/supabase/server", () => ({
   createSupabaseServerClient: () => ({
     auth: {
@@ -83,6 +94,7 @@ beforeEach(() => {
   getUserByUsername.mockResolvedValue(null); // username free by default
   getUserByEmail.mockResolvedValue(null); // no matching (or closed) account by default
   getSession.mockResolvedValue({ id: "u1", email: "new@example.com" }); // recovery session live
+  cookieGet.mockReturnValue({ name: "rf_recovery", value: "1" }); // arrived via a recovery link
 });
 
 describe("signUpWithPassword", () => {
@@ -252,6 +264,35 @@ describe("resetPassword", () => {
     expect(updateUser).toHaveBeenCalledWith({ password: "hunter22" });
     // A reset prompted by a compromise has to log out whoever prompted it.
     expect(signOut).toHaveBeenCalledWith({ scope: "others" });
+    // One link, one password: the marker is spent.
+    expect(cookieDelete).toHaveBeenCalledWith({
+      name: "rf_recovery",
+      path: "/reset-password",
+    });
+  });
+
+  it("refuses an ordinary session with no recovery marker", async () => {
+    // The whole point of the marker: a session alone must not authorize setting
+    // a password without knowing the old one. On a stolen cookie that would
+    // hand over the account and evict the owner from every other session.
+    cookieGet.mockReturnValue(undefined);
+
+    expect(
+      await run(resetPassword, { password: "hunter22", confirm: "hunter22" }),
+    ).toEqual({ state: { error: "resetExpired" } });
+    expect(updateUser).not.toHaveBeenCalled();
+    expect(signOut).not.toHaveBeenCalled();
+  });
+
+  it("leaves the marker spendable when Supabase rejects the password", async () => {
+    // Otherwise one weak-password attempt burns the link and the user has to
+    // request a new mail to try again.
+    updateUser.mockResolvedValue({
+      error: { code: "weak_password", message: "Password is too weak" },
+    });
+
+    await run(resetPassword, { password: "hunter22", confirm: "hunter22" });
+    expect(cookieDelete).not.toHaveBeenCalled();
   });
 
   it("rejects a short password without calling Supabase", async () => {

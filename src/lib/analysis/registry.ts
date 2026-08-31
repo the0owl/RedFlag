@@ -1,6 +1,6 @@
 import { getDb } from "@/lib/db";
 import { normalizeSiteEntry } from "@/lib/admin/site-entry";
-import { registrableDomain } from "./discovery";
+import { registrableDomain, sameRegistrableDomain } from "./discovery";
 
 /**
  * Adapter between the admin site registry (a database table) and the discovery
@@ -42,6 +42,16 @@ export function siteNameFromDomain(domain: string): string {
  * admin corrections outrank a heuristic discovery. A registered site whose ToS
  * URL is still null does get filled in, keeping the admin's name.
  *
+ * An auto-discovered row must point at a ToS on the *same registrable domain*
+ * as the site scanned. Admin-entered rows are deliberately allowed to cross
+ * domains (reddit.com's agreement lives on redditinc.com), but this path is
+ * driven by whatever URL an unprivileged user handed us, and `site_registry` is
+ * shared by every user. Without the check, scanning a domain you control lets
+ * you install your own document as the canonical ToS that other people's scans
+ * resolve to and get judged against. Losing the occasional cross-domain
+ * cache warm-up is the right trade: the scan still succeeds, it just isn't
+ * memoized, and an admin can add the row by hand.
+ *
  * Failures are logged and swallowed. This is a cache warm-up; a scan the user
  * already paid for must not fail because a registry write did.
  */
@@ -52,6 +62,7 @@ export async function recordDiscoveredTosUrl(
   try {
     const domain = registrableDomain(siteUrl);
     if (!domain) return;
+    if (!sameRegistrableDomain(siteUrl, tosUrl)) return;
 
     // Reuse the admin form's normalizer so an auto row is byte-identical in
     // shape to a hand-entered one (derived domain, tidied URLs).
