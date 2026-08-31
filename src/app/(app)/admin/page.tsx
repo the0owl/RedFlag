@@ -1,12 +1,13 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { Users, FileText, Crown, ShieldAlert, Globe } from "lucide-react";
+import { Users, FileText, Crown, ShieldAlert, Globe, Inbox } from "lucide-react";
 import { getSession } from "@/lib/auth/session";
 import { getServerI18n } from "@/lib/locale";
 import { getDb } from "@/lib/db";
-import { prettyDomain } from "@/lib/utils";
+import { prettyDomain, formatDate } from "@/lib/utils";
 import { isUnlimited } from "@/lib/auth/roles";
 import { saveAiSettings } from "@/lib/admin/actions";
+import { overdueGrants } from "@/lib/admin/overdue";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -23,6 +24,7 @@ import { BackButton } from "@/components/layout/back-button";
 import { ProToggle } from "./pro-toggle";
 import { ImageProviderCard } from "./image-provider-card";
 import { StatCard } from "./stat-card";
+import { OverdueBanner } from "./overdue-banner";
 
 export const dynamic = "force-dynamic";
 
@@ -34,7 +36,7 @@ export default async function AdminPage({
   const user = await getSession();
   if (!user) redirect("/login");
 
-  const { dict } = getServerI18n();
+  const { dict, locale } = getServerI18n();
 
   // Server-side role gate.
   if (user.role !== "superadmin") {
@@ -50,13 +52,15 @@ export default async function AdminPage({
   }
 
   const db = getDb();
-  const [users, scans, settings] = await Promise.all([
+  const [users, scans, settings, pendingRequests] = await Promise.all([
     db.listUsers(),
     db.listAllScans(),
     db.getAdminSettings(),
+    db.countPendingProRequests(),
   ]);
 
   const proUsers = users.filter((u) => u.is_pro).length;
+  const overdue = overdueGrants(users);
 
   const domainCounts = new Map<string, number>();
   for (const s of scans) {
@@ -88,7 +92,13 @@ export default async function AdminPage({
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <OverdueBanner
+        users={overdue}
+        dict={dict.admin.proRequests}
+        locale={locale}
+      />
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
           icon={<Users className="h-5 w-5" />}
           label={dict.admin.totalUsers}
@@ -104,6 +114,16 @@ export default async function AdminPage({
           label={dict.admin.proUsers}
           value={proUsers}
         />
+        <Link
+          href="/admin/pro-requests"
+          className="rounded-[12px] transition-opacity hover:opacity-80"
+        >
+          <StatCard
+            icon={<Inbox className="h-5 w-5" />}
+            label={dict.admin.proRequests.navTitle}
+            value={pendingRequests}
+          />
+        </Link>
       </div>
 
       {/* Site registry */}
@@ -266,6 +286,9 @@ export default async function AdminPage({
                   <th className="px-6 py-3 text-end font-medium">
                     {dict.admin.proCol}
                   </th>
+                  <th className="px-6 py-3 text-end font-medium">
+                    {dict.admin.proRequests.proUntilCol}
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -303,6 +326,15 @@ export default async function AdminPage({
                             <ProToggle userId={u.id} isPro={u.is_pro} />
                           )}
                         </div>
+                      </td>
+                      <td className="px-6 py-3 text-end text-xs text-muted-foreground">
+                        {/* Blank for a user who is not Pro; "indefinite" for Pro
+                            granted straight from the toggle, which has no window. */}
+                        {!u.is_pro
+                          ? ""
+                          : u.pro_grant_ends_at
+                            ? formatDate(u.pro_grant_ends_at, locale)
+                            : dict.admin.proRequests.indefinite}
                       </td>
                     </tr>
                   );
