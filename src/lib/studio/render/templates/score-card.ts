@@ -1,7 +1,7 @@
 import { riskLevelFromScore } from "@/lib/types";
-import { drawChip, drawDial, drawRule, fitFontSize } from "../primitives";
-import { fontMono, fontSans, headlineTracking } from "../tokens";
-import { drawFrame, scoreColor } from "../frame";
+import { drawChip, drawDial, drawRule } from "../primitives";
+import { fontMono } from "../tokens";
+import { drawFrame, drawHeadlineBlock, scoreColor } from "../frame";
 import type { TemplateDraw } from "../templates";
 
 const BAND_LABEL = {
@@ -44,19 +44,16 @@ export const drawScoreCard: TemplateDraw = (ctx, size, input) => {
 
   drawRule(ctx, pad, size.h - pad - 150, size.w - pad * 2, tokens);
 
-  const fit = fitFontSize(ctx, slide.headline, {
-    max: 58,
-    min: 30,
-    width: size.w - pad * 2,
-    height: 130,
-    lineHeight: 1.15,
-    font: (px) => fontSans(600, px, input.pack.locale),
-  });
-  ctx.fillStyle = tokens.fg;
-  ctx.font = fontSans(600, fit.size, input.pack.locale);
-  ctx.letterSpacing = `${headlineTracking(fit.size)}px`;
-  fit.lines.forEach((line, i) => {
-    ctx.fillText(line, pad, size.h - pad - 110 + (i + 1) * fit.size * 1.15);
-  });
-  ctx.letterSpacing = "0px";
+  drawHeadlineBlock(
+    ctx,
+    input,
+    {
+      x: pad,
+      y: size.h - pad - 110,
+      w: size.w - pad * 2,
+      h: 130,
+    },
+    slide.headline,
+    { max: 58, min: 30 },
+  );
 };

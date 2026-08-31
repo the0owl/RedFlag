@@ -9,8 +9,14 @@ import type { CutTokens } from "./tokens";
 import { drawScoreCard } from "./templates/score-card";
 import { drawStatement } from "./templates/statement";
 import { drawIgPost } from "./templates/ig-post";
-// Task 10 adds: ig-portrait, ig-carousel, ig-story, x-card, x-thread-card,
-// reddit-image, li-doc, short-cover.
+import { drawIgPortrait } from "./templates/ig-portrait";
+import { drawIgCarousel } from "./templates/ig-carousel";
+import { drawIgStory } from "./templates/ig-story";
+import { drawXCard } from "./templates/x-card";
+import { drawXThreadCard } from "./templates/x-thread-card";
+import { drawRedditImage } from "./templates/reddit-image";
+import { drawLiDoc } from "./templates/li-doc";
+import { drawShortCover } from "./templates/short-cover";
 
 export interface RenderInput {
   pack: ContentPack;
@@ -70,8 +76,87 @@ export const TEMPLATES: Record<TemplateId, TemplateSpec> = {
     plate: false,
     draw: drawStatement,
   },
-  // …eight more in Task 10
-} as Record<TemplateId, TemplateSpec>;
+  "ig-portrait": {
+    id: "ig-portrait",
+    platform: "instagram",
+    label: "Portrait post",
+    w: 1080,
+    h: 1350,
+    multiSlide: false,
+    plate: true,
+    draw: drawIgPortrait,
+  },
+  "ig-carousel": {
+    id: "ig-carousel",
+    platform: "instagram",
+    label: "Carousel",
+    w: 1080,
+    h: 1350,
+    multiSlide: true,
+    plate: false,
+    draw: drawIgCarousel,
+  },
+  "ig-story": {
+    id: "ig-story",
+    platform: "instagram",
+    label: "Story",
+    w: 1080,
+    h: 1920,
+    multiSlide: false,
+    plate: true,
+    draw: drawIgStory,
+  },
+  "x-card": {
+    id: "x-card",
+    platform: "x",
+    label: "X card",
+    w: 1600,
+    h: 900,
+    multiSlide: false,
+    plate: true,
+    draw: drawXCard,
+  },
+  "x-thread-card": {
+    id: "x-thread-card",
+    platform: "x",
+    label: "X thread",
+    w: 1600,
+    h: 900,
+    multiSlide: true,
+    plate: false,
+    draw: drawXThreadCard,
+  },
+  "reddit-image": {
+    id: "reddit-image",
+    platform: "reddit",
+    label: "Reddit image",
+    w: 1200,
+    h: 630,
+    multiSlide: false,
+    plate: true,
+    draw: drawRedditImage,
+  },
+  "li-doc": {
+    id: "li-doc",
+    platform: "linkedin",
+    label: "LinkedIn document",
+    w: 1200,
+    h: 1500,
+    multiSlide: true,
+    plate: false,
+    draw: drawLiDoc,
+  },
+  "short-cover": {
+    id: "short-cover",
+    platform: "shorts",
+    label: "Shorts cover",
+    w: 1080,
+    h: 1920,
+    multiSlide: false,
+    plate: true,
+    draw: drawShortCover,
+  },
+};
 
 /** Templates whose layout reserves a region a generated plate may occupy. */
 export function plateAllowed(template: TemplateId): boolean {
