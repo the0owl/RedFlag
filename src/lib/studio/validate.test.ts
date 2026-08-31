@@ -80,6 +80,7 @@ function pack(over: Partial<ContentPack> = {}): ContentPack {
         altText: "Score card reading 82",
         slides: [{ index: 0, headline: "82 / 100", factIds: ["scans.worst"] }],
         plate: null,
+        typeScale: 1,
       },
     ],
     ...over,
@@ -89,6 +90,32 @@ function pack(over: Partial<ContentPack> = {}): ContentPack {
 describe("lintPack", () => {
   it("passes a clean pack", () => {
     expect(lintPack(pack())).toEqual([]);
+  });
+
+  /** A compare-card draws its two scores as type, so they are claims too. */
+  function comparePack(compare: Array<{ label: string; score: number }>) {
+    const p = pack();
+    p.items[0].template = "compare-card";
+    p.items[0].slides[0].compare = compare;
+    return p;
+  }
+
+  it("passes a comparison whose both scores are facts", () => {
+    const p = comparePack([
+      { label: "alpha.com", score: 82 },
+      { label: "beta.com", score: 33 },
+    ]);
+    expect(lintPack(p)).toEqual([]);
+  });
+
+  it("flags a compared score that is in no fact", () => {
+    const p = comparePack([
+      { label: "alpha.com", score: 82 },
+      { label: "beta.com", score: 47 },
+    ]);
+    const v = lintPack(p).filter((x) => x.code === "ungrounded-compare");
+    expect(v).toHaveLength(1);
+    expect(v[0].message).toContain("47");
   });
 
   it("flags an ungrounded number in a caption", () => {

@@ -7,6 +7,8 @@
 | --- | --- | --- | --- | --- | --- |
 | `score-card` | instagram | 1080×1080 | 1 | no | the product's actual output — the highest-value format |
 | `statement` | instagram | 1080×1080 | 1 | no | one quoted clause, paper cut |
+| `big-stat` | instagram | 1080×1350 | 1 | no | one cited fact set huge, consequence under a rule |
+| `compare-card` | instagram | 1080×1080 | 1 | no | two subjects on a hairline split; needs `compare` |
 | `ig-post` | instagram | 1080×1080 | 1 | yes | plate on top, type below |
 | `ig-portrait` | instagram | 1080×1350 | 1 | yes | feed-dominant crop |
 | `ig-carousel` | instagram | 1080×1350 | 2–10 | no | cover then findings, index rail |
@@ -15,6 +17,7 @@
 | `x-thread-card` | x | 1600×900 | 2–10 | no | one card per thread post, optional dial |
 | `reddit-image` | reddit | 1200×630 | 1 | yes | pair it with a markdown `body` |
 | `li-doc` | linkedin | 1200×1500 | 2–10 | no | paper, a rule under every headline |
+| `li-card` | linkedin | 1200×627 | 1 | yes | landscape card, plate in the left third |
 | `short-cover` | shorts | 1080×1920 | 1 | yes | centred, fitted type |
 
 ## Composing a set
@@ -33,3 +36,12 @@
   `hashtag-count` and `hashtag-format`.
 - **Alt text is required** on every item, and it describes the image, not the
   caption.
+- **`compare-card` needs a `compare` pair** — two `{label, score}` entries, and
+  each score must be a fact value. `ungrounded-compare` is the linter refusing an
+  invented score.
+- **`big-stat` needs `factIds`** — the card sets the first cited fact's value
+  large. With no cited fact it falls back to the slide's score, and with neither
+  it draws only the headline.
+- **Type size** is per item, not per template: the studio's Type slider (80–140%)
+  multiplies the ceiling the auto-fitter may reach for. It cannot overflow a box —
+  scaling up raises only the ceiling, never the floor.

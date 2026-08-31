@@ -98,6 +98,46 @@ export function CopyEditor({
         />
       </div>
 
+      {item.template === "compare-card" && (
+        <div className="flex flex-col gap-2">
+          <Label className="text-xs uppercase tracking-wide text-muted-foreground">
+            Comparison (both scores must be facts)
+          </Label>
+          {[0, 1].map((side) => {
+            const current = slide.compare?.[side] ?? { label: "", score: 0 };
+            const patchSide = (patch: Partial<typeof current>) => {
+              const pair = [
+                slide.compare?.[0] ?? { label: "", score: 0 },
+                slide.compare?.[1] ?? { label: "", score: 0 },
+              ];
+              pair[side] = { ...pair[side], ...patch };
+              patchSlide({ compare: pair });
+            };
+            return (
+              <div key={side} className="flex gap-2">
+                <Input
+                  aria-label={`Subject ${side + 1}`}
+                  placeholder={side === 0 ? "alpha.com" : "beta.com"}
+                  value={current.label}
+                  onChange={(e) => patchSide({ label: e.target.value })}
+                />
+                <Input
+                  aria-label={`Score ${side + 1}`}
+                  className="w-20"
+                  type="number"
+                  min={0}
+                  max={100}
+                  value={current.score}
+                  onChange={(e) =>
+                    patchSide({ score: Math.round(Number(e.target.value)) })
+                  }
+                />
+              </div>
+            );
+          })}
+        </div>
+      )}
+
       <div className="flex flex-col gap-2">
         <Label htmlFor="caption">Caption</Label>
         <Textarea

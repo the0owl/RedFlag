@@ -10,6 +10,7 @@ import {
   savePackAction,
 } from "@/lib/studio/actions";
 import type { ContentPack, Fact, PackSummary } from "@/lib/studio/pack";
+import { TYPE_SCALE_MAX, TYPE_SCALE_MIN } from "@/lib/studio/pack";
 import type { Violation } from "@/lib/studio/validate";
 import { TEMPLATES } from "@/lib/studio/render/templates";
 import { Button } from "@/components/ui/button";
@@ -229,6 +230,30 @@ export function StudioClient({
               >
                 Cut: {currentItem.cut}
               </Button>
+              <label className="flex items-center gap-2 text-xs text-muted-foreground">
+                Type
+                <input
+                  type="range"
+                  aria-label="Type size"
+                  min={TYPE_SCALE_MIN}
+                  max={TYPE_SCALE_MAX}
+                  step={0.05}
+                  value={currentItem.typeScale}
+                  className="w-28 accent-foreground"
+                  onChange={(e) => {
+                    const typeScale = Number(e.target.value);
+                    setPack({
+                      ...pack,
+                      items: pack.items.map((it, i) =>
+                        i === itemIndex ? { ...it, typeScale } : it,
+                      ),
+                    });
+                  }}
+                />
+                <span className="w-10 font-mono">
+                  {Math.round(currentItem.typeScale * 100)}%
+                </span>
+              </label>
               <select
                 aria-label="Image direction"
                 disabled={!imageReady}

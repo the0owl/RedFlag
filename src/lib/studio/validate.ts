@@ -113,6 +113,19 @@ export function lintPack(pack: ContentPack): Violation[] {
           `Slide ${slide.index} headline is ${slide.headline.length} chars; ${MAX_HEADLINE_CHARS} fits.`,
         );
       }
+      // A comparison draws both scores as type, so both are claims. Unlike
+      // `slide.score`, which predates the fact pack, these are checked.
+      for (const side of slide.compare ?? []) {
+        const grounded =
+          STRUCTURAL.has(side.score) ||
+          pack.facts.some((f) => f.value === side.score);
+        if (!grounded) {
+          at(
+            "ungrounded-compare",
+            `Compared score ${side.score} for "${side.label}" is not in the fact pack.`,
+          );
+        }
+      }
       for (const id of slide.factIds) {
         if (!factIds.has(id)) {
           at("unknown-fact", `Slide ${slide.index} cites unknown fact "${id}".`);

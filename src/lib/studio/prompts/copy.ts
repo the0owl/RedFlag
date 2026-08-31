@@ -42,6 +42,12 @@ export function buildCopySystem(req: DraftRequest): string {
     "`kicker` is upper case and at most 28 characters. `headline` is at most 70",
     "characters. `altText` describes the rendered image for a screen reader and is",
     "required. At most 8 hashtags, each a single word starting with #.",
+    "",
+    "If a target's template is `compare-card`, that slide also needs",
+    '`"compare":[{"label":"alpha.com","score":82},{"label":"beta.com","score":21}]` —',
+    "exactly two sides, and each `score` must be the value of one of the facts.",
+    "If a target's template is `big-stat`, the slide's `factIds` must name the one",
+    "fact whose value the card sets large; the headline says what it means.",
   ]
     .filter(Boolean)
     .join("\n");

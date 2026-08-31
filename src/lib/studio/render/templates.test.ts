@@ -28,6 +28,32 @@ describe("TEMPLATES", () => {
     expect([TEMPLATES["short-cover"].w, TEMPLATES["short-cover"].h]).toEqual([
       1080, 1920,
     ]);
+    expect([TEMPLATES["big-stat"].w, TEMPLATES["big-stat"].h]).toEqual([
+      1080, 1350,
+    ]);
+    expect([TEMPLATES["compare-card"].w, TEMPLATES["compare-card"].h]).toEqual([
+      1080, 1080,
+    ]);
+    expect([TEMPLATES["li-card"].w, TEMPLATES["li-card"].h]).toEqual([
+      1200, 627,
+    ]);
+  });
+
+  it("files the three newest templates under the right platform", () => {
+    expect(TEMPLATES["big-stat"].platform).toBe("instagram");
+    expect(TEMPLATES["compare-card"].platform).toBe("instagram");
+    expect(TEMPLATES["li-card"].platform).toBe("linkedin");
+  });
+
+  it("gives LinkedIn a plate-capable single image, unlike its document", () => {
+    expect(TEMPLATES["li-card"].plate).toBe(true);
+    expect(TEMPLATES["li-card"].multiSlide).toBe(false);
+    expect(TEMPLATES["li-doc"].plate).toBe(false);
+  });
+
+  it("keeps the two new Instagram formats type-only", () => {
+    expect(TEMPLATES["big-stat"].plate).toBe(false);
+    expect(TEMPLATES["compare-card"].plate).toBe(false);
   });
 
   it("uses a platform every template can be filed under", () => {
@@ -58,8 +84,14 @@ describe("TEMPLATES", () => {
       "ig-story",
       "score-card",
       "statement",
+      "big-stat",
+      "compare-card",
     ]);
     expect(templatesFor("reddit").map((t) => t.id)).toEqual(["reddit-image"]);
+    expect(templatesFor("linkedin").map((t) => t.id)).toEqual([
+      "li-doc",
+      "li-card",
+    ]);
   });
 
   it("gives every template a human label", () => {

@@ -20,7 +20,7 @@ Read `references/facts.md` before drafting.
 ## Workflow
 
 1. **See what exists.** `npm run studio -- list` for packs,
-   `npm run studio -- templates` for the eleven formats.
+   `npm run studio -- templates` for the fourteen formats.
 2. **Choose formats.** Read `references/platforms.md`. Alternate the dark cut and
    the paper cut across a set — nine dark posts read as one dark rectangle.
 3. **Draft.**
@@ -59,10 +59,11 @@ write to the same pack library, deployed or local.
 ## Images
 
 A plate is an optional, textless, duotone background — never the subject. Only
-six of the eleven templates have a plate region (`ig-post`, `ig-portrait`,
-`ig-story`, `x-card`, `reddit-image`, `short-cover`); the other five are
-type-only by design — the score card and the statement card especially, because
-the score is the hero and decoration around it is a brand misuse. Read
+seven of the fourteen templates have a plate region (`ig-post`, `ig-portrait`,
+`ig-story`, `x-card`, `reddit-image`, `li-card`, `short-cover`); the other seven
+are type-only by design — the score card, the statement card, the big stat and
+the comparison especially, because the number is the hero and decoration around
+it is a brand misuse. Read
 `references/image-directions.md` and pick one of the ten directions.
 Never write a freehand image prompt: the direction library is what stops a
 generated image from introducing a fourth chroma.

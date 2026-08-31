@@ -87,6 +87,73 @@ describe("contentPackSchema", () => {
   });
 });
 
+describe("typeScale", () => {
+  it("defaults to 1 on a pack drafted before the control existed", () => {
+    expect(parsePack(validPack).items[0].typeScale).toBe(1);
+  });
+
+  it("keeps a value inside the slider's range", () => {
+    const scaled = structuredClone(validPack);
+    (scaled.items[0] as any).typeScale = 1.25;
+    expect(parsePack(scaled).items[0].typeScale).toBe(1.25);
+  });
+
+  it("rejects a scale outside 0.8-1.4", () => {
+    for (const bad of [0.5, 2, 0]) {
+      const pack = structuredClone(validPack);
+      (pack.items[0] as any).typeScale = bad;
+      expect(() => parsePack(pack)).toThrow();
+    }
+  });
+});
+
+describe("slide.compare", () => {
+  const withCompare = (compare: unknown) => {
+    const pack = structuredClone(validPack);
+    (pack.items[0] as any).template = "compare-card";
+    (pack.items[0].slides[0] as any).compare = compare;
+    return pack;
+  };
+
+  it("accepts exactly two labelled scores", () => {
+    const pack = parsePack(
+      withCompare([
+        { label: "tiktok.com", score: 88 },
+        { label: "wikipedia.org", score: 12 },
+      ]),
+    );
+    expect(pack.items[0].slides[0].compare?.[1].label).toBe("wikipedia.org");
+  });
+
+  it("rejects one side or three", () => {
+    expect(() => parsePack(withCompare([{ label: "a", score: 1 }]))).toThrow();
+    expect(() =>
+      parsePack(
+        withCompare([
+          { label: "a", score: 1 },
+          { label: "b", score: 2 },
+          { label: "c", score: 3 },
+        ]),
+      ),
+    ).toThrow();
+  });
+
+  it("rejects a compared score outside 0-100", () => {
+    expect(() =>
+      parsePack(
+        withCompare([
+          { label: "a", score: 140 },
+          { label: "b", score: 2 },
+        ]),
+      ),
+    ).toThrow();
+  });
+
+  it("stays optional for every other template", () => {
+    expect(parsePack(validPack).items[0].slides[0].compare).toBeUndefined();
+  });
+});
+
 describe("slugify", () => {
   it("prefixes the date and kebabs the brief", () => {
     expect(slugify("Forced Arbitration: what it means!", new Date("2026-08-31")))

@@ -97,6 +97,12 @@ export function parseDraft(
         body: typeof s?.body === "string" ? s.body : undefined,
         quote: typeof s?.quote === "string" ? s.quote : undefined,
         score: typeof s?.score === "number" ? Math.round(s.score) : undefined,
+        compare: Array.isArray(s?.compare) && s.compare.length === 2
+          ? s.compare.map((c: Record<string, unknown>) => ({
+              label: String(c?.label ?? "").trim(),
+              score: Math.round(Number(c?.score ?? 0)),
+            }))
+          : undefined,
         accent: typeof s?.accent === "string" ? s.accent : undefined,
         factIds: Array.isArray(s?.factIds)
           ? s.factIds.filter((f: unknown) => typeof f === "string")

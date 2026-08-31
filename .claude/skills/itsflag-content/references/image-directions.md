@@ -22,12 +22,13 @@ Pick a direction id; never write a freehand prompt.
 
 ## Which templates take a plate
 
-`ig-post`, `ig-portrait`, `ig-story`, `x-card`, `reddit-image`, `short-cover` —
-six of the eleven. Not `score-card` or `statement`: the score and the quoted
-clause are the hero, and a background behind either is decoration the brand
-forbids. Not `ig-carousel`, `x-thread-card` or `li-doc` either — those are
-type-only on purpose. In every one of the five cases `plate-not-allowed` is the
-linter refusing to let a plate be attached, not a bug.
+`ig-post`, `ig-portrait`, `ig-story`, `x-card`, `reddit-image`, `li-card`,
+`short-cover` — seven of the fourteen. Not `score-card`, `statement`, `big-stat`
+or `compare-card`: the score, the quoted clause and the figure are the hero, and a
+background behind any of them is decoration the brand forbids. Not `ig-carousel`,
+`x-thread-card` or `li-doc` either — those are type-only on purpose. In every one
+of the seven cases `plate-not-allowed` is the linter refusing to let a plate be
+attached, not a bug.
 
 ## Never
 

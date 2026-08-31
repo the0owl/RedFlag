@@ -17,6 +17,9 @@ import { drawXThreadCard } from "./templates/x-thread-card";
 import { drawRedditImage } from "./templates/reddit-image";
 import { drawLiDoc } from "./templates/li-doc";
 import { drawShortCover } from "./templates/short-cover";
+import { drawBigStat } from "./templates/big-stat";
+import { drawCompareCard } from "./templates/compare-card";
+import { drawLiCard } from "./templates/li-card";
 
 export interface RenderInput {
   pack: ContentPack;
@@ -156,6 +159,36 @@ export const TEMPLATES: Record<TemplateId, TemplateSpec> = {
     plate: true,
     draw: drawShortCover,
   },
+  "big-stat": {
+    id: "big-stat",
+    platform: "instagram",
+    label: "Big stat",
+    w: 1080,
+    h: 1350,
+    multiSlide: false,
+    plate: false,
+    draw: drawBigStat,
+  },
+  "compare-card": {
+    id: "compare-card",
+    platform: "instagram",
+    label: "Comparison",
+    w: 1080,
+    h: 1080,
+    multiSlide: false,
+    plate: false,
+    draw: drawCompareCard,
+  },
+  "li-card": {
+    id: "li-card",
+    platform: "linkedin",
+    label: "LinkedIn card",
+    w: 1200,
+    h: 627,
+    multiSlide: false,
+    plate: true,
+    draw: drawLiCard,
+  },
 };
 
 /** Templates whose layout reserves a region a generated plate may occupy. */
@@ -171,10 +204,13 @@ const PLATFORM_ORDER: TemplateId[] = [
   "ig-story",
   "score-card",
   "statement",
+  "big-stat",
+  "compare-card",
   "x-card",
   "x-thread-card",
   "reddit-image",
   "li-doc",
+  "li-card",
   "short-cover",
 ];
 

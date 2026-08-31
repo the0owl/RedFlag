@@ -25,6 +25,7 @@ const pack: ContentPack = {
       altText: "a card",
       slides: [{ index: 0, headline: "hello", factIds: [] }],
       plate: null,
+      typeScale: 1,
     },
   ],
 };

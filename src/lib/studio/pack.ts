@@ -27,6 +27,9 @@ export const TEMPLATE_IDS = [
   "short-cover",
   "score-card",
   "statement",
+  "big-stat",
+  "compare-card",
+  "li-card",
 ] as const;
 
 export const factSchema = z.object({
@@ -44,6 +47,16 @@ export const factSchema = z.object({
 /** Teal, amber, red — plus the mark's own red. Never a fourth chroma. */
 export const ACCENTS = ["low", "medium", "high", "brand"] as const;
 
+/** One side of a compare-card: a subject and the score its document earned. */
+export const compareSideSchema = z.object({
+  label: z.string().min(1),
+  score: z.number().int().min(0).max(100),
+});
+
+/** The type-size dial. 1 is the auto-fitted size every template shipped with. */
+export const TYPE_SCALE_MIN = 0.8;
+export const TYPE_SCALE_MAX = 1.4;
+
 export const slideSchema = z.object({
   index: z.number().int().min(0),
   kicker: z.string().optional(),
@@ -51,6 +64,8 @@ export const slideSchema = z.object({
   body: z.string().optional(),
   quote: z.string().optional(),
   score: z.number().int().min(0).max(100).optional(),
+  /** Exactly two sides, or absent. Only compare-card draws them. */
+  compare: z.array(compareSideSchema).length(2).optional(),
   /** The one accent this slide is allowed to use. */
   accent: z.enum(ACCENTS).optional(),
   factIds: z.array(z.string()).default([]),
@@ -76,6 +91,16 @@ export const contentItemSchema = z.object({
   body: z.string().optional(),
   slides: z.array(slideSchema).min(1),
   plate: plateSchema.nullable().default(null),
+  /**
+   * Multiplies the range the auto-fitter is allowed to pick from, so a card can
+   * be made louder or quieter without any template hard-coding a size. Defaults
+   * to 1, which is why packs drafted before the control existed still parse.
+   */
+  typeScale: z
+    .number()
+    .min(TYPE_SCALE_MIN)
+    .max(TYPE_SCALE_MAX)
+    .default(1),
 });
 
 export const contentPackSchema = z.object({
@@ -90,6 +115,7 @@ export const contentPackSchema = z.object({
 
 export type Fact = z.infer<typeof factSchema>;
 export type Slide = z.infer<typeof slideSchema>;
+export type CompareSide = z.infer<typeof compareSideSchema>;
 export type Plate = z.infer<typeof plateSchema>;
 export type ContentItem = z.infer<typeof contentItemSchema>;
 export type ContentPack = z.infer<typeof contentPackSchema>;

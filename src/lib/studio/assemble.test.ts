@@ -22,6 +22,7 @@ const items: ContentItem[] = [
     altText: "A card reading 412 documents read",
     slides: [{ index: 0, headline: "412 read", factIds: ["scans.total"] }],
     plate: null,
+    typeScale: 1,
   },
 ];
 

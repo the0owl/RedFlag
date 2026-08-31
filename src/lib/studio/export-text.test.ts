@@ -30,6 +30,7 @@ const pack: ContentPack = {
         { index: 1, headline: "Here is what we found", factIds: [] },
       ],
       plate: null,
+      typeScale: 1,
     },
     {
       platform: "reddit",
@@ -43,6 +44,7 @@ const pack: ContentPack = {
         { index: 0, headline: "412 documents", factIds: ["scans.total"] },
       ],
       plate: null,
+      typeScale: 1,
     },
   ],
 };
