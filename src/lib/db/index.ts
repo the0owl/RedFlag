@@ -31,6 +31,24 @@ export interface AdminSettingsRow {
   encrypted_api_key: string | null;
   iv: string | null;
   auth_tag: string | null;
+  // Image provider — a separate service, same encryption scheme.
+  image_api_base_url: string | null;
+  image_api_model_name: string | null;
+  image_encrypted_api_key: string | null;
+  image_iv: string | null;
+  image_auth_tag: string | null;
+}
+
+/**
+ * Image provider settings. A separate input type — and a separate save method —
+ * so writing one provider can never clear the other.
+ */
+export interface ImageSettingsInput {
+  image_api_base_url: string;
+  image_api_model_name: string;
+  image_encrypted_api_key?: string;
+  image_iv?: string;
+  image_auth_tag?: string;
 }
 
 export interface AdminSettingsInput {
@@ -123,6 +141,7 @@ export interface Database {
 
   getAdminSettings(): Promise<AdminSettingsRow | null>;
   saveAdminSettings(input: AdminSettingsInput): Promise<void>;
+  saveImageSettings(input: ImageSettingsInput): Promise<void>;
 
   /** Every registered site, ordered by domain — it's a lookup table to scan. */
   listSiteEntries(): Promise<SiteEntry[]>;

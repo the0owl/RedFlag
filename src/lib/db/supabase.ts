@@ -7,6 +7,7 @@ import type {
   NewScanInput,
   AdminSettingsRow,
   AdminSettingsInput,
+  ImageSettingsInput,
   SiteEntryInput,
   SiteEntryCounts,
   SitePage,
@@ -289,6 +290,11 @@ export class SupabaseDatabase implements Database {
       encrypted_api_key: data.encrypted_api_key ?? null,
       iv: data.iv ?? null,
       auth_tag: data.auth_tag ?? null,
+      image_api_base_url: data.image_api_base_url ?? null,
+      image_api_model_name: data.image_api_model_name ?? null,
+      image_encrypted_api_key: data.image_encrypted_api_key ?? null,
+      image_iv: data.image_iv ?? null,
+      image_auth_tag: data.image_auth_tag ?? null,
     };
   }
 
@@ -304,6 +310,24 @@ export class SupabaseDatabase implements Database {
       patch.encrypted_api_key = input.encrypted_api_key;
       patch.iv = input.iv;
       patch.auth_tag = input.auth_tag;
+    }
+    const { error } = await this.client
+      .from("admin_settings")
+      .upsert(patch, { onConflict: "id" });
+    if (error) throw error;
+  }
+
+  async saveImageSettings(input: ImageSettingsInput): Promise<void> {
+    const patch: Record<string, unknown> = {
+      id: SETTINGS_ID,
+      image_api_base_url: input.image_api_base_url,
+      image_api_model_name: input.image_api_model_name,
+    };
+    // Only rotate the stored key when a new one was supplied.
+    if (input.image_encrypted_api_key !== undefined) {
+      patch.image_encrypted_api_key = input.image_encrypted_api_key;
+      patch.image_iv = input.image_iv;
+      patch.image_auth_tag = input.image_auth_tag;
     }
     const { error } = await this.client
       .from("admin_settings")

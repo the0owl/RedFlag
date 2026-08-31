@@ -4,6 +4,7 @@ import type {
   NewScanInput,
   AdminSettingsRow,
   AdminSettingsInput,
+  ImageSettingsInput,
   SiteEntryInput,
   SiteEntryCounts,
   SitePage,
@@ -13,6 +14,20 @@ import type {
 import { defaultsForEmail, superadminEmail } from "@/lib/auth/roles";
 import { buildSampleAnalysis } from "@/lib/analysis/samples";
 import { KNOWN_LEGAL_URLS } from "@/lib/analysis/known-sites";
+
+const EMPTY_SETTINGS: AdminSettingsRow = {
+  api_base_url: null,
+  api_model_name: null,
+  api_model_name_secondary: null,
+  encrypted_api_key: null,
+  iv: null,
+  auth_tag: null,
+  image_api_base_url: null,
+  image_api_model_name: null,
+  image_encrypted_api_key: null,
+  image_iv: null,
+  image_auth_tag: null,
+};
 
 interface Store {
   users: Map<string, AppUser>;
@@ -289,6 +304,7 @@ class MockDatabase implements Database {
   async saveAdminSettings(input: AdminSettingsInput): Promise<void> {
     const prev = store().settings;
     store().settings = {
+      ...(prev ?? EMPTY_SETTINGS),
       api_base_url: input.api_base_url,
       api_model_name: input.api_model_name,
       api_model_name_secondary: input.api_model_name_secondary || null,
@@ -297,6 +313,19 @@ class MockDatabase implements Database {
         input.encrypted_api_key ?? prev?.encrypted_api_key ?? null,
       iv: input.iv ?? prev?.iv ?? null,
       auth_tag: input.auth_tag ?? prev?.auth_tag ?? null,
+    };
+  }
+
+  async saveImageSettings(input: ImageSettingsInput): Promise<void> {
+    const prev = store().settings;
+    store().settings = {
+      ...(prev ?? EMPTY_SETTINGS),
+      image_api_base_url: input.image_api_base_url,
+      image_api_model_name: input.image_api_model_name,
+      image_encrypted_api_key:
+        input.image_encrypted_api_key ?? prev?.image_encrypted_api_key ?? null,
+      image_iv: input.image_iv ?? prev?.image_iv ?? null,
+      image_auth_tag: input.image_auth_tag ?? prev?.image_auth_tag ?? null,
     };
   }
 

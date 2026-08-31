@@ -21,6 +21,7 @@ import {
 import { OneShotToast } from "@/components/feedback/one-shot-toast";
 import { BackButton } from "@/components/layout/back-button";
 import { ProToggle } from "./pro-toggle";
+import { ImageProviderCard } from "./image-provider-card";
 import { StatCard } from "./stat-card";
 
 export const dynamic = "force-dynamic";
@@ -70,7 +71,7 @@ export default async function AdminPage({
 
   return (
     <div className="mx-auto w-full max-w-4xl px-4 py-12">
-      {searchParams.saved === "1" && (
+      {(searchParams.saved === "1" || searchParams.saved === "image") && (
         <OneShotToast message={dict.admin.settingsSaved} />
       )}
       {searchParams.error === "encryption" && (
@@ -218,6 +219,25 @@ export default async function AdminPage({
             </div>
             <Button type="submit">{dict.admin.saveSettings}</Button>
           </form>
+        </CardContent>
+      </Card>
+
+      {/* Image provider settings — a separate service from the analysis model */}
+      <Card className="mt-8">
+        <CardHeader>
+          <CardTitle className="text-base">Image provider</CardTitle>
+          <CardDescription>
+            A separate service from the analysis model. Used by the content
+            studio to generate background plates. Leave empty to render without
+            plates.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <ImageProviderCard
+            baseUrl={settings?.image_api_base_url ?? null}
+            model={settings?.image_api_model_name ?? null}
+            hasKey={Boolean(settings?.image_encrypted_api_key)}
+          />
         </CardContent>
       </Card>
 

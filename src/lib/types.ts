@@ -76,6 +76,10 @@ export interface AdminSettingsPublic {
   api_model_name: string | null;
   api_model_name_secondary: string | null;
   has_api_key: boolean;
+  image_api_base_url: string | null;
+  image_api_model_name: string | null;
+  /** Whether a key is stored. The key itself never reaches the client. */
+  has_image_api_key: boolean;
 }
 
 /** Session-facing view of the current user. */
