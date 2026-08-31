@@ -416,7 +416,9 @@ export const en = {
       refused: "Refused",
       sent: "Sent {date}",
       decided: "{status} by {who} on {date}",
-      accountAge: "Account created {date}",
+      // A label above the date, not a sentence: the review card renders it in
+      // the same label/value grid as the applicant's other answers.
+      accountAge: "Account created",
       grantWindow: "{start} → {end}",
       noLink: "No link given",
       // dashboard

@@ -407,7 +407,7 @@ export const ar: Dictionary = {
       refused: "مرفوض",
       sent: "أُرسل في {date}",
       decided: "{status} بواسطة {who} في {date}",
-      accountAge: "أُنشئ الحساب في {date}",
+      accountAge: "تاريخ إنشاء الحساب",
       grantWindow: "{start} ← {end}",
       noLink: "لم يُقدَّم رابط",
       proUntilCol: "Pro حتى",

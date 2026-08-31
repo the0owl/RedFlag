@@ -113,6 +113,7 @@ export function ProRequestDialog() {
                 name="profile_url"
                 type="url"
                 inputMode="url"
+                dir="ltr"
                 placeholder={t.profileUrlPlaceholder}
                 required
               />
@@ -161,6 +162,9 @@ export function ProRequestDialog() {
             <Input
               id="pro-country"
               name="country"
+              // Not forced to ltr: an Arabic speaker may type "مصر" or "Egypt",
+              // and "auto" lays out whichever they chose correctly.
+              dir="auto"
               placeholder={t.countryPlaceholder}
               maxLength={56}
             />
