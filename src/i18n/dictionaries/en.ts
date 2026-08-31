@@ -228,7 +228,7 @@ export const en = {
     upgrade: "Upgrade to Pro",
     askForPro: "Ask for Pro",
     proRequestPending: "Request under review · sent {date}",
-    proComingSoon: "Pro is coming soon. Hang tight — we'll let you know when it opens.",
+    proComingSoon: "Pro is coming soon. We'll let you know the moment it opens.",
     manageBilling: "Manage billing",
     proActive: "Pro plan active",
     // account page
@@ -279,6 +279,11 @@ export const en = {
     },
   },
   pro: {
+    // home-page band: the only place a signed-in free user learns Pro exists
+    // without opening /profile
+    bandTitle: "Unlimited scans with Pro",
+    bandBody: "You have {count} scan credits left on the Free plan.",
+    bandBodyEmpty: "You are out of scan credits on the Free plan.",
     // dialog
     title: "Ask for Pro",
     intro:

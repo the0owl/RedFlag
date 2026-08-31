@@ -58,6 +58,8 @@ export async function submitProRequest(
   }
 
   revalidatePath("/profile");
+  // The home page carries the same ask, so it has to flip to "under review" too.
+  revalidatePath("/");
   return { sent: true };
 }
 

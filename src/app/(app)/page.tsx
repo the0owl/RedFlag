@@ -1,10 +1,13 @@
 import { Scanner } from "@/components/scanner/scanner";
 import type { RecentScan } from "@/components/scanner/recent-scans";
 import { Landing } from "@/components/landing/landing";
+import { ProBand } from "@/components/pro/pro-band";
 import { getSession } from "@/lib/auth/session";
+import { isUnlimited } from "@/lib/auth/roles";
 import { getServerI18n } from "@/lib/locale";
 import { getDb } from "@/lib/db";
 import { formatDate, prettyDomain } from "@/lib/utils";
+import type { ProRequest } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -17,18 +20,18 @@ const RECENT_LIMIT = 3;
  * these into separate routes would have meant a new URL to rank and a redirect
  * for everyone who has the old one bookmarked.
  *
- * The recent-scan strip is read here rather than inside the client scanner: the
- * page is already dynamic and already awaiting the session, so folding one more
- * query into that round trip costs nothing and keeps the strip out of the client
- * bundle's data-fetching path. A failed read degrades to an empty strip, which
- * `RecentScans` renders as nothing — a history hiccup must not take down the
- * form that is the actual point of the page.
+ * The recent-scan strip and the Pro strip are read here rather than inside the
+ * client scanner: the page is already dynamic and already awaiting the session,
+ * so folding two more queries into that round trip costs nothing and keeps them
+ * out of the client bundle's data-fetching path. A failed read degrades to an
+ * empty strip, which `RecentScans` renders as nothing — a history hiccup must
+ * not take down the form that is the actual point of the page.
  */
 export default async function HomePage() {
   const user = await getSession();
   if (!user) return <Landing />;
 
-  const { locale } = getServerI18n();
+  const { dict, locale } = getServerI18n();
   let recentScans: RecentScan[] = [];
   try {
     const scans = await getDb().listScansByUser(user.id);
@@ -43,5 +46,31 @@ export default async function HomePage() {
     recentScans = [];
   }
 
-  return <Scanner recentScans={recentScans} />;
+  // Only the Pro strip needs this, and the strip renders nothing for anyone with
+  // unlimited access, so the query is skipped for them rather than discarded.
+  let latestRequest: ProRequest | null = null;
+  if (!isUnlimited(user)) {
+    try {
+      latestRequest = await getDb().getLatestProRequest(user.id);
+    } catch {
+      // Treat an unreadable request as "none". The worst case is offering the
+      // ask to someone who already has one open, and `submitProRequest`
+      // re-checks that before it writes anything.
+      latestRequest = null;
+    }
+  }
+
+  return (
+    <Scanner
+      recentScans={recentScans}
+      proBand={
+        <ProBand
+          user={user}
+          latestRequest={latestRequest}
+          dict={dict}
+          locale={locale}
+        />
+      }
+    />
+  );
 }

@@ -13,8 +13,8 @@ import {
 import { canRequestPro } from "@/lib/pro/guards";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PendingButton } from "@/app/(app)/admin/sites/pending-button";
-import { ProSoonButton } from "./pro-soon-button";
-import { ProRequestDialog } from "./pro-request-dialog";
+import { ProSoonButton } from "@/components/pro/pro-soon-button";
+import { ProRequestDialog } from "@/components/pro/pro-request-dialog";
 
 export function PlanCard({
   user,

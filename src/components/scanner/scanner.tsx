@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { Search } from "lucide-react";
 import { useI18n } from "@/components/providers/i18n-provider";
@@ -83,9 +83,18 @@ async function readNdjson(
 
 export function Scanner({
   recentScans = [],
+  proBand = null,
 }: {
   /** Fetched on the server by the page so the strip needs no client request. */
   recentScans?: RecentScan[];
+  /**
+   * Server-rendered Pro strip, slotted between the form and the target grid.
+   * Passed in rather than built here because it needs the user row, and the
+   * scanner has deliberately never known who is using it. Null for anyone with
+   * unlimited access, and skipped outright while a scan is running or its
+   * results are up.
+   */
+  proBand?: ReactNode;
 }) {
   const { dict, locale } = useI18n();
   const router = useRouter();
@@ -376,6 +385,8 @@ export function Scanner({
       </div>
       </div>
       </section>
+
+      {proBand}
 
       <QuickTargets
         label={dict.hero.quickLabel}

@@ -34,15 +34,22 @@ const SELECT_CLASS =
   "h-9 w-full rounded-[8px] border border-border bg-background px-2 text-sm";
 
 /**
- * The Pro application form, in a dialog on /profile.
+ * The Pro application form, in a dialog.
  *
  * The profile-URL field appears only for the roles that must supply one, and its
  * label names what is wanted ("Link to your blog" for a blogger), because a
  * generic "URL" field is what makes people paste the wrong thing. The dialog
- * closes itself on success; the plan card behind it re-renders as "under review"
- * because the action revalidates /profile.
+ * closes itself on success; whatever rendered the trigger re-renders as "under
+ * review" because the action revalidates `/` and `/profile`.
+ *
+ * `variant` lets the caller decide how loud the trigger is: the plan card on
+ * /profile makes the ask primary, and so does the home-page band.
  */
-export function ProRequestDialog() {
+export function ProRequestDialog({
+  variant = "default",
+}: {
+  variant?: "default" | "outline";
+}) {
   const { dict } = useI18n();
   const t = dict.pro;
   const [open, setOpen] = useState(false);
@@ -69,7 +76,9 @@ export function ProRequestDialog() {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button type="button">{dict.profile.askForPro}</Button>
+        <Button type="button" variant={variant}>
+          {dict.profile.askForPro}
+        </Button>
       </DialogTrigger>
       <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
