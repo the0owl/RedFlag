@@ -160,6 +160,26 @@ Tailwind) lives there, so the Blueprint forces them in for the build step.
 
 ---
 
+## Content studio
+
+Superadmin-only content machine for social posts and carousels.
+
+- **UI:** `/studio` — brief, format picker, live canvas preview, copy editor, plate
+  generation, export.
+- **CLI:** `npm run studio -- templates` for the format list, then
+  `npm run studio -- draft "<brief>" --targets score-card,ig-post`.
+- **Claude skill:** `.claude/skills/itsflag-content/`.
+
+Copy is grounded-only: every number must come from the database, enforced by a
+validator rather than by prompt wording. The image provider (base URL, model, key)
+is configured in Admin → Image provider and encrypted at rest, exactly like the
+analysis provider — no image keys in `.env`.
+
+PNG rendering happens in the browser (`/studio/export?pack=<slug>&auto=1`), so the
+CLI prints that URL instead of writing pixels itself.
+
+---
+
 ## Security notes
 
 - **Change the superadmin password after your first login.** Treat any password
@@ -185,6 +205,7 @@ Tailwind) lives there, so the Blueprint forces them in for the build step.
 | `npm run start`     | Run the production build.                  |
 | `npm run lint`      | ESLint.                                    |
 | `npm run seed:admin`| Create/update the superadmin (live mode).  |
+| `npm run studio`    | Content studio CLI (`-- templates`, `-- draft …`). |
 
 ---
 
