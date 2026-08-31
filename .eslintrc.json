@@ -1,0 +1,26 @@
+{
+  "extends": ["next/core-web-vitals", "next/typescript"],
+  "rules": {
+    // A leading underscore is how this codebase marks a parameter that exists
+    // only to satisfy a signature (mock fetch, unused callback slots).
+    "@typescript-eslint/no-unused-vars": [
+      "error",
+      { "argsIgnorePattern": "^_", "varsIgnorePattern": "^_" }
+    ]
+  },
+  "overrides": [
+    {
+      // The PostgREST client returns untyped JSON. These files are the boundary
+      // that turns a row into a domain object, and `any` in a `rowToX(row)`
+      // parameter is the honest type for "whatever the wire sent".
+      "files": ["src/lib/db/supabase.ts", "src/lib/studio/store-supabase.ts"],
+      "rules": { "@typescript-eslint/no-explicit-any": "off" }
+    },
+    {
+      // Test doubles reach into partial shapes on purpose; requiring full types
+      // for a stub would make the tests describe less than they assert.
+      "files": ["**/*.test.ts"],
+      "rules": { "@typescript-eslint/no-explicit-any": "off" }
+    }
+  ]
+}

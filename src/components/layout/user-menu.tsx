@@ -25,7 +25,7 @@ import {
 import { useI18n } from "@/components/providers/i18n-provider";
 import { setLocale } from "@/lib/locale-actions";
 import { signOut } from "@/lib/auth/actions";
-import type { Locale, Role } from "@/lib/types";
+import type { Locale } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 function initials(label: string): string {
@@ -36,7 +36,6 @@ function initials(label: string): string {
 export function UserMenu({
   email,
   username,
-  role,
   credits,
   unlimited,
   isSuperadmin,
@@ -44,7 +43,6 @@ export function UserMenu({
 }: {
   email: string;
   username: string | null;
-  role: Role;
   credits: number;
   unlimited: boolean;
   isSuperadmin: boolean;

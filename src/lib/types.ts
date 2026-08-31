@@ -89,9 +89,6 @@ export interface AdminSettingsPublic {
   has_image_api_key: boolean;
 }
 
-/** Session-facing view of the current user. */
-export interface SessionUser extends AppUser {}
-
 /** Map a toxicity score (0-100) to a coarse risk band. */
 export function riskLevelFromScore(score: number): RiskLevel {
   if (score >= 67) return "high";

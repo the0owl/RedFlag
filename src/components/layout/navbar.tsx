@@ -16,7 +16,6 @@ export function Navbar({ user }: { user: AppUser }) {
         <UserMenu
           email={user.email}
           username={user.username}
-          role={user.role}
           credits={user.scan_credits}
           unlimited={isUnlimited(user)}
           isSuperadmin={user.role === "superadmin"}
