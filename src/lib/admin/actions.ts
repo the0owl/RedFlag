@@ -72,13 +72,31 @@ export async function saveImageSettings(formData: FormData): Promise<void> {
   redirect("/admin?saved=image");
 }
 
-/** Grant or revoke Pro access for a user. Superadmin only. */
+/**
+ * Grant or revoke Pro access for a user. Superadmin only.
+ *
+ * Switching Pro *off* also clears the manual grant window, which is what removes
+ * the user from the overdue-grant banner — the banner's predicate is "Pro and
+ * the window has passed", so leaving the dates behind would keep them listed
+ * forever. Switching Pro *on* leaves the window null: a toggle grant is
+ * indefinite, exactly as it has always been.
+ */
 export async function setUserPro(
   userId: string,
   makePro: boolean,
 ): Promise<void> {
   await requireSuperadmin();
   if (!userId) return;
-  await getDb().updateUser(userId, { is_pro: makePro });
+  await getDb().updateUser(
+    userId,
+    makePro
+      ? { is_pro: true }
+      : {
+          is_pro: false,
+          pro_granted_at: null,
+          pro_grant_ends_at: null,
+          pro_notice_pending: false,
+        },
+  );
   revalidatePath("/admin");
 }
