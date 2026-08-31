@@ -34,3 +34,6 @@ yarn-error.log*
 .vercel
 client_secret_10354449612-0eovk7gcuui178qeaicla9g125q3do95.apps.googleusercontent.com.env
 notes.txt
+
+# content studio — local pack library (may quote customer documents; assets are large)
+/content/packs
