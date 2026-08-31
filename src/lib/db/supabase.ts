@@ -51,6 +51,9 @@ function rowToUser(row: any): AppUser {
     stripe_subscription_id: row.stripe_subscription_id ?? null,
     created_at: row.created_at,
     deleted_at: row.deleted_at ?? null,
+    pro_granted_at: row.pro_granted_at ?? null,
+    pro_grant_ends_at: row.pro_grant_ends_at ?? null,
+    pro_notice_pending: row.pro_notice_pending ?? false,
   };
 }
 

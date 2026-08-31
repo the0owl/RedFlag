@@ -19,6 +19,13 @@ export interface AppUser {
   stripe_subscription_id: string | null;
   created_at: string;
   deleted_at: string | null;            // set when the account is closed (soft delete)
+  // Manual Pro grant window (migration 0008). Null for Pro switched on directly
+  // with the admin toggle, which stays indefinite. Nothing expires the grant
+  // automatically; /admin alerts once pro_grant_ends_at has passed.
+  pro_granted_at: string | null;      // ISO
+  pro_grant_ends_at: string | null;   // ISO
+  /** True between accepting a request and the applicant seeing the toast once. */
+  pro_notice_pending: boolean;
 }
 
 /** A single detected trap/clause. */
@@ -90,4 +97,33 @@ export function riskLevelFromScore(score: number): RiskLevel {
   if (score >= 67) return "high";
   if (score >= 34) return "medium";
   return "low";
+}
+
+export type ProRequestStatus = "pending" | "accepted" | "refused";
+
+/**
+ * A Pro application (mirrors the `pro_requests` table). The answers are
+ * self-reported; `profile_url` is a link for the superadmin to check by hand.
+ *
+ * The answer fields are typed `string`, not the unions in `lib/pro/options.ts`:
+ * a row written before an option list changed must still load. Validation
+ * constrains what goes in; reads stay permissive.
+ */
+export interface ProRequest {
+  id: string;
+  user_id: string;
+  status: ProRequestStatus;
+  full_name: string;
+  applicant_kind: string;
+  profile_url: string | null;
+  found_us_on: string;
+  audience_size: string | null;
+  country: string | null;
+  intended_use: string | null;
+  pitch: string | null;
+  created_at: string;
+  decided_at: string | null;
+  decided_by: string | null;
+  grant_starts_at: string | null;
+  grant_ends_at: string | null;
 }

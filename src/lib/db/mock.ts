@@ -61,6 +61,9 @@ function seed(): Store {
     stripe_subscription_id: null,
     created_at: daysAgo(120),
     deleted_at: null,
+    pro_granted_at: null,
+    pro_grant_ends_at: null,
+    pro_notice_pending: false,
   };
   users.set(admin.id, admin);
 
@@ -77,6 +80,9 @@ function seed(): Store {
     stripe_subscription_id: null,
     created_at: daysAgo(14),
     deleted_at: null,
+    pro_granted_at: null,
+    pro_grant_ends_at: null,
+    pro_notice_pending: false,
   };
   users.set(demo.id, demo);
 
@@ -95,6 +101,11 @@ function seed(): Store {
     stripe_subscription_id: "sub_mock_jane",
     created_at: daysAgo(40),
     deleted_at: null,
+    // An accepted grant that has already run out, so /admin opens with the
+    // overdue-grant banner populated in mock mode.
+    pro_granted_at: daysAgo(40),
+    pro_grant_ends_at: daysAgo(9),
+    pro_notice_pending: false,
   };
   users.set(jane.id, jane);
 
@@ -204,6 +215,9 @@ class MockDatabase implements Database {
       stripe_subscription_id: null,
       created_at: new Date().toISOString(),
       deleted_at: null,
+      pro_granted_at: null,
+      pro_grant_ends_at: null,
+      pro_notice_pending: false,
     };
     store().users.set(user.id, user);
     return user;

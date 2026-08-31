@@ -7,6 +7,7 @@ const base: AppUser = {
   username: null, subscription_status: null, cancel_at_period_end: false,
   current_period_end: null, stripe_customer_id: null, stripe_subscription_id: null,
   created_at: "", deleted_at: null,
+  pro_granted_at: null, pro_grant_ends_at: null, pro_notice_pending: false,
 };
 
 describe("meResponseFor", () => {
