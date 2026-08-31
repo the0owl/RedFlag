@@ -12,13 +12,14 @@ export function OneShotToast({
   type = "success",
 }: {
   message: string;
-  type?: "success" | "error";
+  type?: "success" | "error" | "info";
 }) {
   const fired = useRef(false);
   useEffect(() => {
     if (fired.current) return;
     fired.current = true;
     if (type === "error") toast.error(message);
+    else if (type === "info") toast(message);
     else toast.success(message);
   }, [message, type]);
   return null;

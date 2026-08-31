@@ -4,18 +4,21 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { requireSession } from "@/lib/auth/session";
 import { getDb, usingMockDb } from "@/lib/db";
-import { isStripeConfigured, APP_URL } from "@/lib/env";
+import { isStripeConfigured, APP_URL, PRO_CHECKOUT_ENABLED } from "@/lib/env";
 import { isUnlimited } from "@/lib/auth/roles";
 import { getStripe } from "@/lib/stripe";
 
 /**
  * Start a Pro subscription.
+ * - Checkout disabled (`PRO_CHECKOUT_ENABLED === false`): do nothing. The UI
+ *   shows "coming soon", and this guard keeps a direct POST from granting Pro.
  * - Mock mode (no Stripe keys): grant Pro immediately.
  * - Live mode: create a Stripe Checkout session and redirect to it.
  */
 export async function startCheckout(): Promise<void> {
   const user = await requireSession();
   if (isUnlimited(user)) redirect("/profile");
+  if (!PRO_CHECKOUT_ENABLED) redirect("/profile?soon=1");
 
   if (!isStripeConfigured()) {
     await getDb().updateUser(user.id, { is_pro: true });

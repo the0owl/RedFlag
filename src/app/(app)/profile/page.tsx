@@ -16,7 +16,7 @@ export const dynamic = "force-dynamic";
 export default async function ProfilePage({
   searchParams,
 }: {
-  searchParams: { upgraded?: string };
+  searchParams: { upgraded?: string; soon?: string };
 }) {
   const user = await getSession();
   if (!user) redirect("/login");
@@ -32,6 +32,11 @@ export default async function ProfilePage({
     <div className="mx-auto w-full max-w-2xl space-y-6 px-4 py-12">
       {user.is_pro && searchParams.upgraded === "1" && (
         <OneShotToast message={dict.profile.proActive} />
+      )}
+
+      {/* Reached only if a checkout POST slips past the disabled button. */}
+      {searchParams.soon === "1" && (
+        <OneShotToast message={dict.profile.proComingSoon} type="info" />
       )}
 
       <BackButton href="/" />

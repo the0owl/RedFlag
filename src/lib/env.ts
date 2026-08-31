@@ -47,6 +47,16 @@ export function hasServiceRole(): boolean {
   return Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY);
 }
 
+/**
+ * Self-serve Pro checkout. Off until the Stripe account is ready: the upgrade
+ * button then shows a "coming soon" message instead of starting a payment, and
+ * `startCheckout` refuses to run server-side so a hand-crafted POST can't grant
+ * Pro either. Nothing else is disabled — the superadmin Pro toggle in
+ * `/admin`, the Stripe webhook and the cancel/resume/portal actions all stay
+ * live. Flip this to `true` once the Stripe keys and price ID are in place.
+ */
+export const PRO_CHECKOUT_ENABLED: boolean = false;
+
 /** True when Stripe is configured for real checkout. */
 export function isStripeConfigured(): boolean {
   return Boolean(

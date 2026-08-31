@@ -225,6 +225,7 @@ export const ar: Dictionary = {
     unlimited: "غير محدود",
     memberSince: "عضو منذ",
     upgrade: "الترقية إلى Pro",
+    proComingSoon: "خطة Pro قادمة قريبًا. سنخبرك عند إتاحتها.",
     manageBilling: "إدارة الفوترة",
     proActive: "خطة Pro مفعّلة",
     accountEmail: "البريد الإلكتروني",

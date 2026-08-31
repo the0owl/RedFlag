@@ -226,6 +226,7 @@ export const en = {
     unlimited: "Unlimited",
     memberSince: "Member since",
     upgrade: "Upgrade to Pro",
+    proComingSoon: "Pro is coming soon. Hang tight — we'll let you know when it opens.",
     manageBilling: "Manage billing",
     proActive: "Pro plan active",
     // account page

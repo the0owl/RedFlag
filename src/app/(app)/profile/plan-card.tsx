@@ -3,7 +3,7 @@ import type { AppUser } from "@/lib/types";
 import type { Dictionary } from "@/i18n";
 import { interpolate } from "@/i18n";
 import { formatDate } from "@/lib/utils";
-import { PRO_PRICE_DISPLAY } from "@/lib/env";
+import { PRO_PRICE_DISPLAY, PRO_CHECKOUT_ENABLED } from "@/lib/env";
 import {
   startCheckout,
   openBillingPortal,
@@ -12,6 +12,7 @@ import {
 } from "@/lib/billing/actions";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PendingButton } from "@/app/(app)/admin/sites/pending-button";
+import { ProSoonButton } from "./pro-soon-button";
 
 export function PlanCard({
   user,
@@ -78,9 +79,15 @@ export function PlanCard({
               </span>{" "}
               <span className="text-muted-foreground">{t.pro}</span>
             </p>
-            <form action={startCheckout}>
-              <PendingButton label={t.upgrade} />
-            </form>
+            {PRO_CHECKOUT_ENABLED ? (
+              <form action={startCheckout}>
+                <PendingButton label={t.upgrade} />
+              </form>
+            ) : (
+              // Checkout is off until Stripe is live; the real form above is
+              // restored by flipping PRO_CHECKOUT_ENABLED.
+              <ProSoonButton label={t.upgrade} message={t.proComingSoon} />
+            )}
           </>
         )}
       </CardContent>
