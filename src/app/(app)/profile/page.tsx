@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { getSession, getAuthProviders } from "@/lib/auth/session";
 import { getServerI18n } from "@/lib/locale";
-import { usingMockDb } from "@/lib/db";
+import { usingMockDb, getDb } from "@/lib/db";
 import { listInvoices } from "@/lib/billing/invoices";
 import { OneShotToast } from "@/components/feedback/one-shot-toast";
 import { BackButton } from "@/components/layout/back-button";
@@ -27,6 +27,10 @@ export default async function ProfilePage({
   const canChangePassword = providers.includes("email");
   const invoices = await listInvoices(user);
   const isSuperadmin = user.role === "superadmin";
+  // Superadmins can never apply, so their query is skipped rather than ignored.
+  const latestRequest = isSuperadmin
+    ? null
+    : await getDb().getLatestProRequest(user.id);
 
   return (
     <div className="mx-auto w-full max-w-2xl space-y-6 px-4 py-12">
@@ -47,7 +51,12 @@ export default async function ProfilePage({
       </div>
 
       <ProfileCard username={user.username} email={user.email} />
-      <PlanCard user={user} dict={dict.profile} locale={locale} />
+      <PlanCard
+        user={user}
+        latestRequest={latestRequest}
+        dict={dict.profile}
+        locale={locale}
+      />
       {!isSuperadmin && <InvoicesCard invoices={invoices} dict={dict.profile} locale={locale} />}
       <PasswordCard isMock={isMock} canChangePassword={canChangePassword} />
       {!isSuperadmin && <DangerCard email={user.email} />}

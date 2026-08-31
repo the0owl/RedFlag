@@ -7,6 +7,16 @@
       "runtimeArgs": ["run", "dev"],
       "port": 3000,
       "autoPort": true
+    },
+    {
+      "name": "dev-mock",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "-e",
+        "const{spawn}=require('child_process');const env={...process.env,NEXT_PUBLIC_SUPABASE_URL:'',NEXT_PUBLIC_SUPABASE_ANON_KEY:'',SUPABASE_SERVICE_ROLE_KEY:''};spawn('npx',['next','dev','-p','4010'],{stdio:'inherit',shell:true,env});"
+      ],
+      "port": 4010,
+      "autoPort": true
     }
   ]
 }

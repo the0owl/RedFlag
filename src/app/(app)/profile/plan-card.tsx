@@ -1,5 +1,5 @@
 import { Crown } from "lucide-react";
-import type { AppUser } from "@/lib/types";
+import type { AppUser, ProRequest } from "@/lib/types";
 import type { Dictionary } from "@/i18n";
 import { interpolate } from "@/i18n";
 import { formatDate } from "@/lib/utils";
@@ -10,16 +10,20 @@ import {
   cancelSubscription,
   resumeSubscription,
 } from "@/lib/billing/actions";
+import { canRequestPro } from "@/lib/pro/guards";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PendingButton } from "@/app/(app)/admin/sites/pending-button";
 import { ProSoonButton } from "./pro-soon-button";
+import { ProRequestDialog } from "./pro-request-dialog";
 
 export function PlanCard({
   user,
+  latestRequest,
   dict,
   locale,
 }: {
   user: AppUser;
+  latestRequest: ProRequest | null;
   dict: Dictionary["profile"];
   locale: string;
 }) {
@@ -28,6 +32,16 @@ export function PlanCard({
   const renews = user.current_period_end
     ? formatDate(user.current_period_end, locale)
     : "";
+  // A manual grant has no Stripe period, so its end date is the only date the
+  // card can show — and it is the more truthful one when both exist.
+  const grantEnds = user.pro_grant_ends_at
+    ? formatDate(user.pro_grant_ends_at, locale)
+    : "";
+  const askBlocked = canRequestPro(user, latestRequest);
+  const pendingSince =
+    askBlocked === "alreadyPending" && latestRequest
+      ? formatDate(latestRequest.created_at, locale)
+      : "";
 
   // Order matters: past_due is still Pro and must not fall to the upgrade offer.
   return (
@@ -60,7 +74,11 @@ export function PlanCard({
         ) : user.is_pro ? (
           <>
             <p className="text-sm text-muted-foreground">
-              {renews ? interpolate(t.renewsOn, { date: renews }) : t.proActive}
+              {grantEnds
+                ? interpolate(t.proUntil, { date: grantEnds })
+                : renews
+                  ? interpolate(t.renewsOn, { date: renews })
+                  : t.proActive}
             </p>
             <div className="flex flex-wrap gap-2">
               <form action={cancelSubscription}>
@@ -79,14 +97,29 @@ export function PlanCard({
               </span>{" "}
               <span className="text-muted-foreground">{t.pro}</span>
             </p>
-            {PRO_CHECKOUT_ENABLED ? (
-              <form action={startCheckout}>
-                <PendingButton label={t.upgrade} />
-              </form>
-            ) : (
-              // Checkout is off until Stripe is live; the real form above is
-              // restored by flipping PRO_CHECKOUT_ENABLED.
-              <ProSoonButton label={t.upgrade} message={t.proComingSoon} />
+            <div className="flex flex-wrap items-center gap-2">
+              {askBlocked === null && <ProRequestDialog />}
+              {PRO_CHECKOUT_ENABLED ? (
+                <form action={startCheckout}>
+                  <PendingButton
+                    label={t.upgrade}
+                    variant={askBlocked === null ? "outline" : "default"}
+                  />
+                </form>
+              ) : (
+                // Checkout is off until Stripe is live; the real form above is
+                // restored by flipping PRO_CHECKOUT_ENABLED.
+                <ProSoonButton
+                  label={t.upgrade}
+                  message={t.proComingSoon}
+                  variant={askBlocked === null ? "outline" : "default"}
+                />
+              )}
+            </div>
+            {pendingSince && (
+              <p className="text-sm text-muted-foreground">
+                {interpolate(t.proRequestPending, { date: pendingSince })}
+              </p>
             )}
           </>
         )}
