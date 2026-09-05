@@ -114,6 +114,23 @@ export interface DiscoveryResult {
   candidates: string[];
 }
 
+/**
+ * Thrown when every rung failed *and* the site answered with a bot wall rather
+ * than its own pages — a Cloudflare-style challenge, a WAF 403, a rate-limit.
+ *
+ * Distinguished from "no documents found" because the two need opposite
+ * responses: the first means the site refused to show itself to us and nothing
+ * about it is knowable yet, the second means we read the site and it has no
+ * policies. Telling the user "no documents found" for a walled site is a lie
+ * about a site we never saw.
+ */
+export class SiteBlockedError extends Error {
+  constructor(url: string) {
+    super(`site blocked by bot protection: ${url}`);
+    this.name = "SiteBlockedError";
+  }
+}
+
 /** Normalize loose user input into a fully-qualified URL, or null if invalid. */
 export function normalizeUrl(input: string): string | null {
   let value = input.trim();
@@ -210,6 +227,31 @@ export function sameRegistrableDomain(a: string, b: string): boolean {
 }
 
 /**
+ * Keep only the scraped links that live on the site's own registrable domain.
+ *
+ * This is the guard that stops a bot wall from being analyzed as the site. A
+ * challenge page renders as a perfectly ordinary page, and Cloudflare's
+ * interstitial links exactly one legal-looking URL: Cloudflare's *own* privacy
+ * policy. It therefore scores as the single best candidate, fetches fine, and
+ * validates as genuine legal text — so the scan reports Cloudflare's policy as
+ * the site's with no error anywhere. Restricting candidates to the site's own
+ * domain removes the whole class, whatever the vendor.
+ *
+ * Subdomains pass (legal pages often live on `legal.` or `www.`); a different
+ * company's domain never does. Fail-closed when the site itself has no
+ * registrable domain (an IP literal): with nothing to compare against, no link
+ * can be shown to belong to it.
+ *
+ * A site whose policies genuinely live off-domain is resolved by rung 2 — the
+ * curated file or an admin registry row — not by guessing here.
+ */
+export function sameSiteLinks(links: PageLink[], siteUrl: string): PageLink[] {
+  const site = registrableDomain(siteUrl);
+  if (!site) return [];
+  return links.filter((l) => registrableDomain(l.url) === site);
+}
+
+/**
  * Curated ToS URL for a site from the in-repo file only, or null. Keyed on the
  * registrable domain, so any subdomain or path of a known site resolves
  * (m.facebook.com and facebook.com/watch both hit the facebook.com entry).
@@ -295,18 +337,33 @@ async function probeCommonPaths(origin: string): Promise<PageLink[]> {
   return [];
 }
 
+/** A homepage scrape: the links found, and whether a bot wall answered instead. */
+interface ScrapedLinks {
+  links: PageLink[];
+  blocked: boolean;
+}
+
+/**
+ * Statuses a WAF or rate limiter returns in place of the page. This is the
+ * static half of the bot-wall signal — the half that survives when the site
+ * refuses us outright instead of serving a JS challenge.
+ */
+const WALL_STATUSES = new Set([403, 429, 503]);
+
 // Rung 4: cheap static fetch + Cheerio over the raw HTML (no JS rendering).
-async function linksFromStaticHtml(baseUrl: string): Promise<PageLink[]> {
+async function linksFromStaticHtml(baseUrl: string): Promise<ScrapedLinks> {
   let html: string;
   try {
     const res = await safeFetch(baseUrl, {
       headers: { "user-agent": USER_AGENT, accept: "text/html" },
       signal: AbortSignal.timeout(STATIC_TIMEOUT_MS),
     });
-    if (!res.ok) return [];
+    // The status is reported, not swallowed: it is what separates "this site has
+    // no legal links" from "this site never showed us its links".
+    if (!res.ok) return { links: [], blocked: WALL_STATUSES.has(res.status) };
     html = await res.text();
   } catch {
-    return [];
+    return { links: [], blocked: false };
   }
 
   const $ = cheerio.load(html);
@@ -323,7 +380,7 @@ async function linksFromStaticHtml(baseUrl: string): Promise<PageLink[]> {
     if (!/^https?:\/\//i.test(abs)) return;
     out.push({ url: abs, text: $(el).text() || "" });
   });
-  return out;
+  return { links: out, blocked: false };
 }
 
 /** Options for {@link discoverLegalDoc}. */
@@ -388,13 +445,15 @@ async function resolveCuratedUrl(
  *        resolve un-guessable URLs like reddit.com ->
  *        redditinc.com/policies/user-agreement.
  *   3. Common-path   — probe well-known /terms, /legal/terms-of-service, … paths.
- *   4. Homepage links — scrape once (Jina-rendered, static Cheerio fallback), then:
- *        4a. LLM picker over the FULL link set (when `ai` is provided),
+ *   4. Homepage links — scrape once (Jina-rendered, static Cheerio fallback),
+ *        drop everything off the site's own registrable domain, then:
+ *        4a. LLM picker over the FULL surviving link set (when `ai` is provided),
  *        4b. heuristic keyword ranking as the fallback.
  *   5. Web search    — query Jina Search for the site's legal page and keep a
  *        same-domain, legal-looking result (last resort for sites that don't
  *        link their policies on the homepage).
- * Stops at the first rung that yields a URL. Returns null if none do.
+ * Stops at the first rung that yields a URL. Returns null if none do — or throws
+ * {@link SiteBlockedError} if none did *and* the site answered with a bot wall.
  *
  * `candidates` is ordered best-first and may hold several URLs: the caller
  * fetches them in turn and keeps the first whose *content* validates, so a
@@ -437,23 +496,42 @@ export async function discoverLegalDoc(
   // Rung 4 — scrape homepage links once (Jina-rendered first, static fallback).
   let links: PageLink[] = [];
   let linkRung: DiscoveryRung = "jina-links";
+  // Sticky: set by any signal that the site answered with a wall instead of
+  // itself. Only consulted if the whole ladder fails, since rung 5 can still
+  // resolve a walled site from outside.
+  let walled = false;
   try {
-    links = await fetchLinks(normalized);
+    const scraped = await fetchLinks(normalized);
+    links = scraped.links;
+    walled = scraped.blocked;
   } catch (err) {
     console.error("[discovery] jina links failed:", errMsg(err));
   }
-  if (links.length === 0) {
-    links = await linksFromStaticHtml(normalized);
-    linkRung = "static";
+  // Retry statically when the render gave us nothing *or* gave us a wall: a
+  // JS-only challenge sometimes isn't there for a plain fetch, and the status
+  // code is a second wall signal either way.
+  if (links.length === 0 || walled) {
+    const fallback = await linksFromStaticHtml(normalized);
+    if (fallback.links.length) {
+      links = fallback.links;
+      linkRung = "static";
+    }
+    if (fallback.blocked) walled = true;
   }
 
-  if (links.length) {
+  // Candidates are restricted to the site's own domain. A challenge page parses
+  // as an ordinary page, and the one legal-looking link on Cloudflare's
+  // interstitial is Cloudflare's own privacy policy — best-scoring, fetchable,
+  // and valid legal text — so without this the scan silently analyzes Cloudflare
+  // instead of the site. Rung 5 below has always filtered this way.
+  const onSite = sameSiteLinks(links, normalized);
+  if (onSite.length) {
     // Rung 4a — let the model pick from the full set (incl. non-keyword links).
     if (ai) {
       try {
-        const picked = await pickLegalUrl(ai, links);
+        const picked = await pickLegalUrl(ai, onSite);
         if (picked) {
-          const rest = rankCandidates(links).filter((u) => u !== picked);
+          const rest = rankCandidates(onSite).filter((u) => u !== picked);
           return {
             canonicalUrl: picked,
             rung: "llm-pick",
@@ -465,7 +543,7 @@ export async function discoverLegalDoc(
       }
     }
     // Rung 4b — heuristic keyword ranking.
-    const ranked = rankCandidates(links);
+    const ranked = rankCandidates(onSite);
     if (ranked.length) {
       return { canonicalUrl: ranked[0], rung: linkRung, candidates: ranked };
     }
@@ -503,6 +581,9 @@ export async function discoverLegalDoc(
     console.error("[discovery] web search failed:", errMsg(err));
   }
 
+  // Nothing resolved. If the site met us with a bot wall, say that instead of
+  // implying we read the site and found no policies.
+  if (walled) throw new SiteBlockedError(normalized);
   return null;
 }
 
@@ -511,7 +592,8 @@ export async function discoverLegalDoc(
  * HTML. Retained for callers that only want the static rung.
  */
 export async function discoverLegalUrls(baseUrl: string): Promise<string[]> {
-  return rankCandidates(await linksFromStaticHtml(baseUrl)).slice(0, 5);
+  const { links } = await linksFromStaticHtml(baseUrl);
+  return rankCandidates(sameSiteLinks(links, baseUrl)).slice(0, 5);
 }
 
 function errMsg(err: unknown): string {

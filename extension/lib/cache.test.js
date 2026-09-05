@@ -1,14 +1,7 @@
 import { describe, it, expect } from "vitest";
-import { domainOf, getCached, putCached, sameSite } from "./cache.js";
+import { domainOf, getCached, putCached, pruneCache, sameSite, MAX_ENTRIES, TTL_MS } from "./cache.js";
+import { fakeStorage } from "../tests/fake-storage.js";
 
-function fakeStorage() {
-  const data = {};
-  return {
-    data,
-    async get(key) { return { [key]: data[key] }; },
-    async set(obj) { Object.assign(data, obj); },
-  };
-}
 const entry = { scanId: "s1", score: 42, summary: "x", findings: [], scannedUrl: "u", ts: 1000 };
 
 describe("domainOf", () => {
@@ -52,5 +45,36 @@ describe("cache round-trip", () => {
   it("misses on unknown domain", async () => {
     const s = fakeStorage();
     expect(await getCached(s, "https://nope.com", 1000)).toBeNull();
+  });
+});
+
+describe("pruning", () => {
+  it("deletes entries it would refuse to serve anyway", async () => {
+    const s = fakeStorage();
+    const later = TTL_MS + 2000; // a day and a bit after the first scan
+    await putCached(s, "https://old.com", entry, 1000);
+    await putCached(s, "https://new.com", { ...entry, ts: later }, later);
+    // Writing at all is enough to tidy up: storage is capped, and an entry that
+    // can never be read again is pure cost.
+    expect(Object.keys(s.data)).toEqual(["scan:new.com"]);
+  });
+
+  it("leaves anything that is not a scan alone", async () => {
+    const s = fakeStorage({ mode: "auto", currentView: { ok: true } });
+    await pruneCache(s, 1000);
+    expect(s.data).toMatchObject({ mode: "auto", currentView: { ok: true } });
+  });
+
+  it("keeps the most recent sites when over the cap", async () => {
+    const now = 10_000_000;
+    const s = fakeStorage();
+    for (let i = 0; i < MAX_ENTRIES + 5; i++) {
+      s.data[`scan:site${i}.com`] = { ...entry, ts: now - i * 1000 };
+    }
+    await pruneCache(s, now);
+    const left = Object.keys(s.data);
+    expect(left).toHaveLength(MAX_ENTRIES);
+    expect(left).toContain("scan:site0.com");
+    expect(left).not.toContain(`scan:site${MAX_ENTRIES + 4}.com`);
   });
 });

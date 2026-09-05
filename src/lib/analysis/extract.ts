@@ -30,13 +30,73 @@ export interface PageLink {
 }
 
 /**
+ * Titles a bot wall serves instead of the page. Deliberately phrases, not bare
+ * words: a real page called "Security — Acme" or "Privacy Policy" must not be
+ * mistaken for a challenge, so "security" and "verification" only count when
+ * they appear in wording no ordinary page title uses.
+ */
+const WALL_TITLE_CUES: RegExp[] = [
+  /just a moment/i,
+  /attention required/i,
+  /one more step/i,
+  /(please|one moment) wait/i,
+  /checking (your|if the site)/i,
+  /(verify|verifying) you are (human|not a robot)/i,
+  /are you a (robot|human)/i,
+  /human verification|security verification/i,
+  /you have been blocked|access (denied|to this page has been denied)/i,
+  /ddos[- ]?guard/i,
+  /\b(403 )?forbidden\b/i,
+];
+
+/**
+ * True when a reader payload is a bot wall rather than the page we asked for.
+ *
+ * This matters because a challenge page still parses: it has a title, a body and
+ * links, so every heuristic downstream reads it as a real page. For a
+ * Cloudflare-protected site the only cued link on the interstitial is
+ * Cloudflare's *own* privacy policy, which is a genuine legal document and
+ * therefore passes content validation — the scan then reports Cloudflare's
+ * policy as the site's. Knowing the page was a wall is what lets us say so
+ * instead of guessing.
+ *
+ * Two sources, because Jina answers in both shapes: its explicit `warning`
+ * field (set when it detects a CAPTCHA), and the page title it did manage to
+ * read. `rawText` is checked as well since the reader occasionally returns a
+ * body that isn't parseable JSON, which would otherwise hide the warning.
+ */
+export function readerBlocked(json: unknown, rawText = ""): boolean {
+  const root = (json ?? {}) as Record<string, unknown>;
+  const data = (root.data ?? root) as Record<string, unknown>;
+
+  const warning = typeof data.warning === "string" ? data.warning : "";
+  if (/captcha/i.test(warning)) return true;
+  // Jina's warning survives verbatim in an unparseable body too.
+  if (rawText && /"warning"\s*:\s*"[^"]*captcha/i.test(rawText)) return true;
+
+  const title = typeof data.title === "string" ? data.title : "";
+  return WALL_TITLE_CUES.some((re) => re.test(title));
+}
+
+/** A reader pass over a page: its outbound links, and whether a wall answered. */
+export interface PageLinks {
+  links: PageLink[];
+  /** True when the page we read was a bot challenge, not the site. */
+  blocked: boolean;
+}
+
+/**
  * Fetch a page *through Jina* and return its outbound links (absolute URLs with
  * anchor text). Because Jina renders the page first, this surfaces footer legal
  * links that only appear after JS runs — the key to discovering Terms/Privacy on
  * sites like TikTok. Parsed defensively: the links summary may arrive as a JSON
  * object, a JSON array, or (fallback) markdown anchors in the content.
+ *
+ * `blocked` reports that the page was a bot challenge. The links are still
+ * returned — they are just the wall's own links, which is exactly why the caller
+ * has to know.
  */
-export async function fetchLinks(url: string): Promise<PageLink[]> {
+export async function fetchLinks(url: string): Promise<PageLinks> {
   const headers: Record<string, string> = {
     accept: "application/json",
     "x-return-format": "markdown",
@@ -59,7 +119,10 @@ export async function fetchLinks(url: string): Promise<PageLink[]> {
     // Not JSON — treat the whole body as markdown below.
   }
 
-  return parseLinks(json, json ? "" : raw);
+  return {
+    links: parseLinks(json, json ? "" : raw),
+    blocked: readerBlocked(json, raw),
+  };
 }
 
 // Split out from fetchLinks so it can be unit-tested without a network call.

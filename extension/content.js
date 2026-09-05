@@ -7,7 +7,9 @@
     if (fired) return;
     if (detectSignup(document)) {
       fired = true;
-      chrome.runtime.sendMessage({ type: "signup-detected" });
+      // The worker may be starting up or gone; a dropped message must not throw
+      // an unhandled rejection into the page we are a guest on.
+      chrome.runtime.sendMessage({ type: "signup-detected" }).catch(() => {});
       observer.disconnect();
     }
   }

@@ -1,30 +1,62 @@
 // extension/background.js
-import { getCached, putCached, domainOf } from "./lib/cache.js";
+import { getCached, putCached } from "./lib/cache.js";
 import { scan, fetchMe } from "./lib/api.js";
 import { decideAction, getMode } from "./lib/state.js";
 import { viewFor } from "./lib/view.js";
+import { startScan, markFallback, endScan, progressFor } from "./lib/progress.js";
 
 const storage = chrome.storage.local;
-let planCache = { plan: null, ts: 0 };
-const PLAN_TTL = 5 * 60 * 1000;
 
+// A real plan is worth holding on to for a while. "Signed out" is re-checked
+// often, so signing in on the website is noticed without a five minute wait.
+const PLAN_TTL = 5 * 60 * 1000;
+const SIGNED_OUT_TTL = 30 * 1000;
+let planCache = { plan: undefined, ts: 0 }; // undefined: never established
+
+/**
+ * The user's plan, null when signed out — and never throwing.
+ *
+ * A lookup that fails means the plan is *unknown*, which is not the same as
+ * signed out: reporting it that way would pitch a signup at someone who is
+ * already paying. Letting it throw was worse still, because it took the caller
+ * down with it — which silently disabled auto scan and left the popup waiting
+ * on a reply that never arrived.
+ */
 async function getPlan() {
-  if (planCache.plan && Date.now() - planCache.ts < PLAN_TTL) return planCache.plan;
-  const plan = await fetchMe(); // null when logged out
-  planCache = { plan, ts: Date.now() };
-  return plan;
+  const ttl = planCache.plan ? PLAN_TTL : SIGNED_OUT_TTL;
+  if (planCache.plan !== undefined && Date.now() - planCache.ts < ttl) {
+    return { plan: planCache.plan, offline: false };
+  }
+  try {
+    const plan = await fetchMe(); // null when signed out
+    planCache = { plan, ts: Date.now() };
+    return { plan, offline: false };
+  } catch {
+    // Keep serving the last known plan rather than signing someone out over a
+    // dropped connection.
+    return planCache.plan
+      ? { plan: planCache.plan, offline: false }
+      : { plan: null, offline: true };
+  }
 }
+
+// The site's --risk-* tokens, so the badge and the report never disagree.
+const RISK = { low: "#207967", medium: "#BA6108", high: "#C32228" };
+const INK = "#171A21";
 
 function scoreColor(score) {
-  if (score < 34) return "#16A34A";
-  if (score < 67) return "#D97706";
-  return "#E11D48";
+  if (score < 34) return RISK.low;
+  if (score < 67) return RISK.medium;
+  return RISK.high;
 }
 
-async function setBadge(tabId, score) {
-  await chrome.action.setBadgeText({ tabId, text: score == null ? "" : String(score) });
-  if (score != null) await chrome.action.setBadgeBackgroundColor({ tabId, color: scoreColor(score) });
+async function setBadge(tabId, text, color) {
+  await chrome.action.setBadgeText({ tabId, text: text == null ? "" : String(text) });
+  if (text != null) await chrome.action.setBadgeBackgroundColor({ tabId, color });
 }
+
+const showScore = (tabId, score) => setBadge(tabId, score, scoreColor(score));
+const clearBadge = (tabId) => setBadge(tabId, null);
 
 async function storeView(result) {
   await storage.set({ currentView: result });
@@ -57,38 +89,60 @@ function siteOrigin(url) {
   }
 }
 
-async function runScan(tabId, url, trigger) {
+/**
+ * Scan a site, with its progress on record for whoever is watching.
+ *
+ * The progress lives in storage, keyed by site, for two reasons: the popup is
+ * destroyed every time it closes, so a scan has to be findable again when it
+ * reopens; and two tabs scanning at once are two independent scans, each of
+ * which the popup must be able to show on its own.
+ */
+async function runScan(tabId, url) {
+  // Already running for this site: let it finish rather than paying twice.
+  if (!(await startScan(storage, url, tabId))) return;
   try {
-    const line = await scan({ url, language: "en" }, () => {});
+    await setBadge(tabId, "…", INK);
+    const line = await scan({ url, language: "en" }, () => {
+      markFallback(storage, url).catch(() => {});
+    });
     const entry = {
       scanId: line.scanId, score: line.result.toxicity_score,
       summary: line.result.summary, findings: line.result.findings,
       scannedUrl: line.scannedUrl, ts: Date.now(),
     };
     await putCached(storage, url, entry, entry.ts);
-    await setBadge(tabId, entry.score);
+    await showScore(tabId, entry.score);
     await storeView({ ok: true, ...entry, url });
     notifyResult(entry);
   } catch (err) {
-    await setBadge(tabId, null);
-    await storeView({ ok: false, error: String(err.message || err), url });
-    if (String(err.message).includes("unauthenticated")) return; // no noise when logged out
+    // Put the badge back the way it was: a score from this site's cache is still
+    // true, and the popup is where the failure is explained.
+    const cached = await getCached(storage, url);
+    await (cached ? showScore(tabId, cached.score) : clearBadge(tabId));
+    await storeView({ ok: false, error: String(err?.message || err), url });
+  } finally {
+    // Last, and unconditionally: the loading screen is only ever cleared here,
+    // so anything that skips it leaves the popup spinning on a finished scan.
+    await endScan(storage, url);
   }
 }
 
 function notifyResult(entry) {
   chrome.notifications.create({
     type: "basic", iconUrl: "icons/icon128.png",
-    title: `RedFlag: risk ${entry.score}/100`,
+    title: `ItsFlag: toxicity ${entry.score}/100`,
     message: entry.summary?.slice(0, 180) || "Scan complete.",
   });
 }
 
-const pendingScan = new Map(); // notificationId -> { tabId, url }
+const PROMPT_PREFIX = "prompt:";
+
 function promptToScan(tabId, url, trigger) {
-  const id = `scan-${tabId}-${Date.now()}`;
-  pendingScan.set(id, { tabId, url });
-  chrome.notifications.create(id, {
+  // The target rides along in the notification id. An in-memory map would not
+  // survive the service worker being recycled while the notification sits on
+  // screen, and then the Scan button would do nothing at all. Reusing the id
+  // for a site also replaces its own earlier prompt instead of stacking.
+  chrome.notifications.create(`${PROMPT_PREFIX}${tabId}|${url}`, {
     type: "basic", iconUrl: "icons/icon128.png",
     title: trigger === "signup" ? "Scan before you agree?" : "Scan this site?",
     message: trigger === "signup"
@@ -99,58 +153,92 @@ function promptToScan(tabId, url, trigger) {
 }
 
 chrome.notifications.onButtonClicked.addListener((id, btn) => {
-  const p = pendingScan.get(id);
-  if (!p) return;
-  pendingScan.delete(id);
+  if (!String(id).startsWith(PROMPT_PREFIX)) return;
   chrome.notifications.clear(id);
-  if (btn === 0) runScan(p.tabId, p.url, "manual");
+  if (btn !== 0) return;
+  const sep = id.indexOf("|");
+  runScan(Number(id.slice(PROMPT_PREFIX.length, sep)), id.slice(sep + 1));
 });
 
 async function handleTab(tabId, rawUrl, trigger = "open") {
-  // Everything past this point works with the origin only — never the full URL.
-  const url = siteOrigin(rawUrl);
-  if (!url) { await setBadge(tabId, null); return; }
-  const [mode, plan] = await Promise.all([getMode(storage), getPlan()]);
-  const cached = await getCached(storage, url);
-  // The badge is per-tab, so a cache hit only paints this tab. The popup reads
-  // the cache itself (see viewFor), so there is nothing to store here.
-  if (cached) await setBadge(tabId, cached.score);
-  if (!plan) return; // logged out: badge/cached only, no prompts or scans
-  const action = decideAction({ mode, isPro: plan.isPro, cached: !!cached });
-  if (action === "scan") await runScan(tabId, url, trigger);
-  else if (action === "prompt") promptToScan(tabId, url, trigger);
+  try {
+    // Everything past this point works with the origin only — never the full URL.
+    const url = siteOrigin(rawUrl);
+    if (!url) return await clearBadge(tabId);
+    const [mode, { plan, offline }] = await Promise.all([getMode(storage), getPlan()]);
+    const cached = await getCached(storage, url);
+    // The badge belongs to the tab and the tab has moved on, so a score from
+    // the site before this one must not be left sitting on it.
+    await (cached ? showScore(tabId, cached.score) : clearBadge(tabId));
+    // Signed out, or no idea: the cached badge is all we can honestly offer.
+    if (offline || !plan) return;
+    const action = decideAction({ mode, isPro: plan.isPro, cached: !!cached });
+    if (action === "scan") await runScan(tabId, url);
+    else if (action === "prompt") {
+      // Notifications can be switched off at the OS level, so mark the icon as
+      // well — otherwise auto scan looks like it did nothing whatsoever.
+      await setBadge(tabId, "?", INK);
+      promptToScan(tabId, url, trigger);
+    }
+  } catch (err) {
+    // Tabs close and networks drop mid-flight. Neither is worth a broken worker.
+    console.warn("[itsflag] tab handling failed", err);
+  }
 }
 
 chrome.tabs.onUpdated.addListener((tabId, info, tab) => {
   if (info.status === "complete" && tab.active) handleTab(tabId, tab.url, "open");
 });
 chrome.tabs.onActivated.addListener(async ({ tabId }) => {
-  const tab = await chrome.tabs.get(tabId);
+  const tab = await chrome.tabs.get(tabId).catch(() => null);
   if (tab) handleTab(tabId, tab.url, "open");
 });
 
+async function activeTab() {
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  return tab ?? null;
+}
+
+/** Answers for the popup and the content script. One reply per message. */
+async function handleMessage(msg, sender) {
+  if (msg.type === "signup-detected") {
+    if (sender.tab?.id) await handleTab(sender.tab.id, sender.tab.url, "signup");
+    return { ok: true };
+  }
+  if (msg.type === "get-view") {
+    const site = siteOrigin((await activeTab())?.url);
+    const [{ plan, offline }, stored, scanning] = await Promise.all([
+      getPlan(), storage.get("currentView"), progressFor(storage, site),
+    ]);
+    // The mode is not reported back: the popup owns that setting and reads it
+    // straight from storage, so there is only ever one answer to trust.
+    // `scanning` is scoped to the tab's site by the same rule as the result, so a
+    // scan running in another tab never shows up here.
+    return { plan, offline, site, scanning, result: await viewFor(storage, site, stored?.currentView) };
+  }
+  if (msg.type === "evaluate-now") {
+    // Auto scan was just switched on. It should apply to the tab the user is
+    // looking at, not only to the next page they open.
+    const tab = await activeTab();
+    if (tab) await handleTab(tab.id, tab.url, "mode-change");
+    return { ok: true };
+  }
+  if (msg.type === "scan-now") {
+    const tab = await activeTab();
+    const url = siteOrigin(tab?.url);
+    if (!url) return { ok: false, error: "unsupported tab" };
+    await runScan(tab.id, url);
+    return { ok: true };
+  }
+  return { ok: false, error: `unknown message: ${msg.type}` };
+}
+
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
-  (async () => {
-    if (msg.type === "signup-detected" && sender.tab?.id) {
-      await handleTab(sender.tab.id, sender.tab.url, "signup");
-      sendResponse({ ok: true });
-    } else if (msg.type === "get-view") {
-      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-      const site = siteOrigin(tab?.url);
-      const [mode, plan, stored] = await Promise.all([
-        getMode(storage), getPlan(), storage.get("currentView"),
-      ]);
-      sendResponse({ mode, plan, site, result: await viewFor(storage, site, stored?.currentView) });
-    } else if (msg.type === "set-mode") {
-      const { setMode } = await import("./lib/state.js");
-      await setMode(storage, msg.mode);
-      sendResponse({ ok: true });
-    } else if (msg.type === "scan-now") {
-      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-      const url = tab && siteOrigin(tab.url);
-      if (url) { await runScan(tab.id, url, "manual"); sendResponse({ ok: true }); }
-      else sendResponse({ ok: false, error: "unsupported tab" });
-    }
-  })();
+  // Every sender awaits its reply, so a failure has to answer too. Dropping the
+  // response left the popup waiting forever, with its controls still hidden.
+  handleMessage(msg, sender).then(sendResponse, (err) => {
+    console.warn("[itsflag] message failed", msg?.type, err);
+    sendResponse({ ok: false, error: String(err?.message || err) });
+  });
   return true; // async sendResponse
 });

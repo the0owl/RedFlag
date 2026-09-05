@@ -210,6 +210,8 @@ export const en = {
     scanFailed: "The scan failed. Please try again.",
     readerFailed:
       "We found the legal page but couldn't read its contents. The site may be blocking automated access. Try Manual Input with the page text.",
+    siteBlocked:
+      "This site is behind bot protection and wouldn't show us its pages, so we couldn't find its Terms. Open the site yourself and use Manual Input to paste the Terms URL or its text.",
     aiUnavailable:
       "The analysis service is temporarily unavailable. Please try again in a moment.",
     aiNotConfigured:

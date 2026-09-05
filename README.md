@@ -103,7 +103,7 @@ Put the result in `ENCRYPTION_SECRET_KEY`. The AI API key is encrypted with
 the Admin panel **refuses to store** an API key rather than saving it in
 plaintext.
 
-> Use the **same** value in every environment (local + Render), and **never
+> Use the **same** value in every environment (local + Vercel), and **never
 > change it once an API key has been saved** — a different key can't decrypt
 > the stored ciphertext, and the Admin panel would fail to read the key.
 
@@ -122,6 +122,24 @@ used if no settings row exists yet.)
    secret in `STRIPE_WEBHOOK_SECRET`. The webhook flips `is_pro` on
    subscription events.
 
+### 6. Document discovery (Jina)
+
+Get a key at [jina.ai/api-dashboard](https://jina.ai/api-dashboard/) and put it in
+`JINA_API_KEY`. Two endpoints back the discovery ladder in
+`src/lib/analysis/discovery.ts`:
+
+- **`r.jina.ai`** renders a page before extracting it, so legal links that only
+  appear after JavaScript runs are visible. Works without a key at a lower
+  per-IP rate limit.
+- **`s.jina.ai`** is the last-resort web search for sites that never link their
+  policies, or that answer the crawler with a bot wall. This one **returns 401
+  without a key**, so leaving `JINA_API_KEY` blank permanently disables the final
+  rung — walled sites then fail with the `siteBlocked` error instead of being
+  resolved from outside.
+
+New accounts get a one-time grant of free tokens rather than a monthly
+allowance, so watch the balance in the dashboard as scan volume grows.
+
 Then build and run:
 
 ```bash
@@ -131,32 +149,32 @@ npm run start
 
 ---
 
-## Deploy to Render
+## Deploy to Vercel
 
-The repo ships a [`render.yaml`](render.yaml) Blueprint that provisions the app
-as a Node web service.
-
-1. Push this project to a GitHub/GitLab repository.
-2. In Render → **New → Blueprint**, select the repo. Render reads `render.yaml`.
-3. Fill in the prompted env values (all `sync: false`, so they live only in
-   Render, never in the repo):
+1. Push this project to a GitHub/GitLab repository and import it in Vercel. The
+   framework preset, build command, and output are all detected automatically —
+   a Next.js app needs no custom build configuration.
+2. **Settings → Environments → Environment Variables**, add everything from
+   `.env.example` that isn't blank. Choose **Secret** for keys and tokens, and
+   tick **Production, Preview and Development** so branch deploys work too.
    - `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`,
      `SUPABASE_SERVICE_ROLE_KEY` — Supabase → Project Settings → API.
    - `ENCRYPTION_SECRET_KEY` — the **same** 64-hex value as your `.env.local`.
-   - `NEXT_PUBLIC_APP_URL` — leave blank for the first deploy.
-   - `STRIPE_*` / `AI_*` — leave blank to keep those parts in mock mode.
-4. After the first deploy, copy the live URL (e.g.
-   `https://itsflag-ai.onrender.com`), set `NEXT_PUBLIC_APP_URL` to it, and
-   **redeploy** — `NEXT_PUBLIC_*` values are inlined at build time.
-5. Seed the superadmin once **from your machine**, against the same Supabase
+   - `JINA_API_KEY` — [jina.ai/api-dashboard](https://jina.ai/api-dashboard/).
+     Without it, document discovery loses its web-search rung.
+   - `STRIPE_*` / `AI_*` — leave out to keep those parts in mock mode.
+3. After the first deploy, set `NEXT_PUBLIC_APP_URL` to the live URL (your custom
+   domain if you have one, e.g. `https://www.itsflag.com`) and **redeploy** —
+   `NEXT_PUBLIC_*` values are inlined at build time, and Vercel does not apply
+   env changes to a deployment that is already running.
+4. Seed the superadmin once **from your machine**, against the same Supabase
    project: `npm run seed:admin`. (Or just sign up in the app with the
    superadmin email — `defaultsForEmail` grants it superadmin automatically.)
-6. If using Stripe, point a webhook at `https://<your-app>/api/stripe/webhook`
+5. If using Stripe, point a webhook at `https://<your-domain>/api/stripe/webhook`
    and set `STRIPE_WEBHOOK_SECRET`.
-
-**Why `npm ci --include=dev`?** Render sets `NODE_ENV=production`, which makes
-npm skip `devDependencies` — but the build toolchain (Next, TypeScript,
-Tailwind) lives there, so the Blueprint forces them in for the build step.
+6. Using Google OAuth? Add the live domain to the authorized redirect URIs in the
+   Google Cloud console, and to Supabase → Authentication → URL Configuration.
+   A stale URI from a previous host silently breaks sign-in.
 
 ---
 

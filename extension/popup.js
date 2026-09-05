@@ -1,8 +1,11 @@
 // extension/popup.js
 import { BASE_URL } from "./config.js";
+import { getMode, setMode } from "./lib/state.js";
+import { stepFor, elapsed, touchesScan, FALLBACK_NOTICE } from "./lib/progress.js";
 
 const $ = (id) => document.getElementById(id);
 const send = (msg) => chrome.runtime.sendMessage(msg);
+const storage = chrome.storage.local;
 
 const RISK = {
   low: { label: "Low risk", verdict: "Reasonable terms with minor caveats." },
@@ -174,6 +177,83 @@ function introHtml() {
     </p>`;
 }
 
+/** Signed in, but the site is unreachable: say so instead of guessing. */
+function offlineHtml() {
+  return `
+    <div class="empty">
+      Can't reach itsflag.com. Check your connection, then
+      <button type="button" id="retry" class="link">try again</button>.
+    </div>`;
+}
+
+/**
+ * A scan in progress — the one for the site in this tab, and only that one.
+ *
+ * Two tabs can be scanning at once, so the popup is never told about a scan
+ * anywhere else: the service worker keeps one entry per site and answers with
+ * the entry for the tab in front of the user. The entry lives in storage, so
+ * closing and reopening the popup mid-scan finds the scan still running rather
+ * than an empty report.
+ *
+ * The shell is mounted once and then only its moving parts are written, so the
+ * step line animates when the step actually changes and not on every tick.
+ */
+function loadingHtml(entry) {
+  return `
+    <section class="loading">
+      <div class="loading-head">
+        <span class="spinner" aria-hidden="true"></span>
+        <span class="label">Scanning terms</span>
+        <span class="loading-count" id="load-count"></span>
+      </div>
+      <p class="loading-domain">${esc(prettyDomain(entry.site))}</p>
+      <p class="loading-step" id="load-step" role="status"></p>
+      <div class="loading-rule" aria-hidden="true"><span class="loading-fill" id="load-fill"></span></div>
+      <p class="loading-time"><span id="load-time">0:00</span> elapsed</p>
+      <div id="load-notice"></div>
+    </section>`;
+}
+
+// The scan being shown, and the timer that walks it through the steps. The
+// worker keeps no timer of its own: the step is derived from how long the scan
+// has been running, so it is right even for a popup opened halfway through.
+let shown = null;
+let ticker = null;
+
+function paintLoading() {
+  const step = $("load-step");
+  if (!shown || !step) return;
+  const { steps, index, total, fallback } = stepFor(shown);
+  if (step.textContent !== steps[index]) {
+    step.textContent = steps[index];
+    step.classList.remove("fade"); // restart it; only a change is worth animating
+    void step.offsetWidth;
+    step.classList.add("fade");
+  }
+  $("load-count").textContent = `${index + 1} / ${total}`;
+  $("load-fill").style.width = `${((index + 1) / total) * 100}%`;
+  $("load-fill").classList.toggle("is-fallback", fallback);
+  $("load-time").textContent = elapsed(Date.now() - shown.startedAt);
+  const notice = $("load-notice");
+  const want = fallback ? `<p class="loading-notice">${FALLBACK_NOTICE}</p>` : "";
+  if (notice.innerHTML !== want) notice.innerHTML = want;
+}
+
+function showLoading(entry) {
+  // Remounted only for a different site, so a storage write mid-scan — the
+  // switch to the backup model — does not restart the animation.
+  if (shown?.site !== entry.site) $("result").innerHTML = loadingHtml(entry);
+  shown = entry;
+  ticker ??= setInterval(paintLoading, 400);
+  paintLoading();
+}
+
+function stopLoading() {
+  clearInterval(ticker);
+  ticker = null;
+  shown = null;
+}
+
 function renderResult(result) {
   const el = $("result");
   if (!result) {
@@ -181,9 +261,15 @@ function renderResult(result) {
     return;
   }
   if (!result.ok) {
-    el.innerHTML = String(result.error).includes("noCredits")
-      ? `<div class="empty">Out of free scans. <a href="${BASE_URL}/profile" target="_blank">Upgrade</a>.</div>`
-      : `<div class="empty">Scan failed. Try again.</div>`;
+    const err = String(result.error);
+    // Each failure gets its own way out: buy more, sign in, or retry.
+    if (err.includes("noCredits")) {
+      el.innerHTML = `<div class="empty">Out of free scans. <a href="${BASE_URL}/profile" target="_blank" rel="noopener">Upgrade</a>.</div>`;
+    } else if (err.includes("unauthenticated")) {
+      el.innerHTML = `<div class="empty">Your session expired. <a href="${BASE_URL}/login" target="_blank" rel="noopener">Sign in again</a>.</div>`;
+    } else {
+      el.innerHTML = `<div class="empty">Scan failed. Try again.</div>`;
+    }
     return;
   }
 
@@ -197,9 +283,49 @@ function renderResult(result) {
   el.innerHTML = heroHtml(result, level) + glance + showMoreHtml(result);
 }
 
+/** What auto scan will actually do, which depends on the plan. */
+function modeHint(auto, isPro) {
+  if (!auto) return "";
+  return isPro
+    ? "Every new site is scanned as you open it."
+    : "You'll be asked first. Each scan uses one credit.";
+}
+
+// Remembered so the hint can be re-rendered on a toggle, when no reply is in hand.
+let planIsPro = false;
+function setModeHint(pro = planIsPro) {
+  planIsPro = pro;
+  const hint = modeHint($("mode").checked, pro);
+  $("mode-hint").textContent = hint;
+  $("mode-hint").hidden = !hint;
+}
+
+/** Disabled and saying why, so the button never invites a second scan. */
+function setScanBusy(busy) {
+  $("scan").textContent = busy ? "Scanning…" : "Scan this site";
+  $("scan").disabled = busy;
+}
+
 async function refresh() {
-  const view = await send({ type: "get-view" });
-  const { mode, plan, result, site } = view || {};
+  // A worker that dies mid-message answers nothing; treat that as unreachable
+  // rather than leaving the popup blank forever.
+  const view = await send({ type: "get-view" }).catch(() => null);
+  const { plan, result, site, offline, scanning } = view || { offline: true };
+  // A scan is only worth showing when there is a plan behind it and a site to
+  // show it for. Anything else on screen has to stop the timer, or it keeps
+  // writing into a report that has replaced it.
+  const busy = !!(scanning && !offline && plan && site);
+  if (!busy) stopLoading();
+  if (offline) {
+    $("plan").textContent = "";
+    $("controls").hidden = false;
+    // Auto scan is stored locally, so it stays usable; scanning is not.
+    setScanBusy(false);
+    $("scan").disabled = true;
+    $("result").innerHTML = offlineHtml();
+    $("retry").addEventListener("click", refresh);
+    return;
+  }
   if (!plan) {
     // Nothing to scan with yet, so the pitch replaces both the report and the
     // scan controls rather than sitting above a dead button.
@@ -210,27 +336,55 @@ async function refresh() {
   }
   $("controls").hidden = false;
   $("plan").textContent = plan.isPro ? "Pro" : `Free · ${plan.creditsLeft ?? 0} left`;
-  $("mode").checked = mode === "auto";
+  // The toggle itself is never written here. It is set once at startup from
+  // storage, and after that the user is the only one who moves it — a refresh
+  // arriving late used to overwrite the switch they had just flipped.
+  setModeHint(plan.isPro);
+  setScanBusy(busy);
   // No site means a tab with nothing to read — a new tab, a chrome:// page, a
   // local file. Saying "no scan yet" there would imply one is possible.
-  $("scan").disabled = !site;
   if (!site) {
+    $("scan").disabled = true;
     $("result").innerHTML = `<div class="empty">This page can't be scanned.</div>`;
     return;
   }
+  if (busy) return showLoading(scanning);
   renderResult(result);
 }
 
-$("mode").addEventListener("change", (e) =>
-  send({ type: "set-mode", mode: e.target.checked ? "auto" : "manual" }));
-
-$("scan").addEventListener("click", async () => {
-  $("scan").disabled = true;
-  $("scan").textContent = "Scanning…";
-  await send({ type: "scan-now" });
-  $("scan").textContent = "Scan this site";
-  $("scan").disabled = false;
-  refresh();
+// The scan and its progress belong to the service worker, so the popup follows
+// storage instead of polling: a scan starting, switching to the backup model or
+// finishing all land here, whether this popup asked for it or auto scan did.
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === "local" && (touchesScan(changes) || "currentView" in changes)) refresh();
 });
 
+$("mode").addEventListener("change", async (e) => {
+  const auto = e.target.checked;
+  setModeHint();
+  // Written straight to storage rather than asked of the service worker: the
+  // worker may be asleep, and a message that loses the race with the popup
+  // closing would drop the setting silently. The background reads the mode from
+  // storage on every tab event, so there is nothing to notify.
+  await setMode(storage, auto ? "auto" : "manual");
+  // Best effort: apply it to the tab in front of the user, not just the next
+  // one they open. If the popup closes first, the next navigation handles it.
+  if (auto) send({ type: "evaluate-now" }).catch(() => {});
+});
+
+$("scan").addEventListener("click", () => {
+  setScanBusy(true);
+  // Deliberately not awaited before rendering: the reply only lands when the
+  // whole scan is over, and until then the loading screen is driven by the
+  // progress in storage. The reply is still the backstop for a scan that never
+  // started — an unscannable tab, or one already running for this site.
+  send({ type: "scan-now" }).then(refresh, refresh);
+});
+
+// The switch comes from local storage, so it is right before the first reply
+// from the service worker arrives — and stays right if none ever does.
+(async () => {
+  $("mode").checked = (await getMode(storage)) === "auto";
+  setModeHint();
+})();
 refresh();

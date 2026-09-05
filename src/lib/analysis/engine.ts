@@ -2,7 +2,7 @@ import type { AnalysisResult, Locale } from "@/lib/types";
 import { prettyDomain } from "@/lib/utils";
 import { getDb } from "@/lib/db";
 import { buildSampleAnalysis } from "./samples";
-import { discoverLegalDoc, normalizeUrl } from "./discovery";
+import { discoverLegalDoc, normalizeUrl, SiteBlockedError } from "./discovery";
 import { lookupRegistryTosUrl, recordDiscoveredTosUrl } from "./registry";
 import { fetchReadable } from "./extract";
 import { extractVersion, isUnchanged } from "./versioning";
@@ -154,6 +154,14 @@ export async function runAnalysis(
     ai: allowFresh ? ai : null,
     lookupRegistry: lookupRegistryTosUrl,
     trustInput: req.urlIsLegalDoc === true,
+  }).catch((err) => {
+    // A bot wall is its own outcome: the site refused to show itself, so we
+    // can't claim it has no policies. Anything else is a real failure.
+    if (err instanceof SiteBlockedError) {
+      console.error("[engine] site blocked:", normalized);
+      throw new AnalyzeError("siteBlocked");
+    }
+    throw err;
   });
   if (!discovery) {
     console.error("[engine] no legal doc found for:", normalized);

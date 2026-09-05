@@ -1,15 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { putCached } from "./cache.js";
 import { viewFor } from "./view.js";
-
-function fakeStorage() {
-  const data = {};
-  return {
-    data,
-    async get(key) { return { [key]: data[key] }; },
-    async set(obj) { Object.assign(data, obj); },
-  };
-}
+import { fakeStorage } from "../tests/fake-storage.js";
 
 const YT = "https://www.youtube.com";
 const GH = "https://github.com";

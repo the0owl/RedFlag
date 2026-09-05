@@ -9,9 +9,10 @@ import {
   scoreCandidate,
   rankCandidates,
   sameRegistrableDomain,
+  sameSiteLinks,
   discoverLegalDoc,
 } from "@/lib/analysis/discovery";
-import { parseLinks, parseSearchResults } from "@/lib/analysis/extract";
+import { parseLinks, parseSearchResults, readerBlocked } from "@/lib/analysis/extract";
 import { chooseFromModelReply } from "@/lib/analysis/ai";
 import { looksLikeLegalText } from "@/lib/analysis/validate";
 import { KNOWN_LEGAL_URLS } from "@/lib/analysis/known-sites";
@@ -175,6 +176,87 @@ describe("sameRegistrableDomain", () => {
   });
   it("rejects invalid input", () => {
     expect(sameRegistrableDomain("not a url", "https://x.com")).toBe(false);
+  });
+});
+
+describe("sameSiteLinks — the bot-wall guard on scraped links", () => {
+  it("keeps links on the site's own registrable domain", () => {
+    const links = [
+      { url: "https://x.com/terms", text: "Terms" },
+      { url: "https://www.x.com/privacy", text: "Privacy" },
+      { url: "https://policies.x.com/legal", text: "Legal" },
+    ];
+    expect(sameSiteLinks(links, "https://x.com")).toEqual(links);
+  });
+
+  it("drops links that belong to another company", () => {
+    const links = [
+      { url: "https://x.com/terms", text: "Terms" },
+      { url: "https://tracker.example/privacy", text: "Privacy" },
+    ];
+    expect(sameSiteLinks(links, "https://x.com")).toEqual([
+      { url: "https://x.com/terms", text: "Terms" },
+    ]);
+  });
+
+  it("keeps nothing from a Cloudflare interstitial", () => {
+    // Verbatim link set Jina returns for itemsatis.com, whose homepage answers
+    // our reader with "Just a moment...". Cloudflare's own privacy policy was
+    // the only cued link on the page, so it used to win the ranking outright
+    // and get analyzed as if it were the site's policy.
+    const interstitial = [
+      {
+        url: "https://www.cloudflare.com/?utm_source=challenge&utm_campaign=m",
+        text: "Cloudflare",
+      },
+      { url: "https://www.cloudflare.com/privacypolicy/", text: "Privacy" },
+    ];
+    expect(sameSiteLinks(interstitial, "https://itemsatis.com/")).toEqual([]);
+    // The old behaviour, kept as the thing we are guarding against.
+    expect(rankCandidates(interstitial)).toEqual([
+      "https://www.cloudflare.com/privacypolicy/",
+    ]);
+  });
+
+  it("drops everything when the site has no registrable domain", () => {
+    // Fail closed: an IP literal keys nothing, so no link can be proven to
+    // belong to it.
+    const links = [{ url: "https://x.com/terms", text: "Terms" }];
+    expect(sameSiteLinks(links, "https://93.184.216.34/")).toEqual([]);
+  });
+});
+
+describe("readerBlocked — Jina's bot-wall signals", () => {
+  it("flags the CAPTCHA warning", () => {
+    expect(
+      readerBlocked({
+        data: {
+          title: "www.itemsatis.com",
+          warning:
+            "This page maybe requiring CAPTCHA, please make sure you are authorized to access this page.",
+        },
+      }),
+    ).toBe(true);
+  });
+
+  it("flags a challenge page by title", () => {
+    expect(readerBlocked({ data: { title: "Just a moment..." } })).toBe(true);
+    expect(readerBlocked({ data: { title: "Attention Required! | Cloudflare" } })).toBe(
+      true,
+    );
+  });
+
+  it("does not flag a page that simply mentions security", () => {
+    expect(
+      readerBlocked({
+        data: { title: "Security — Acme", content: "We take security seriously." },
+      }),
+    ).toBe(false);
+  });
+
+  it("does not flag a normal reader payload", () => {
+    expect(readerBlocked({ data: { title: "Terms of Service — Acme" } })).toBe(false);
+    expect(readerBlocked(null)).toBe(false);
   });
 });
 

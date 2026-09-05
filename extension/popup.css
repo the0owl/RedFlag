@@ -100,6 +100,13 @@ body {
   margin-top: 10px;
 }
 .row-label { font-weight: 500; }
+/* Under the switch, so explaining auto scan never moves the row itself. */
+.mode-hint {
+  margin: 6px 0 0;
+  font-size: 11px;
+  line-height: 1.45;
+  color: hsl(var(--muted-foreground));
+}
 .switch { position: relative; display: inline-flex; }
 .switch input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
 .switch-track {
@@ -169,6 +176,15 @@ body {
   border-radius: var(--radius);
 }
 .empty a { color: var(--brand); }
+/* Reads as a link but acts on the popup, so it stays a button. */
+.link {
+  border: 0;
+  padding: 0;
+  background: none;
+  font: inherit;
+  color: var(--brand);
+  cursor: pointer;
+}
 
 /* 1. Score hero: dial + verdict, severity on the leading edge. */
 .hero {
@@ -265,6 +281,88 @@ body {
    bottom margin in the normal case, and space the "no red flags" note in the
    clean-result case. */
 .show-more { margin-top: 12px; }
+
+/* Scan in progress ------------------------------------------------------ */
+/* Sits in the report's own slot, as a card, so nothing jumps when the result
+   replaces it. /api/analyze reports no stages, so the steps are paced on the
+   clock — the same treatment, and the same copy, as the website's loading state. */
+.loading {
+  border: 1px solid hsl(var(--border));
+  border-radius: var(--radius);
+  background: hsl(var(--card));
+  padding: 14px;
+}
+.loading-head { display: flex; align-items: center; gap: 8px; }
+.loading-count {
+  margin-inline-start: auto;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  color: hsl(var(--muted-foreground));
+}
+.spinner {
+  flex-shrink: 0;
+  width: 12px;
+  height: 12px;
+  border: 1.5px solid hsl(var(--border));
+  border-top-color: var(--brand);
+  border-radius: 999px;
+  animation: spin 0.7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.loading-domain {
+  margin: 10px 0 0;
+  font-family: var(--mono);
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.loading-step { margin: 5px 0 0; font-size: 13px; font-weight: 500; }
+.loading-step.fade { animation: fade-in 0.35s ease both; }
+@keyframes fade-in {
+  from { opacity: 0; transform: translateY(2px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* A hairline that fills, as on the site: progress without a chunky bar. */
+.loading-rule { margin-top: 12px; height: 1px; background: hsl(var(--border)); }
+.loading-fill {
+  display: block;
+  height: 1px;
+  width: 0;
+  background: hsl(var(--foreground));
+  transition: width 0.7s ease-out;
+}
+.loading-fill.is-fallback { background: hsl(var(--risk-medium)); }
+.loading-time {
+  margin: 8px 0 0;
+  font-family: var(--mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: hsl(var(--muted-foreground));
+}
+
+/* The backup model is a caveat about the result, so it carries the caution
+   colour and the leading-edge rule the report uses for the same job. */
+.loading-notice {
+  margin: 12px 0 0;
+  border: 1px solid hsl(var(--risk-medium) / 0.28);
+  border-inline-start-width: 2px;
+  border-radius: 8px;
+  background: hsl(var(--risk-medium) / 0.08);
+  padding: 8px 10px;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: hsl(var(--risk-medium));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner, .loading-step.fade { animation: none; }
+  .loading-fill { transition: none; }
+}
 
 /* Signed-out intro ------------------------------------------------------ */
 /* The landing hero sits on paper, not in a card, so this does too: eyebrow,

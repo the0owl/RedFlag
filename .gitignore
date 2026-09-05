@@ -37,3 +37,4 @@ notes.txt
 
 # content studio — local pack library (may quote customer documents; assets are large)
 /content/packs
+.env.example
