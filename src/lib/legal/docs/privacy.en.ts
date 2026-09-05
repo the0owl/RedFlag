@@ -380,8 +380,36 @@ export const privacyEn: LegalDoc = {
       ],
     },
     {
+      id: "browser-extension",
+      title: "15. The browser extension",
+      blocks: [
+        {
+          kind: "p",
+          text: `Our Chrome extension is a client for this Service rather than a separate product, and it signs in with the same ${LEGAL_SERVICE_NAME} session as the website. It handles less data than the website does, and this section says exactly what.`,
+        },
+        {
+          kind: "list",
+          items: [
+            "When you run a scan, the extension sends the origin of the site you are on — for example https://example.com — and nothing else about that page. Not the address of the page you are reading, not its path or query string, and none of its content.",
+            "The scan itself runs here, exactly as a scan started from the website does: we fetch that site's own published terms from the site and analyze that document. The result is saved to your scan history.",
+            "The extension keeps your automatic-scan preference, and the outcome of each scan for 24 hours, in the browser's extension storage. That storage is local to your computer and we cannot read it.",
+            "To notice that a page is asking you to create an account, the extension looks for a signup form in the page. That check happens entirely in your browser: it reports to the extension's own background script only that a form was seen, never the page or anything in it.",
+            "The extension contains no analytics, no advertising identifiers and no telemetry, and it contacts no server other than ours.",
+          ],
+        },
+        {
+          kind: "p",
+          text: "It asks Chrome for three permissions, each doing one job: storage, for the preference and the 24-hour cache; notifications, to offer a scan before you sign up and to report a result while the popup is closed; and tabs, to know which site the current tab is on, so that the popup and the toolbar badge describe that site and not another one.",
+        },
+        {
+          kind: "p",
+          text: `Removing the extension deletes everything it stored in your browser. Scans already in your history belong to your account and are covered by the rest of this policy, including your right to have them deleted — write to ${LEGAL_CONTACT.privacy}.`,
+        },
+      ],
+    },
+    {
       id: "contact",
-      title: "15. Contact us",
+      title: "16. Contact us",
       blocks: [
         {
           kind: "p",

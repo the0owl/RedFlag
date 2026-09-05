@@ -44,12 +44,12 @@ export const GOVERNING_LAW = {
 } as const;
 
 /** Effective date of the current revision (YYYY-MM-DD). */
-export const LEGAL_UPDATED_ISO = "2026-08-26";
+export const LEGAL_UPDATED_ISO = "2026-09-06";
 
 /** The effective date as each locale renders it. */
 export const LEGAL_UPDATED: Record<Locale, string> = {
-  en: "August 26, 2026",
-  ar: "26 أغسطس 2026",
+  en: "September 6, 2026",
+  ar: "6 سبتمبر 2026",
 };
 
 /**
