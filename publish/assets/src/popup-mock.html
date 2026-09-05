@@ -1,0 +1,111 @@
+<!doctype html>
+<!--
+  The shipped popup, in a frame we control.
+
+  It loads the real popup.html markup and the real popup.js, with `chrome` faked
+  and the clock frozen, so every store screenshot is the actual UI rather than a
+  drawing of it — and so re-rendering months from now produces the same pixels.
+
+  Variant comes from the query: ?v=report | report-low | nodocs | loading | intro
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="stylesheet" href="/extension/popup.css" />
+    <style>
+      html, body { overflow: hidden; }
+      /*
+       * Force the light palette. Headless Chrome inherits the machine's colour
+       * scheme, so without this the artwork would depend on whose laptop built
+       * it — and the listing should show the popup as most people first meet it.
+       * Same tokens as popup.css's :root, later in the cascade, so the dark
+       * media query cannot win.
+       */
+      :root {
+        --background: 210 20% 99%;
+        --foreground: 220 18% 11%;
+        --card: 0 0% 100%;
+        --muted-foreground: 220 9% 42%;
+        --secondary: 215 16% 95%;
+        --border: 220 13% 89%;
+        --primary: 220 18% 11%;
+        --primary-foreground: 210 20% 99%;
+        --risk-low: 168 58% 30%;
+        --risk-medium: 30 92% 38%;
+        --risk-high: 358 70% 45%;
+        --brand: hsl(358 70% 45%);
+      }
+    </style>
+  </head>
+  <body>
+    <script>
+      // Frozen at load: a shot taken at any moment shows the same step, the same
+      // elapsed time and the same analysis date — and re-rendering the artwork
+      // dates it to the day it was built rather than to a date baked in here.
+      const T0 = Date.now();
+      Date.now = () => T0;
+
+      // example.com throughout. A real brand next to "High risk" is a claim about
+      // that company, and a store listing is the wrong place to make one.
+      const SITE = "https://example.com";
+      const flags = (...spec) =>
+        spec.flatMap(([severity, n]) => Array.from({ length: n }, () => ({ severity })));
+
+      const REPORT = {
+        ok: true,
+        scanId: "demo",
+        score: 78,
+        summary: "Broad content licence, binding arbitration, and unilateral changes.",
+        findings: flags(["high", 3], ["medium", 4], ["low", 2]),
+        scannedUrl: "https://example.com/legal/terms-of-service",
+        ts: T0 - 90_000,
+        url: SITE,
+      };
+
+      const FREE = { isPro: false, creditsLeft: 3 };
+      const VIEWS = {
+        report: { plan: FREE, site: SITE, result: REPORT },
+        "report-low": {
+          plan: { isPro: true },
+          site: SITE,
+          result: { ...REPORT, score: 12, findings: flags(["low", 2]) },
+        },
+        nodocs: {
+          plan: FREE,
+          site: SITE,
+          result: { ok: false, error: "noDocsFound", url: SITE },
+        },
+        loading: {
+          plan: FREE,
+          site: SITE,
+          result: null,
+          // 3.4s in: step 3 of 5, which is what a scan looks like most of the time.
+          scanning: { site: SITE, tabId: 1, startedAt: T0 - 3400 },
+        },
+        intro: { plan: null, site: SITE, result: null },
+      };
+
+      const view = VIEWS[new URLSearchParams(location.search).get("v")] ?? VIEWS.report;
+      const data = { mode: "auto" };
+      globalThis.chrome = {
+        storage: {
+          local: {
+            async get(k) { return k === null ? { ...data } : { [k]: data[k] }; },
+            async set(o) { Object.assign(data, o); },
+            async remove() {},
+          },
+          onChanged: { addListener() {} },
+        },
+        runtime: {
+          sendMessage: async (msg) => (msg.type === "get-view" ? view : { ok: true }),
+        },
+      };
+    </script>
+    <script type="module">
+      const html = await (await fetch("/extension/popup.html")).text();
+      const body = html.match(/<body>([\s\S]*)<\/body>/)[1].replace(/<script[\s\S]*?<\/script>/g, "");
+      document.body.innerHTML = body;
+      await import("/extension/popup.js");
+    </script>
+  </body>
+</html>

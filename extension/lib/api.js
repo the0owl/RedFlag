@@ -22,7 +22,12 @@ export async function fetchMe() {
   const res = await fetch(apiUrl("/api/me"), { ...authInit() });
   if (res.status === 401) return null;
   if (!res.ok) throw new Error(`me ${res.status}`);
-  return res.json();
+  // Take the plan and nothing else. /api/me also returns the account email,
+  // which nothing in the extension reads — dropping it at the boundary keeps it
+  // out of the worker's memory entirely, so the extension handles no personal
+  // information and the store listing can say so.
+  const { isPro, unlimited, creditsLeft } = await res.json();
+  return { isPro, unlimited, creditsLeft };
 }
 
 export async function scan({ url, language = "en" }, onFallback = () => {}) {

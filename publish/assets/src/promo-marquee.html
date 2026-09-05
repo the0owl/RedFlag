@@ -1,0 +1,77 @@
+<!doctype html>
+<!--
+  Marquee promo tile — 1400x560. The banner size, so: the tagline, one sentence,
+  and the real popup cropped to its verdict. The crop fades into the background
+  rather than ending on a cut edge.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="stylesheet" href="frame.css" />
+    <style>
+      body {
+        width: 1400px;
+        height: 560px;
+        gap: 72px;
+        padding: 0 92px;
+        background:
+          radial-gradient(900px 660px at 82% 0%, rgba(232, 72, 79, 0.19), transparent 62%),
+          radial-gradient(760px 560px at 0% 100%, rgba(232, 72, 79, 0.06), transparent 66%),
+          var(--ink);
+      }
+
+      .copy { width: 632px; }
+      .brand { margin-bottom: 38px; }
+      h1 { font-size: 54px; }
+      .sub { max-width: 570px; margin-top: 24px; }
+
+      /*
+       * The popup, cropped to the part that matters and dissolved into the
+       * background at the cut. The scaled crop has to finish inside the canvas —
+       * a fade that runs off the bottom edge looks like a mistake instead of a
+       * choice — so: 372 * 1.14 = 424px centred in 560 leaves 68px of clean ink.
+       */
+      .stage { position: relative; }
+      .crop {
+        position: relative;
+        height: 372px;
+        transform: scale(1.14);
+      }
+      .crop .device { transform: none; height: 100%; }
+      /* Overhangs the device by a few pixels so the hairline ring in its
+         box-shadow is dissolved along with the card, not left as a cut edge. */
+      .crop::after {
+        content: "";
+        position: absolute;
+        inset: auto -3px -3px;
+        height: 150px;
+        background: linear-gradient(to bottom, rgba(15, 17, 21, 0), var(--ink) 78%);
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="copy">
+      <div class="brand">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M7 3.5h11.2c.62 0 .96.72.57 1.2L14.9 9.4a1 1 0 0 0 0 1.25l3.87 4.7c.39.48.05 1.2-.57 1.2H7z" fill="var(--brand)" />
+          <rect x="4" y="2.5" width="2.6" height="19" rx="1.3" fill="currentColor" />
+        </svg>
+        <b>ItsFlag</b><span>AI</span>
+      </div>
+      <p class="eyebrow">Terms of service scanner</p>
+      <h1>Nobody reads the terms. We do.</h1>
+      <p class="sub">
+        One click scores the site you are on out of 100 and quotes the clauses
+        that cost you something — while saying no is still an option.
+      </p>
+    </div>
+    <div class="stage">
+      <div class="crop">
+        <div class="device"><iframe src="popup-mock.html?v=report" title="ItsFlag AI popup"></iframe></div>
+      </div>
+    </div>
+    <img class="hold" src="/__delay?ms=1600" alt="" hidden />
+    <script src="frame.js"></script>
+  </body>
+</html>

@@ -1,0 +1,81 @@
+<!doctype html>
+<!--
+  Small promo tile — 440x280. Shown at postage-stamp size in store listings and
+  search results, so it carries the mark, the name and one line. Nothing here is
+  below 15px, and nothing depends on reading the popup.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="stylesheet" href="frame.css" />
+    <style>
+      body {
+        width: 440px;
+        height: 280px;
+        display: block;
+        padding: 34px 32px;
+        background:
+          radial-gradient(300px 240px at 88% 4%, rgba(232, 72, 79, 0.24), transparent 64%),
+          var(--ink);
+      }
+      body::before { background-size: 44px 44px; }
+
+      .mark { display: flex; align-items: center; gap: 11px; }
+      .mark svg { width: 34px; height: 34px; }
+      .mark b { font-size: 27px; font-weight: 600; letter-spacing: -0.028em; }
+      .mark span {
+        font-family: var(--mono);
+        font-size: 13px;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        color: var(--muted);
+        padding-top: 3px;
+      }
+
+      .line {
+        position: relative;
+        margin: 26px 0 0;
+        padding-top: 22px;
+        border-top: 1px solid var(--line);
+        font-size: 16.5px;
+        line-height: 1.45;
+        color: #d8dce3;
+      }
+      .line em { font-style: normal; color: #fff; }
+
+      /* The product's own verdict chip — the one thing a scan produces. */
+      .chip {
+        position: absolute;
+        bottom: 34px;
+        left: 32px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        border: 1px solid rgba(232, 72, 79, 0.42);
+        border-radius: 999px;
+        background: rgba(232, 72, 79, 0.12);
+        padding: 6px 13px;
+        font-family: var(--mono);
+        font-size: 13px;
+        letter-spacing: 0.02em;
+        color: #ff9498;
+      }
+      .chip i { width: 7px; height: 7px; border-radius: 50%; background: var(--brand); }
+    </style>
+  </head>
+  <body>
+    <div class="mark">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M7 3.5h11.2c.62 0 .96.72.57 1.2L14.9 9.4a1 1 0 0 0 0 1.25l3.87 4.7c.39.48.05 1.2-.57 1.2H7z" fill="var(--brand)" />
+        <rect x="4" y="2.5" width="2.6" height="19" rx="1.3" fill="currentColor" />
+      </svg>
+      <b>ItsFlag</b><span>AI</span>
+    </div>
+    <p class="line">
+      Scores a site's <em>Terms of Service</em> out of 100 — and quotes the
+      clauses that cost you something.
+    </p>
+    <div class="chip"><i></i>High risk · 78 / 100</div>
+    <img class="hold" src="/__delay?ms=400" alt="" hidden />
+  </body>
+</html>

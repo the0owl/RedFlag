@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "ItsFlag AI — Terms of Service Scanner",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Scan the terms of service of sites you visit or sign up to.",
   "permissions": ["storage", "notifications", "tabs"],
   "host_permissions": ["https://itsflag.com/*", "http://localhost:3000/*"],

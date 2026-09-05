@@ -1,0 +1,48 @@
+<!doctype html>
+<!-- Store screenshot 2 of 5 — 1280x800. The notification, at the size Chrome draws
+     it, with the exact strings background.js sends. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="stylesheet" href="frame.css" />
+  </head>
+  <body>
+    <div class="copy">
+      <div class="brand">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M7 3.5h11.2c.62 0 .96.72.57 1.2L14.9 9.4a1 1 0 0 0 0 1.25l3.87 4.7c.39.48.05 1.2-.57 1.2H7z" fill="var(--brand)" />
+          <rect x="4" y="2.5" width="2.6" height="19" rx="1.3" fill="currentColor" />
+        </svg>
+        <b>ItsFlag</b><span>AI</span>
+      </div>
+      <p class="eyebrow">Before you agree</p>
+      <h1>A warning on the page that asks you to sign up.</h1>
+      <p class="sub">
+        When a signup form appears, you are offered a scan of that site's terms
+        first — while saying no is still an option.
+      </p>
+      <ul class="marks">
+        <li><b>01</b>Notices account and signup forms as they load.</li>
+        <li><b>02</b>One click scans, one dismisses. Auto scan is off until you turn it on.</li>
+        <li><b>03</b>The toolbar icon carries the score, so you can check any tab later.</li>
+      </ul>
+    </div>
+    <div class="stage">
+      <div class="toast">
+        <div class="toast-head">
+          <img src="/extension/icons/icon128.png" alt="" />
+          <div>
+            <p class="toast-title">Scan before you agree?</p>
+            <p class="toast-body">Check this site's Terms before you sign up.</p>
+            <p class="toast-src">ItsFlag AI — Terms of Service Scanner</p>
+          </div>
+        </div>
+        <div class="toast-btns">
+          <button type="button">Scan</button>
+          <button type="button">Dismiss</button>
+        </div>
+      </div>
+    </div>
+    <img class="hold" src="/__delay?ms=700" alt="" hidden />
+  </body>
+</html>

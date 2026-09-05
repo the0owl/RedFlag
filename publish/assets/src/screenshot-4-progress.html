@@ -1,0 +1,35 @@
+<!doctype html>
+<!-- Store screenshot 4 of 5 — 1280x800. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="stylesheet" href="frame.css" />
+  </head>
+  <body>
+    <div class="copy">
+      <div class="brand">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M7 3.5h11.2c.62 0 .96.72.57 1.2L14.9 9.4a1 1 0 0 0 0 1.25l3.87 4.7c.39.48.05 1.2-.57 1.2H7z" fill="var(--brand)" />
+          <rect x="4" y="2.5" width="2.6" height="19" rx="1.3" fill="currentColor" />
+        </svg>
+        <b>ItsFlag</b><span>AI</span>
+      </div>
+      <p class="eyebrow">Live progress</p>
+      <h1>One scan per site, in whichever tab you are on.</h1>
+      <p class="sub">
+        Scan several sites at once and each tab shows its own progress. Close the
+        popup halfway through and open it again — the scan is still there.
+      </p>
+      <ul class="marks">
+        <li><b>01</b>A second tab on the same site joins the scan instead of paying twice.</li>
+        <li><b>02</b>Says which step it is on, and how long it has been running.</li>
+        <li><b>03</b>Results are kept for 24 hours, so a revisit is instant.</li>
+      </ul>
+    </div>
+    <div class="stage">
+      <div class="device"><iframe src="popup-mock.html?v=loading" title="ItsFlag AI popup"></iframe></div>
+    </div>
+    <img class="hold" src="/__delay?ms=1600" alt="" hidden />
+    <script src="frame.js"></script>
+  </body>
+</html>
