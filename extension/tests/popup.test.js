@@ -147,6 +147,20 @@ describe("what the popup shows", () => {
     expect($("result").textContent).toMatch(/youtube\.com/);
   });
 
+  it("says the site has no terms page, rather than blaming the scan", async () => {
+    env.reply(() => ({
+      plan: FREE, site: "https://www.youtube.com",
+      result: { ok: false, error: "noDocsFound", url: "https://www.youtube.com" },
+    }));
+    await load();
+    // "Scan failed. Try again." was a lie here: there is nothing to retry.
+    await vi.waitFor(() => expect($("result").textContent).toMatch(/no terms page/i));
+    expect($("result").textContent).not.toMatch(/Try again/);
+    // The site it is about, and the one thing that can actually help.
+    expect($("result").textContent).toMatch(/youtube\.com/);
+    expect($("result").querySelector("a[href]").href).toContain("itsflag.com");
+  });
+
   it("offers a way back in when the session has expired", async () => {
     env.reply(() => ({
       plan: FREE, site: "https://www.youtube.com",

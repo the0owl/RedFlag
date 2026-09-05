@@ -240,8 +240,73 @@ describe("scan progress", () => {
     await ask(env.listeners, { type: "scan-now" });
     expect(scans()).toEqual({});
     expect(env.data.currentView).toMatchObject({ ok: false, error: "noCredits" });
-    // And the working badge goes with it: "…" on a dead scan says it is still going.
-    expect(env.calls.badge.at(-1)).toEqual({ tabId: 7, text: "" });
+    // And the working badge goes with it: "…" on a dead scan says it is still
+    // going. What replaces it says the scan ended without a score.
+    expect(env.calls.badge.at(-1)).toMatchObject({ tabId: 7, text: "!" });
+  });
+});
+
+describe("a site with no terms page", () => {
+  const noDocs = () => ndjson({ type: "error", error: "noDocsFound" });
+  const analyzed = () => globalThis.fetch.mock.calls.filter(([u]) => String(u).includes("/api/analyze"));
+
+  it("says so outside the popup, which is closed for most scans", async () => {
+    routes({ me: () => ok(PRO), analyze: noDocs });
+    await ask(env.listeners, { type: "scan-now" });
+    // A scan that started, stopped and said nothing is what reads as a bug.
+    const [id, opts] = env.calls.notifications.at(-1);
+    expect(id).toBe("fail:https://www.youtube.com");
+    expect(opts.title).toMatch(/no terms page/i);
+    expect(opts.message).toMatch(/youtube\.com/);
+    expect(env.calls.badge.at(-1)).toMatchObject({ tabId: 7, text: "—" });
+  });
+
+  it("remembers it, so auto scan stops asking the same question daily", async () => {
+    routes({ me: () => ok(PRO), analyze: noDocs });
+    env.data.mode = "auto";
+    await ask(env.listeners, { type: "evaluate-now" });
+    expect(analyzed()).toHaveLength(1);
+
+    // The same site, opened again: no second scan, and no second notification.
+    const noticed = env.calls.notifications.length;
+    env.calls.badge.length = 0;
+    env.listeners.tabUpdated(7, { status: "complete" }, { active: true, url: "https://www.youtube.com/" });
+    await vi.waitFor(() => expect(env.calls.badge.at(-1)).toMatchObject({ tabId: 7, text: "—" }));
+    expect(analyzed()).toHaveLength(1);
+    expect(env.calls.notifications).toHaveLength(noticed);
+  });
+
+  it("still scans it when the user asks, and forgets the failure once it scores", async () => {
+    let firstTry = true;
+    routes({
+      me: () => ok(PRO),
+      analyze: () => (firstTry ? ((firstTry = false), noDocs()) : ndjson(SCAN_LINE)),
+    });
+    await ask(env.listeners, { type: "scan-now" });
+    // The remembered answer speaks for auto scan, never for the Scan button: a
+    // site that has just published its terms is one click away, not a day.
+    await ask(env.listeners, { type: "scan-now" });
+    expect(analyzed()).toHaveLength(2);
+    expect(Object.keys(env.data).filter((k) => k.startsWith("nodoc:"))).toEqual([]);
+    expect(env.calls.badge.at(-1)).toMatchObject({ tabId: 7, text: "72" });
+  });
+
+  it("keeps saying so after the user has scanned something else", async () => {
+    routes({ me: () => ok(PRO), analyze: noDocs });
+    await ask(env.listeners, { type: "scan-now" });
+    // currentView now belongs to whatever was scanned last, so without a record
+    // of its own this tab would go back to "no scan yet for this site".
+    env.data.currentView = { ok: true, score: 5, url: "https://example.com" };
+    const view = await ask(env.listeners, { type: "get-view" });
+    expect(view.result).toMatchObject({ ok: false, error: "noDocsFound" });
+  });
+
+  it("does not remember a failure that says nothing about the site", async () => {
+    routes({ me: () => ok(PRO), analyze: () => ndjson({ type: "error", error: "aiUnavailable" }) });
+    await ask(env.listeners, { type: "scan-now" });
+    // One busy moment must not silence auto scan here for a day.
+    expect(Object.keys(env.data).filter((k) => k.startsWith("nodoc:"))).toEqual([]);
+    expect(env.calls.badge.at(-1)).toMatchObject({ tabId: 7, text: "!" });
   });
 });
 

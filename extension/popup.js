@@ -2,6 +2,7 @@
 import { BASE_URL } from "./config.js";
 import { getMode, setMode } from "./lib/state.js";
 import { stepFor, elapsed, touchesScan, FALLBACK_NOTICE } from "./lib/progress.js";
+import { failureFor } from "./lib/errors.js";
 
 const $ = (id) => document.getElementById(id);
 const send = (msg) => chrome.runtime.sendMessage(msg);
@@ -254,6 +255,33 @@ function stopLoading() {
   shown = null;
 }
 
+/**
+ * A scan that produced no report, and why.
+ *
+ * Every failure but two used to arrive as "Scan failed. Try again.", so a site
+ * with no Terms page — which the API reports precisely, and which no retry can
+ * change — looked like the extension was broken. Named, with the site it is
+ * about and the one thing that would actually help.
+ */
+function failureHtml(result) {
+  const f = failureFor(result.error);
+  const link = f.link
+    ? `<a class="btn-outline fail-cta" href="${BASE_URL}${f.link.path}" target="_blank" rel="noopener">
+        ${esc(f.link.label)}
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg>
+      </a>`
+    : "";
+  const site = prettyDomain(result.url);
+  return `
+    <section class="fail">
+      <p class="label">Scan result</p>
+      <h1 class="fail-title">${esc(f.title)}</h1>
+      <p class="fail-detail">${esc(f.detail)}</p>
+      ${site ? `<p class="fail-domain">${esc(site)}</p>` : ""}
+    </section>
+    ${link}`;
+}
+
 function renderResult(result) {
   const el = $("result");
   if (!result) {
@@ -261,15 +289,7 @@ function renderResult(result) {
     return;
   }
   if (!result.ok) {
-    const err = String(result.error);
-    // Each failure gets its own way out: buy more, sign in, or retry.
-    if (err.includes("noCredits")) {
-      el.innerHTML = `<div class="empty">Out of free scans. <a href="${BASE_URL}/profile" target="_blank" rel="noopener">Upgrade</a>.</div>`;
-    } else if (err.includes("unauthenticated")) {
-      el.innerHTML = `<div class="empty">Your session expired. <a href="${BASE_URL}/login" target="_blank" rel="noopener">Sign in again</a>.</div>`;
-    } else {
-      el.innerHTML = `<div class="empty">Scan failed. Try again.</div>`;
-    }
+    el.innerHTML = failureHtml(result);
     return;
   }
 

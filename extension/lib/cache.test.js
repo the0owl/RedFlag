@@ -1,5 +1,8 @@
 import { describe, it, expect } from "vitest";
-import { domainOf, getCached, putCached, pruneCache, sameSite, MAX_ENTRIES, TTL_MS } from "./cache.js";
+import {
+  domainOf, getCached, putCached, pruneCache, sameSite,
+  putFailure, getFailure, clearFailure, MAX_ENTRIES, TTL_MS,
+} from "./cache.js";
 import { fakeStorage } from "../tests/fake-storage.js";
 
 const entry = { scanId: "s1", score: 42, summary: "x", findings: [], scannedUrl: "u", ts: 1000 };
@@ -45,6 +48,46 @@ describe("cache round-trip", () => {
   it("misses on unknown domain", async () => {
     const s = fakeStorage();
     expect(await getCached(s, "https://nope.com", 1000)).toBeNull();
+  });
+});
+
+describe("remembering a site with nothing to score", () => {
+  it("answers for the site by the same rule a score does", async () => {
+    const s = fakeStorage();
+    await putFailure(s, "https://www.example.com", "noDocsFound", 1000);
+    expect(await getFailure(s, "https://example.com/signup", 1000))
+      .toMatchObject({ error: "noDocsFound" });
+    expect(await getFailure(s, "https://other.com", 1000)).toBeNull();
+  });
+
+  it("expires with the day, so a site that publishes terms is scanned again", async () => {
+    const s = fakeStorage();
+    await putFailure(s, "https://example.com", "noDocsFound", 1000);
+    expect(await getFailure(s, "https://example.com", 1000 + TTL_MS + 1)).toBeNull();
+  });
+
+  it("is dropped the moment the site does score", async () => {
+    const s = fakeStorage();
+    await putFailure(s, "https://example.com", "noDocsFound", 1000);
+    await clearFailure(s, "https://example.com");
+    expect(await getFailure(s, "https://example.com", 1000)).toBeNull();
+  });
+
+  it("is pruned like a score, rather than piling up unread", async () => {
+    const s = fakeStorage();
+    await putFailure(s, "https://old.com", "noDocsFound", 1000);
+    const later = TTL_MS + 2000;
+    await putFailure(s, "https://new.com", "noDocsFound", later);
+    // Storage is capped; an entry nothing will read again is pure cost.
+    expect(Object.keys(s.data)).toEqual(["nodoc:new.com"]);
+  });
+
+  it("does not crowd out the scores, nor they it", async () => {
+    const s = fakeStorage();
+    await putCached(s, "https://scored.com", entry, 1000);
+    await putFailure(s, "https://empty.com", "noDocsFound", 1000);
+    expect(Object.keys(s.data).sort()).toEqual(["nodoc:empty.com", "scan:scored.com"]);
+    expect(await getCached(s, "https://scored.com", 1000)).toEqual(entry);
   });
 });
 

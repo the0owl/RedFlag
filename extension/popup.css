@@ -364,6 +364,29 @@ body {
   .loading-fill { transition: none; }
 }
 
+/* A scan with no report ------------------------------------------------- */
+/* Same card as the score hero, minus the dial: a failure is an outcome, not an
+   error message, so it gets the report's own slot and shape rather than the
+   dashed .empty box that says "nothing here yet". */
+.fail {
+  border: 1px solid hsl(var(--border));
+  border-radius: var(--radius);
+  background: hsl(var(--card));
+  padding: 14px;
+}
+.fail-title { margin: 6px 0 0; font-size: 16px; font-weight: 600; line-height: 1.3; letter-spacing: -0.02em; }
+.fail-detail { margin: 6px 0 0; font-size: 12.5px; line-height: 1.5; color: hsl(var(--muted-foreground)); }
+/* Which site this is about — the report shows it in the same place, in mono. */
+.fail-domain {
+  margin: 10px 0 0;
+  font-family: var(--mono);
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fail-cta { margin-top: 12px; }
+
 /* Signed-out intro ------------------------------------------------------ */
 /* The landing hero sits on paper, not in a card, so this does too: eyebrow,
    headline, then the three claims as a ruled sheet. */

@@ -1,9 +1,10 @@
 // extension/background.js
-import { getCached, putCached } from "./lib/cache.js";
+import { getCached, putCached, putFailure, getFailure, clearFailure } from "./lib/cache.js";
 import { scan, fetchMe } from "./lib/api.js";
 import { decideAction, getMode } from "./lib/state.js";
 import { viewFor } from "./lib/view.js";
 import { startScan, markFallback, endScan, progressFor } from "./lib/progress.js";
+import { failureFor, isRemembered } from "./lib/errors.js";
 
 const storage = chrome.storage.local;
 
@@ -111,15 +112,25 @@ async function runScan(tabId, url) {
       scannedUrl: line.scannedUrl, ts: Date.now(),
     };
     await putCached(storage, url, entry, entry.ts);
+    await clearFailure(storage, url);
     await showScore(tabId, entry.score);
     await storeView({ ok: true, ...entry, url });
     notifyResult(entry);
   } catch (err) {
-    // Put the badge back the way it was: a score from this site's cache is still
-    // true, and the popup is where the failure is explained.
+    const failure = failureFor(err?.message || err);
+    // Worth keeping when it describes the site rather than this attempt, so auto
+    // scan stops re-scanning a site that has nothing to score and the popup can
+    // still say why after the user has scanned something else.
+    if (isRemembered(failure.code)) await putFailure(storage, url, failure.code);
+    // A score from this site's cache is still true, so it stays. With no score,
+    // the badge says what happened instead of going blank: a scan that ends in
+    // nothing at all is exactly what reads as a broken extension.
     const cached = await getCached(storage, url);
-    await (cached ? showScore(tabId, cached.score) : clearBadge(tabId));
+    await (cached ? showScore(tabId, cached.score) : setBadge(tabId, failure.badge, INK));
+    // The raw message, not the code: the popup names the failure itself, and an
+    // unrecognised one is worth having in full when it is reported.
     await storeView({ ok: false, error: String(err?.message || err), url });
+    notifyFailure(url, failure);
   } finally {
     // Last, and unconditionally: the loading screen is only ever cleared here,
     // so anything that skips it leaves the popup spinning on a finished scan.
@@ -133,6 +144,31 @@ function notifyResult(entry) {
     title: `ItsFlag: toxicity ${entry.score}/100`,
     message: entry.summary?.slice(0, 180) || "Scan complete.",
   });
+}
+
+/**
+ * A finished scan reports its outcome whether or not it produced a score.
+ *
+ * The popup is closed for most scans — auto scan runs on page load, and a manual
+ * one outlives the popup the moment the user clicks the page. Without this, a
+ * site with no Terms page was a scan that started, stopped, and said nothing.
+ * The id is per site, so revisiting one replaces its old notice instead of
+ * stacking another copy of the same news.
+ */
+function notifyFailure(url, failure) {
+  chrome.notifications.create(`fail:${url}`, {
+    type: "basic", iconUrl: "icons/icon128.png",
+    title: `ItsFlag: ${failure.title}`,
+    message: `${hostname(url)} — ${failure.detail}`,
+  });
+}
+
+function hostname(url) {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return url;
+  }
 }
 
 const PROMPT_PREFIX = "prompt:";
@@ -167,11 +203,19 @@ async function handleTab(tabId, rawUrl, trigger = "open") {
     if (!url) return await clearBadge(tabId);
     const [mode, { plan, offline }] = await Promise.all([getMode(storage), getPlan()]);
     const cached = await getCached(storage, url);
+    const failed = cached ? null : await getFailure(storage, url);
     // The badge belongs to the tab and the tab has moved on, so a score from
-    // the site before this one must not be left sitting on it.
-    await (cached ? showScore(tabId, cached.score) : clearBadge(tabId));
+    // the site before this one must not be left sitting on it. A site known to
+    // have nothing to score keeps saying so, rather than looking unscanned.
+    if (cached) await showScore(tabId, cached.score);
+    else if (failed) await setBadge(tabId, failureFor(failed.error).badge, INK);
+    else await clearBadge(tabId);
     // Signed out, or no idea: the cached badge is all we can honestly offer.
     if (offline || !plan) return;
+    // Nothing here to scan, and we already know it: scanning again on every
+    // visit would spend a request, or a prompt, to repeat itself. The Scan button
+    // ignores this — an explicit ask always gets a fresh scan.
+    if (failed) return;
     const action = decideAction({ mode, isPro: plan.isPro, cached: !!cached });
     if (action === "scan") await runScan(tabId, url);
     else if (action === "prompt") {

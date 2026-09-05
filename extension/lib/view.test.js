@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { putCached } from "./cache.js";
+import { putCached, putFailure } from "./cache.js";
 import { viewFor } from "./view.js";
 import { fakeStorage } from "../tests/fake-storage.js";
 
@@ -54,6 +54,28 @@ describe("viewFor", () => {
   it("has nothing for a site that was never scanned", async () => {
     const s = fakeStorage();
     expect(await viewFor(s, GH, null)).toBeNull();
+  });
+
+  it("says why a scanned site has no score, once the last view has moved on", async () => {
+    const s = fakeStorage();
+    await putFailure(s, YT, "noDocsFound");
+    // The user has since scanned GitHub, so "no scan yet" would be the third
+    // answer this site has given for the same question.
+    const ghView = { ok: true, scanId: "gh1", score: 12, findings: [], ts: Date.now(), url: GH };
+    expect(await viewFor(s, YT, ghView)).toMatchObject({ ok: false, error: "noDocsFound", url: YT });
+  });
+
+  it("prefers a score to the reason there was none", async () => {
+    const s = fakeStorage();
+    await putFailure(s, YT, "noDocsFound");
+    await putCached(s, YT, ytEntry, ytEntry.ts);
+    expect(await viewFor(s, YT, null)).toMatchObject({ ok: true, score: 58 });
+  });
+
+  it("forgets that reason with the day, like a score", async () => {
+    const s = fakeStorage();
+    await putFailure(s, YT, "noDocsFound", 1000);
+    expect(await viewFor(s, YT, null)).toBeNull();
   });
 
   it("ignores an expired cache entry", async () => {
