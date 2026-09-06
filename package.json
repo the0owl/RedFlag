@@ -11,6 +11,7 @@
     "test:watch": "vitest",
     "test:ext": "vitest run --config extension/vitest.config.mts",
     "seed:admin": "tsx scripts/seed-admin.ts",
+    "verify:registry": "tsx scripts/verify-registry.ts",
     "studio": "tsx scripts/studio.mjs"
   },
   "dependencies": {

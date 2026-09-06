@@ -3,6 +3,7 @@ import { getMockDb } from "@/lib/db/mock";
 import {
   lookupRegistryTosUrl,
   recordDiscoveredTosUrl,
+  repairTosUrl,
   siteNameFromDomain,
 } from "./registry";
 
@@ -121,6 +122,154 @@ describe("recordDiscoveredTosUrl", () => {
 
     await expect(
       recordDiscoveredTosUrl("https://foo.com", "https://foo.com/terms"),
+    ).resolves.toBeUndefined();
+    expect(logged).toHaveBeenCalled();
+
+    spy.mockRestore();
+    logged.mockRestore();
+  });
+});
+
+/**
+ * `repairTosUrl` is the only path allowed to overwrite a non-empty `tos_url`, so
+ * every test here is about the fence around that permission: the old URL must be
+ * the one that just failed, and the new one must belong to the same site.
+ */
+describe("repairTosUrl", () => {
+  const GOOGLE_ROW_URL = "https://policies.google.com/terms";
+
+  it("replaces the URL that just failed content validation", async () => {
+    const db = getMockDb();
+    await db.upsertSiteEntry({
+      domain: "adobe.com",
+      name: "Adobe",
+      site_url: "https://www.adobe.com",
+      tos_url: "https://www.adobe.com/terms",
+    });
+
+    await repairTosUrl(
+      "https://www.adobe.com",
+      "https://www.adobe.com/terms",
+      "https://www.adobe.com/legal/terms.html",
+    );
+
+    expect(await lookupRegistryTosUrl("adobe.com")).toBe(
+      "https://www.adobe.com/legal/terms.html",
+    );
+  });
+
+  it("keeps the row's identity and admin-chosen name", async () => {
+    const db = getMockDb();
+    const before = await db.upsertSiteEntry({
+      domain: "acme.com",
+      name: "ACME Corporation",
+      site_url: "https://acme.com",
+      tos_url: "https://acme.com/terms",
+    });
+
+    await repairTosUrl(
+      "https://acme.com",
+      "https://acme.com/terms",
+      "https://acme.com/legal/terms",
+    );
+
+    const after = await db.findSiteEntryByDomain("acme.com");
+    expect(after?.id).toBe(before.id);
+    expect(after?.name).toBe("ACME Corporation");
+    expect(after?.site_url).toBe("https://acme.com");
+  });
+
+  it("leaves the row alone when it no longer holds the failed URL", async () => {
+    // Compare-and-swap, not a blind write: between the scan reading the row and
+    // this call, an admin may have corrected it — as actually happened to the
+    // adobe.com row mid-investigation. Overwriting then would undo their fix
+    // with a URL discovered against the *old* value.
+    const db = getMockDb();
+
+    await repairTosUrl(
+      "https://www.google.com",
+      "https://www.google.com/terms-stale",
+      "https://www.google.com/terms-discovered",
+    );
+
+    const after = await db.findSiteEntryByDomain("google.com");
+    expect(after?.tos_url).toBe(GOOGLE_ROW_URL);
+  });
+
+  it("does not create a row for a domain the registry has never seen", async () => {
+    // Nothing failed here — the broken URL came from the in-repo file or the
+    // ladder. Registering the site is recordDiscoveredTosUrl's job, under its
+    // own rules.
+    const db = getMockDb();
+    const count = (await db.listSiteEntries()).length;
+
+    await repairTosUrl(
+      "https://never-registered.example",
+      "https://never-registered.example/terms",
+      "https://never-registered.example/legal/terms",
+    );
+
+    expect((await db.listSiteEntries()).length).toBe(count);
+    expect(
+      await db.findSiteEntryByDomain("never-registered.example"),
+    ).toBeFalsy();
+  });
+
+  it("refuses a replacement hosted on a different registrable domain", async () => {
+    // The same-domain fence from recordDiscoveredTosUrl, and it matters more
+    // here: this path can overwrite a curated row, so without it a scan of a
+    // domain you control could install your document as another site's ToS.
+    const db = getMockDb();
+
+    await repairTosUrl(
+      "https://www.google.com",
+      GOOGLE_ROW_URL,
+      "https://attacker.example/fake-terms",
+    );
+
+    expect((await db.findSiteEntryByDomain("google.com"))?.tos_url).toBe(
+      GOOGLE_ROW_URL,
+    );
+  });
+
+  it("is a no-op when the failed and working URLs are the same", async () => {
+    const db = getMockDb();
+    const spy = vi.spyOn(db, "upsertSiteEntry");
+
+    await repairTosUrl(
+      "https://www.google.com",
+      GOOGLE_ROW_URL,
+      GOOGLE_ROW_URL,
+    );
+
+    expect(spy).not.toHaveBeenCalled();
+    spy.mockRestore();
+  });
+
+  it("is a no-op for unusable input instead of writing a junk row", async () => {
+    const db = getMockDb();
+    const count = (await db.listSiteEntries()).length;
+    await repairTosUrl("not a url", "https://foo.com/terms", "https://foo.com/t");
+    await repairTosUrl("https://www.google.com", GOOGLE_ROW_URL, "   ");
+    expect((await db.listSiteEntries()).length).toBe(count);
+    expect((await db.findSiteEntryByDomain("google.com"))?.tos_url).toBe(
+      GOOGLE_ROW_URL,
+    );
+  });
+
+  it("swallows database failures so a scan never fails on a registry write", async () => {
+    const db = getMockDb();
+    const spy = vi
+      .spyOn(db, "upsertSiteEntry")
+      .mockRejectedValue(new Error("boom"));
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    await expect(
+      repairTosUrl(
+        "https://www.google.com",
+        GOOGLE_ROW_URL,
+        "https://www.google.com/legal/terms",
+      ),
     ).resolves.toBeUndefined();
     expect(logged).toHaveBeenCalled();
 

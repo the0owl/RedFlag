@@ -38,3 +38,6 @@ notes.txt
 # content studio — local pack library (may quote customer documents; assets are large)
 /content/packs
 .env.example
+
+# maintenance-script output — dumps of production registry rows (scripts/verify-registry.ts)
+/tmp

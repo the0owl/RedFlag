@@ -390,15 +390,28 @@ export const BODY_LEGAL_SIGNALS: RegExp[] = [
  * the document itself. Multilingual for the same reason as the signals: a
  * Turkish or Japanese soft-404 has to be rejected too, or we spend an AI call
  * confidently summarizing "page not found".
+ *
+ * Every cue has to earn its place, because {@link looksLikeLegalText} treats a
+ * single match as disqualifying unless the page is *densely* legal — so a cue
+ * that fires on ordinary policy prose silently hides real documents. A registry
+ * sweep caught three doing exactly that; see validate.test.ts for the pages.
+ * Keep new cues anchored to wording that only appears when the page has failed.
  */
 export const BODY_ERROR_CUES: RegExp[] = [
   // --- English ---
-  /page not found|not found|page does(n't| not) exist/,
-  /couldn'?t find|can'?t find this page|cannot find|we can'?t find/,
-  /\b404\b|\b500\b/,
-  /couldn'?t load|could not load|failed to load|try refreshing/,
+  /page not found|page doesn['’]?t exist|page does not exist|no such page/,
+  /we (couldn['’]?t|can['’]?t|cannot|could not|are unable to) find/,
+  /(couldn['’]?t|can['’]?t|cannot|could not) find (the |that |this )?(page|url|address)/,
+  // A bare status code proves nothing: policies quote money ("500 EUR"), file
+  // counts ("500 000 files") and street addresses ("oficina 404"). Only a code
+  // standing next to error wording means the page itself failed.
+  /\b(error|err|http|status|code) (404|410|500|502|503)\b/,
+  /\b(404|410|500|502|503) (error|not found|page not found|internal server|bad gateway|service unavailable)/,
+  /couldn['’]?t load|could not load|failed to load|try refreshing/,
   /got tripped up|something went wrong|an error occurred/,
-  /manage cookies|cookie consent|accept all cookies|before you continue/,
+  // "Manage cookies" is a footer control that sits on real policies as often as
+  // on consent gates, so only wording that gates the page counts.
+  /cookie consent|accept all cookies|before you continue/,
   /enable javascript|javascript is (disabled|required)/,
   /access denied|are you a (robot|human)|verify you are human|unusual traffic/,
   // --- Turkish ---

@@ -3,7 +3,11 @@ import { prettyDomain } from "@/lib/utils";
 import { getDb } from "@/lib/db";
 import { buildSampleAnalysis } from "./samples";
 import { discoverLegalDoc, normalizeUrl, SiteBlockedError } from "./discovery";
-import { lookupRegistryTosUrl, recordDiscoveredTosUrl } from "./registry";
+import {
+  lookupRegistryTosUrl,
+  recordDiscoveredTosUrl,
+  repairTosUrl,
+} from "./registry";
 import { fetchReadable } from "./extract";
 import { extractVersion, isUnchanged } from "./versioning";
 import { looksLikeLegalText } from "./validate";
@@ -173,46 +177,60 @@ export async function runAnalysis(
   // with HTTP 200 plus a "page not found" body, or with a cookie-consent wall.
   // Validating here means a bad candidate costs one retry instead of producing a
   // confident analysis of an error page.
-  let documentText = "";
-  let canonicalUrl = "";
-  let anyFetched = false;
+  const first = await readFirstValid(discovery.candidates);
+  let doc = first.doc;
+  let anyFetched = first.anyFetched;
+  const tried = [...first.tried];
 
-  for (const candidate of discovery.candidates.slice(0, MAX_FETCH_ATTEMPTS)) {
-    let text: string;
-    try {
-      text = await fetchReadable(candidate);
-    } catch (err) {
-      console.error("[engine] reader fetch failed:", candidate, errMsg(err));
-      continue;
+  // Rungs 1 and 2 answer from a claim — a pasted URL or a curated registry row —
+  // and claims go stale. When every candidate the claim offered fails, run the
+  // ladder it let us skip before telling the user the site has no policies. This
+  // is the difference between a wrong row costing one wasted reader call and it
+  // costing the whole scan: adobe.com failed as "no Terms page found" against a
+  // registry row of /terms (HTTP 404) while the probe rung resolves
+  // /legal/terms.html in under two seconds.
+  if (!doc && discovery.continue) {
+    console.error(
+      "[engine] candidates exhausted, resuming discovery:",
+      normalized,
+      `rung=${discovery.rung}`,
+    );
+    const resumed = await discovery.continue().catch((err) => {
+      if (err instanceof SiteBlockedError) {
+        console.error("[engine] site blocked (resumed):", normalized);
+        throw new AnalyzeError("siteBlocked");
+      }
+      throw err;
+    });
+    if (resumed) {
+      const second = await readFirstValid(resumed.candidates);
+      anyFetched = anyFetched || second.anyFetched;
+      tried.push(...second.tried);
+      doc = second.doc;
+      if (doc) {
+        // Self-heal: whichever curated URL sent us to a dead page is replaced by
+        // the one that worked, so the next user doesn't repeat this. A no-op
+        // unless the registry still holds that exact failed URL.
+        for (const failed of first.tried) {
+          await repairTosUrl(normalized, failed, doc.url);
+        }
+      }
     }
-    anyFetched = true;
-
-    const verdict = looksLikeLegalText(text);
-    if (!verdict.ok) {
-      console.error(
-        "[engine] candidate rejected:",
-        candidate,
-        `reason=${verdict.reason} signals=${verdict.signals} errors=${verdict.errors} chars=${text.trim().length}`,
-      );
-      continue;
-    }
-
-    documentText = text;
-    canonicalUrl = candidate;
-    break;
   }
 
-  if (!documentText) {
+  if (!doc) {
     console.error(
       "[engine] no candidate yielded a legal document:",
       normalized,
-      `rung=${discovery.rung} tried=${discovery.candidates.slice(0, MAX_FETCH_ATTEMPTS).join(", ")}`,
+      `rung=${discovery.rung} tried=${tried.join(", ")}`,
     );
     // Every candidate was unreadable → a fetch problem; otherwise we did read
     // pages, they just weren't the document we needed.
     throw new AnalyzeError(anyFetched ? "noDocsFound" : "readerFailed");
   }
 
+  const documentText = doc.text;
+  const canonicalUrl = doc.url;
   const version = extractVersion(documentText);
 
   // Shared cache: reuse a prior scan for this canonical URL + language when the
@@ -277,6 +295,59 @@ export async function runAnalysis(
 
 function errMsg(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
+}
+
+/** One pass over a candidate list: what validated, and what it cost. */
+interface ReadAttempt {
+  /** The document that validated, with the URL it came from. Null if none did. */
+  doc: { text: string; url: string } | null;
+  /** Candidates a reader call was actually spent on (bounded, best-first). */
+  tried: string[];
+  /**
+   * True when at least one candidate was readable, whatever it turned out to
+   * say. Separates "the site wouldn't give us anything" from "we read pages and
+   * none of them were the document".
+   */
+  anyFetched: boolean;
+}
+
+/**
+ * Fetch candidates best-first and stop at the first one whose *content* is
+ * really a legal document.
+ *
+ * Split out of {@link runAnalysis} because it runs twice: once on what discovery
+ * offered, and again on what the skipped rungs found when the first list turns
+ * out to be wrong.
+ */
+async function readFirstValid(candidates: string[]): Promise<ReadAttempt> {
+  const tried: string[] = [];
+  let anyFetched = false;
+
+  for (const candidate of candidates.slice(0, MAX_FETCH_ATTEMPTS)) {
+    tried.push(candidate);
+    let text: string;
+    try {
+      text = await fetchReadable(candidate);
+    } catch (err) {
+      console.error("[engine] reader fetch failed:", candidate, errMsg(err));
+      continue;
+    }
+    anyFetched = true;
+
+    const verdict = looksLikeLegalText(text);
+    if (!verdict.ok) {
+      console.error(
+        "[engine] candidate rejected:",
+        candidate,
+        `reason=${verdict.reason} signals=${verdict.signals} errors=${verdict.errors} chars=${text.trim().length}`,
+      );
+      continue;
+    }
+
+    return { doc: { text, url: candidate }, tried, anyFetched };
+  }
+
+  return { doc: null, tried, anyFetched };
 }
 
 /**

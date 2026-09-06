@@ -6,7 +6,9 @@ import { KNOWN_LEGAL_URLS } from "./known-sites";
 import { hasLegalCue, safeDecode, scoreLegalCues } from "./lexicon";
 import { safeFetch } from "./net-guard";
 
-const USER_AGENT =
+/** How the scanner identifies itself to sites it fetches. Exported so
+ * maintenance scripts (scripts/verify-registry.ts) can't drift from it. */
+export const USER_AGENT =
   "Mozilla/5.0 (compatible; ItsFlagAI/1.0; +https://itsflag.com/bot)";
 
 const PROBE_TIMEOUT_MS = 8000;
@@ -112,6 +114,27 @@ export interface DiscoveryResult {
   rung: DiscoveryRung;
   /** Full ranked candidate list, best first. */
   candidates: string[];
+  /**
+   * The rungs this result *skipped*, runnable on demand. Present only on rungs 1
+   * and 2 — the two that answer from something we were told rather than
+   * something we observed — and absent once the live ladder has run, which is
+   * how a caller knows discovery is exhausted.
+   *
+   * Why it exists: a curated URL is a claim, and claims go stale. `known-sites`
+   * has always documented rung 2 as "a fast path, not a source of truth… a stale
+   * entry degrades to the live discovery ladder", but nothing implemented the
+   * degrading: rung 2 returned its one URL and returned, so when the URL was
+   * wrong the engine validated the error page, rejected it, and had nothing left
+   * to try. A scan of adobe.com failed exactly that way against a registry row
+   * of `https://www.adobe.com/terms` (HTTP 404) while the probe rung would have
+   * found /legal/terms in under two seconds.
+   *
+   * Lazy rather than eager because the fast path has to stay fast: a correct row
+   * must not pay for probes it will never look at. Resolves to null when the
+   * ladder finds nothing either, and rejects with {@link SiteBlockedError} when
+   * the site answered with a bot wall.
+   */
+  continue?: () => Promise<DiscoveryResult | null>;
 }
 
 /**
@@ -458,6 +481,11 @@ async function resolveCuratedUrl(
  * `candidates` is ordered best-first and may hold several URLs: the caller
  * fetches them in turn and keeps the first whose *content* validates, so a
  * plausible-but-dead URL costs a retry instead of a wrong analysis.
+ *
+ * Rungs 1 and 2 answer from a claim rather than an observation, so they also
+ * carry {@link DiscoveryResult.continue} — the skipped rungs, runnable on demand
+ * when every candidate they offered failed validation. That is what makes a
+ * stale curated row a wasted fetch instead of a failed scan.
  */
 export async function discoverLegalDoc(
   input: string,
@@ -465,7 +493,6 @@ export async function discoverLegalDoc(
 ): Promise<DiscoveryResult | null> {
   const normalized = normalizeUrl(input);
   if (!normalized) return null;
-  const ai = opts.ai ?? null;
   const known = await resolveCuratedUrl(normalized, opts.lookupRegistry);
 
   // Rung 1 — direct. An explicitly pasted legal URL wins, but we keep the
@@ -475,16 +502,63 @@ export async function discoverLegalDoc(
   if (opts.trustInput === true || looksLikeLegalTarget(normalized)) {
     const candidates = [normalized];
     if (known && known !== normalized) candidates.push(known);
-    return { canonicalUrl: normalized, rung: "direct", candidates };
+    return {
+      canonicalUrl: normalized,
+      rung: "direct",
+      candidates,
+      continue: () => liveLadder(normalized, opts, new Set(candidates)),
+    };
   }
 
   // Rung 2 — curated registry (admin rows first, then the in-repo file): exact,
   // instant, and the only thing that finds ToS pages on foreign domains or
   // behind opaque paths.
   if (known) {
-    return { canonicalUrl: known, rung: "known-site", candidates: [known] };
+    return {
+      canonicalUrl: known,
+      rung: "known-site",
+      candidates: [known],
+      continue: () => liveLadder(normalized, opts, new Set([known])),
+    };
   }
 
+  return liveLadder(normalized, opts, NO_EXCLUSIONS);
+}
+
+/** Nothing has been tried yet — the whole ladder is fair game. */
+const NO_EXCLUSIONS: ReadonlySet<string> = new Set<string>();
+
+/**
+ * Rungs 3–5, with URLs the caller has already ruled out removed from the result.
+ *
+ * The exclusion matters on a resumed scan: the engine calls this precisely
+ * because the curated URL failed content validation, and offering it back as a
+ * candidate would spend a second reader call proving the same thing twice.
+ * Excluding every candidate leaves nothing to report, which is a null — the same
+ * answer as a ladder that found nothing.
+ */
+async function liveLadder(
+  normalized: string,
+  opts: DiscoverOptions,
+  exclude: ReadonlySet<string>,
+): Promise<DiscoveryResult | null> {
+  const found = await runLiveRungs(normalized, opts);
+  if (!found) return null;
+  const candidates = found.candidates.filter((url) => !exclude.has(url));
+  if (candidates.length === 0) return null;
+  return { canonicalUrl: candidates[0], rung: found.rung, candidates };
+}
+
+/**
+ * The observed rungs: probe, scrape, search. No `continue` on what this returns
+ * — by the time it answers there is nothing left to skip, and an absent
+ * continuation is how the engine knows discovery is exhausted.
+ */
+async function runLiveRungs(
+  normalized: string,
+  opts: DiscoverOptions,
+): Promise<DiscoveryResult | null> {
+  const ai = opts.ai ?? null;
   const origin = new URL(normalized).origin;
 
   // Rung 3 — common-path probe.

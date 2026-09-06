@@ -93,3 +93,74 @@ export async function recordDiscoveredTosUrl(
     );
   }
 }
+
+/**
+ * Replace a registry ToS URL that a scan just proved wrong.
+ *
+ * The one path allowed to overwrite a non-empty `tos_url`, and it earns that by
+ * being narrow: `brokenUrl` must still be exactly what the row holds. The engine
+ * only calls this after fetching that URL, failing content validation on it, and
+ * then resolving a document elsewhere via the discovery ladder — so the row is
+ * being corrected with evidence, not with a competing guess.
+ *
+ * Compare-and-swap rather than a blind write because the row can change under
+ * us. It happened during the investigation that produced this function: the
+ * adobe.com row was fixed by hand minutes after a scan read the broken value.
+ * Writing anyway would undo an admin's correction using a document discovered
+ * against the URL they had already replaced.
+ *
+ * The same-domain fence from {@link recordDiscoveredTosUrl} applies unchanged,
+ * and matters more here: this path *can* overwrite a curated row, so without it
+ * scanning a domain you control would let you install your own document as the
+ * canonical ToS every other user's scan of that site resolves to.
+ *
+ * A domain with no row is left alone — nothing failed there, so registering the
+ * site is {@link recordDiscoveredTosUrl}'s job under its own rules. Failures are
+ * logged and swallowed: this is cache maintenance, not the user's scan.
+ */
+export async function repairTosUrl(
+  siteUrl: string,
+  brokenUrl: string,
+  workingUrl: string,
+): Promise<void> {
+  try {
+    const domain = registrableDomain(siteUrl);
+    if (!domain) return;
+    const broken = brokenUrl.trim();
+    if (!broken || broken === workingUrl.trim()) return;
+    if (!sameRegistrableDomain(siteUrl, workingUrl)) return;
+
+    const normalized = normalizeSiteEntry({
+      name: siteNameFromDomain(domain),
+      siteUrl: new URL(siteUrl).origin,
+      tosUrl: workingUrl,
+    });
+    if (!normalized.ok || !normalized.value.tos_url) return;
+
+    const db = getDb();
+    const existing = await db.findSiteEntryByDomain(domain);
+    // Only the value this scan actually disproved. Anything else — an empty
+    // column, a URL an admin has since changed, a curated-file entry with no row
+    // behind it — is not ours to touch.
+    if (existing?.tos_url?.trim() !== broken) return;
+
+    await db.upsertSiteEntry({
+      ...normalized.value,
+      name: existing.name?.trim() || normalized.value.name,
+      site_url: existing.site_url?.trim() || normalized.value.site_url,
+    });
+    // Logged like the rest of this module's diagnostics (stderr, so hosting
+    // captures it): a row changing under everyone's scans is worth a trace.
+    console.error(
+      "[registry] repaired ToS url:",
+      domain,
+      `${broken} -> ${normalized.value.tos_url}`,
+    );
+  } catch (err) {
+    console.error(
+      "[registry] failed to repair ToS url:",
+      siteUrl,
+      err instanceof Error ? err.message : String(err),
+    );
+  }
+}

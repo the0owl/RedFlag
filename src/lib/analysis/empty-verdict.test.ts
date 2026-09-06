@@ -29,6 +29,7 @@ vi.mock("@/lib/db", () => ({
 vi.mock("@/lib/analysis/registry", () => ({
   lookupRegistryTosUrl: async () => null,
   recordDiscoveredTosUrl: (...args: unknown[]) => recordDiscoveredTosUrl(...args),
+  repairTosUrl: async () => {},
 }));
 
 const { runAnalysis } = await import("@/lib/analysis/engine");

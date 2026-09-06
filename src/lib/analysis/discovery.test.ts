@@ -472,11 +472,14 @@ describe("discoverLegalDoc — admin registry precedence", () => {
     const result = await discoverLegalDoc("tiktok.com", {
       lookupRegistry: async () => ADMIN_URL,
     });
-    expect(result).toEqual({
+    expect(result).toMatchObject({
       canonicalUrl: ADMIN_URL,
       rung: "known-site",
       candidates: [ADMIN_URL],
     });
+    // Rung 2 also hands back the ladder it skipped — see
+    // discovery.continuation.test.ts for what calling it does.
+    expect(typeof result?.continue).toBe("function");
   });
 
   it("is queried with the registrable domain, not the raw input", async () => {
@@ -513,7 +516,7 @@ describe("discoverLegalDoc — admin registry precedence", () => {
     const result = await discoverLegalDoc("https://some-random-startup.example", {
       lookupRegistry: async () => ADMIN_URL,
     });
-    expect(result).toEqual({
+    expect(result).toMatchObject({
       canonicalUrl: ADMIN_URL,
       rung: "known-site",
       candidates: [ADMIN_URL],
@@ -581,9 +584,11 @@ describe("looksLikeLegalText — content validation", () => {
     expect(verdict.reason).toBe("error_page");
   });
 
-  it("still accepts a dense legal document that mentions cookie controls", () => {
+  it("still accepts a dense legal document behind a consent banner", () => {
     const withBanner = [
-      "Manage cookies",
+      // A gate phrase, not a footer link: "Manage cookies" sits on real policies
+      // too, so it is no longer a cue (see validate.test.ts).
+      "Accept all cookies",
       "Terms of Service",
       "By using this service you agree to these terms.",
       "Governing Law and jurisdiction",
